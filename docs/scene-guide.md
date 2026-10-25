@@ -1,0 +1,67 @@
+# Editing Defenders in Godot
+
+Open the repository's `project.godot` in Godot 4.6.3. Reload externally changed files if prompted. **F5** runs the game.
+
+## Scene map
+
+Scenes represent reusable game objects, the level, and meaningful screens. Small parts stay in their parent scene or script.
+
+| Scene under `res://scenes/` | Edit here |
+| --- | --- |
+| `main.tscn` | Game composition and Arena controller, with courtyard, three sentinel instances, and interface |
+| `courtyard.tscn` | Greybox geometry, collision, lighting, overview camera, blue core, lane paths, and player spawn markers |
+| `actors/player.tscn` | Warrior, collider, animations, nameplate, ring, and camera |
+| `actors/sentinel.tscn` | Enemy collider, body pieces, materials, and nameplate |
+| `ui/main_menu.tscn` | Host/join/solo menu, lobby, pause/resume controls, friend dialog, and HUD instance |
+| `ui/hud.tscn` | Core/player health, round/target status, reticle, and controls |
+| `previews/character_preview.tscn` | F6 character and animation workbench |
+
+Main's scene tree is:
+
+```text
+Main
+├── Arena                     arena.gd on a normal Node3D
+│   ├── Courtyard              level instance
+│   ├── Enemies                ordinary Node3D
+│   │   ├── SentinelWest       enemy instance
+│   │   ├── SentinelCenter     enemy instance
+│   │   └── SentinelEast       enemy instance
+│   └── [defenders at runtime] player instances named by peer ID
+└── Interface                  Main Menu instance
+    └── Root
+        ├── HUD                HUD instance
+        ├── MenuCenter         menu and lobby controls
+        └── InviteFriends      dialog and its row template
+```
+
+Double-click an instance's scene icon to edit its source. Players appear under Arena in the **Remote** scene tree while running. Arena's gameplay RPC path remains `/root/Main/Arena`.
+
+## Character and camera
+
+Open `scenes/actors/player.tscn`. Expand **VisualRoot → Facing → Model → AnimationPlayer** to inspect animations. Model instances the imported warrior; its normalization transform keeps it aligned with the collider.
+
+**Space** jumps. Tune **Jump Speed** on the Player root in the Inspector (default 8). Jumping is predicted locally and validated by the host; the character uses its armed idle pose while airborne until a dedicated jump clip is added.
+
+Camera settings are directly inside Player at **PlayerCamera → SpringArm → Camera**. Edit the spring length, collision settings, or field of view there. The controller positions this hierarchy at runtime; it follows the same interpolated position as the rendered character. Nameplate and TeamRing are children of VisualRoot so they follow that presentation together.
+
+Open `scenes/previews/character_preview.tscn` and press **F6** to browse all 16 animations, pause/play, change speed, and toggle looping. The full One_Hand_Sword_Combo is selected initially. Gameplay uses the Slash and Backhand excerpts; the 13 original pack clips are retained. See `docs/sword-animation.md` for the animation resource and retargeting pipeline.
+
+The saved animation library is `assets/animations/player_animations.tres`. Change gameplay timing in `scripts/combat.gd` so hosts and prediction clients share the same timing. Roll, PickUp, and Punch can be previewed but do not have gameplay controls yet.
+
+## Level editing
+
+Open `scenes/courtyard.tscn`. Select a block parent and change **Size**, **Color**, or **Collision Enabled** in the Inspector. Size updates its mesh and collider together. Move/rotate blocks and duplicate with Ctrl+D. Move **Spawns/Player1–Player4** for player spawns and respawns. **DefenseCore** is the editable blue box. **Routes** contains three Path3Ds; edit their curve points in 3D to change enemy lanes. Their first points set enemy spawns. Select a sentinel under Main → Arena → Enemies to edit its path reference, deployment delay, speed, attack damage, and attack interval.
+
+Save shared level edits in this source scene. See `docs/defense-round.md` for lane and objective editing.
+
+## Menus and internal helpers
+
+Open `scenes/ui/main_menu.tscn` in the 2D editor. MainMenu and Lobby under MenuCenter/Menu/Content are ordinary child containers; InviteFriends is a child dialog. Edit their controls here. The hidden FriendRowTemplate inside the dialog is duplicated for the friends returned by Steam. HUD is kept as a reusable scene.
+
+`scripts/interface.gd` binds the named controls to Session. Preserve those names or update its node paths when renaming controls. Theme styles live in `themes/defenders.tres`. Run the whole game to exercise menu actions with the world.
+
+Session is a **script autoload** pointing at `scripts/session.gd`, configured in Project Settings → Globals → Autoload. It does not need a scene. Floating damage text is a transient Label3D created from `scripts/damage_number.gd`.
+
+WASD actions remain in Project Settings → Input Map. Co-op simulation stays host-authoritative, with client prediction, snapshots, late joining, and clean teardown. Steam remains configured with development App ID 480; a remote invitation/join check needs a second account/computer.
+
+The scene, combat, animation, presentation, lobby, and host/client regressions cover this cleanup. The presentation regression covers returning from attacks and smooth high-refresh-rate strafing.

@@ -1,0 +1,280 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interface.gd" id="1_1g8jr"]
+[ext_resource type="Theme" path="res://themes/defenders.tres" id="1_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_m1kxf"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1qavc"]
+content_margin_left = 32.0
+content_margin_top = 25.0
+content_margin_right = 32.0
+content_margin_bottom = 25.0
+bg_color = Color(0.045, 0.068, 0.1, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.49803922, 0.44705883, 0.36078432, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[node name="MainMenu" type="CanvasLayer" unique_id=1203778584]
+script = ExtResource("1_1g8jr")
+
+[node name="Root" type="Control" parent="." unique_id=1660445987]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("1_theme")
+
+[node name="HUD" type="Control" parent="Root" unique_id=1298178659 instance=ExtResource("3_m1kxf")]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("1_theme")
+
+[node name="MenuCenter" type="CenterContainer" parent="Root" unique_id=1087262916]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Menu" type="PanelContainer" parent="Root/MenuCenter" unique_id=2102230315]
+custom_minimum_size = Vector2(490, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_1qavc")
+
+[node name="Content" type="VBoxContainer" parent="Root/MenuCenter/Menu" unique_id=2056883004]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Root/MenuCenter/Menu/Content" unique_id=882874502]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098039, 0.77254903, 0.54509807, 1)
+theme_override_font_sizes/font_size = 42
+text = "DEFENDERS"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Root/MenuCenter/Menu/Content" unique_id=914743026]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54901963, 0.67058825, 0.7137255, 1)
+theme_override_font_sizes/font_size = 14
+text = "THE COURTYARD  /  CO-OP DEFENSE"
+horizontal_alignment = 1
+
+[node name="Divider" type="HSeparator" parent="Root/MenuCenter/Menu/Content" unique_id=1319343965]
+layout_mode = 2
+
+[node name="NameInput" type="LineEdit" parent="Root/MenuCenter/Menu/Content" unique_id=2068121403]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Defender"
+placeholder_text = "Your name"
+max_length = 24
+
+[node name="MainMenu" type="VBoxContainer" parent="Root/MenuCenter/Menu/Content" unique_id=72486397]
+layout_mode = 2
+theme = ExtResource("1_theme")
+theme_override_constants/separation = 9
+
+[node name="HostSteam" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu" unique_id=2060734490]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Host Steam party"
+
+[node name="JoinRow" type="HBoxContainer" parent="Root/MenuCenter/Menu/Content/MainMenu" unique_id=164419961]
+layout_mode = 2
+
+[node name="LobbyInput" type="LineEdit" parent="Root/MenuCenter/Menu/Content/MainMenu/JoinRow" unique_id=952729638]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Steam lobby ID"
+
+[node name="JoinSteam" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu/JoinRow" unique_id=1345964438]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Join"
+
+[node name="PlaySolo" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu" unique_id=1799295591]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Play solo"
+
+[node name="LocalToggle" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu" unique_id=468152380]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Local / LAN testing ▾"
+
+[node name="LocalControls" type="VBoxContainer" parent="Root/MenuCenter/Menu/Content/MainMenu" unique_id=1462809849]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HostLocal" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu/LocalControls" unique_id=413641348]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Host local game"
+
+[node name="JoinRow" type="HBoxContainer" parent="Root/MenuCenter/Menu/Content/MainMenu/LocalControls" unique_id=448013938]
+layout_mode = 2
+
+[node name="AddressInput" type="LineEdit" parent="Root/MenuCenter/Menu/Content/MainMenu/LocalControls/JoinRow" unique_id=529496509]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "127.0.0.1"
+placeholder_text = "Host address"
+
+[node name="JoinLocal" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu/LocalControls/JoinRow" unique_id=1508476408]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Join local"
+
+[node name="Lobby" type="VBoxContainer" parent="Root/MenuCenter/Menu/Content" unique_id=823051929]
+visible = false
+layout_mode = 2
+theme = ExtResource("1_theme")
+theme_override_constants/separation = 10
+
+[node name="PartyInfo" type="Label" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=606486429]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54901963, 0.67058825, 0.7137255, 1)
+theme_override_font_sizes/font_size = 14
+text = "Steam  •  1 / 4 players"
+autowrap_mode = 3
+
+[node name="LobbyID" type="LineEdit" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1558662335]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+tooltip_text = "Select and copy this ID, then send it to your friend."
+placeholder_text = "Steam lobby ID"
+editable = false
+
+[node name="Roster" type="Label" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1362267205]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.827451, 0.8509804, 0.88235295, 1)
+theme_override_font_sizes/font_size = 18
+text = "•  Defender (host)"
+
+[node name="InviteFriends" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=316241718]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Invite Steam friends"
+
+[node name="CopyLobbyID" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1685211909]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Copy lobby ID"
+
+[node name="StartMatch" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=579024956]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+disabled = true
+text = "Begin defense"
+
+[node name="Resume" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1864331171]
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Return to game"
+
+[node name="RestartDefense" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby"]
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Restart defense"
+
+[node name="Leave" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1850038420]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Leave party"
+
+[node name="Status" type="Label" parent="Root/MenuCenter/Menu/Content" unique_id=1035792781]
+custom_minimum_size = Vector2(425, 48)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65882355, 0.7411765, 0.78431374, 1)
+theme_override_font_sizes/font_size = 15
+text = "Gather your party or play solo."
+autowrap_mode = 3
+
+[node name="CancelConnection" type="Button" parent="Root/MenuCenter/Menu/Content" unique_id=322884248]
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Cancel connection"
+
+[node name="InviteFriends" type="AcceptDialog" parent="Root" unique_id=1848808776]
+title = "Invite Steam friends"
+size = Vector2i(520, 427)
+min_size = Vector2i(520, 360)
+theme = ExtResource("1_theme")
+
+[node name="Content" type="VBoxContainer" parent="Root/InviteFriends" unique_id=875504705]
+theme_override_constants/separation = 12
+
+[node name="Help" type="Label" parent="Root/InviteFriends/Content" unique_id=1246251113]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.827451, 0.8509804, 0.88235295, 1)
+theme_override_font_sizes/font_size = 15
+text = "Your friend needs the same Windows build, with Steam open."
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Root/InviteFriends/Content" unique_id=859435238]
+custom_minimum_size = Vector2(480, 220)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Friends" type="VBoxContainer" parent="Root/InviteFriends/Content/Scroll" unique_id=314466931]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
+
+[node name="Status" type="Label" parent="Root/InviteFriends/Content" unique_id=1200067122]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.827451, 0.8509804, 0.88235295, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="EmptyState" type="Label" parent="Root/InviteFriends/Content" unique_id=396565694]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "No Steam friends are available. Share the lobby ID instead."
+autowrap_mode = 3
+
+[node name="OpenOverlay" type="Button" parent="Root/InviteFriends/Content" unique_id=1839964250]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Open Steam's invite overlay"
+
+[node name="CopyInstead" type="Button" parent="Root/InviteFriends/Content" unique_id=1231643089]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Copy lobby ID instead"
+
+[node name="FriendRowTemplate" type="HBoxContainer" parent="Root/InviteFriends/Content" unique_id=1094606331]
+visible = false
+layout_mode = 2
+theme = ExtResource("1_theme")
+theme_override_constants/separation = 12
+
+[node name="FriendName" type="Label" parent="Root/InviteFriends/Content/FriendRowTemplate" unique_id=1008562794]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.827451, 0.85098, 0.882353, 1)
+theme_override_font_sizes/font_size = 17
+text = "Steam friend"
+text_overrun_behavior = 3
+
+[node name="Invite" type="Button" parent="Root/InviteFriends/Content/FriendRowTemplate" unique_id=1521181660]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Invite"

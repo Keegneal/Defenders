@@ -1,0 +1,124 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/sentinel.gd" id="1_vdsqx"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fwr1k"]
+radius = 0.65
+height = 2.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cdx2e"]
+albedo_color = Color(0.31764707, 0.35686275, 0.4117647, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v1yj1"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.55, 0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_61mgu"]
+size = Vector3(1.25, 1.25, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wygs6"]
+albedo_color = Color(0.44705883, 0.48235294, 0.53333336, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_umxu5"]
+size = Vector3(0.75, 0.65, 0.65)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wi7is"]
+albedo_color = Color(0.9647059, 0.59607846, 0.34117648, 1)
+roughness = 0.9
+emission_enabled = true
+emission = Color(0.9647059, 0.59607846, 0.34117648, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_fb85d"]
+size = Vector3(0.42, 0.12, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u416s"]
+albedo_color = Color(0.23137255, 0.27450982, 0.3372549, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_f38b6"]
+size = Vector3(0.45, 1.2, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f2orn"]
+albedo_color = Color(0.23137255, 0.27450982, 0.3372549, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_d5mfu"]
+size = Vector3(0.47, 0.75, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_exi4g"]
+albedo_color = Color(0.23137255, 0.27450982, 0.3372549, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_oswg8"]
+size = Vector3(0.45, 1.2, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cyh7q"]
+albedo_color = Color(0.23137255, 0.27450982, 0.3372549, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_d4hb1"]
+size = Vector3(0.47, 0.75, 0.5)
+
+[node name="Sentinel" type="CharacterBody3D" unique_id=1301000889]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_vdsqx")
+
+[node name="Collider" type="CollisionShape3D" parent="." unique_id=1217010813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CapsuleShape3D_fwr1k")
+
+[node name="VisualRoot" type="Node3D" parent="." unique_id=772292413]
+
+[node name="Torso" type="MeshInstance3D" parent="VisualRoot" unique_id=268727742]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+material_override = SubResource("StandardMaterial3D_cdx2e")
+material_overlay = SubResource("StandardMaterial3D_v1yj1")
+mesh = SubResource("BoxMesh_61mgu")
+
+[node name="Head" type="MeshInstance3D" parent="VisualRoot" unique_id=1488291711]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+material_override = SubResource("StandardMaterial3D_wygs6")
+material_overlay = SubResource("StandardMaterial3D_v1yj1")
+mesh = SubResource("BoxMesh_umxu5")
+
+[node name="Eyes" type="MeshInstance3D" parent="VisualRoot" unique_id=1510148839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0.36)
+material_override = SubResource("StandardMaterial3D_wi7is")
+material_overlay = SubResource("StandardMaterial3D_v1yj1")
+mesh = SubResource("BoxMesh_fb85d")
+
+[node name="LeftArm" type="MeshInstance3D" parent="VisualRoot" unique_id=1877548300]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.87, 1.4, 0)
+material_override = SubResource("StandardMaterial3D_u416s")
+material_overlay = SubResource("StandardMaterial3D_v1yj1")
+mesh = SubResource("BoxMesh_f38b6")
+
+[node name="LeftLeg" type="MeshInstance3D" parent="VisualRoot" unique_id=1259033311]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 0.4, 0)
+material_override = SubResource("StandardMaterial3D_f2orn")
+material_overlay = SubResource("StandardMaterial3D_v1yj1")
+mesh = SubResource("BoxMesh_d5mfu")
+
+[node name="RightArm" type="MeshInstance3D" parent="VisualRoot" unique_id=469188745]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.87, 1.4, 0)
+material_override = SubResource("StandardMaterial3D_exi4g")
+material_overlay = SubResource("StandardMaterial3D_v1yj1")
+mesh = SubResource("BoxMesh_oswg8")
+
+[node name="RightLeg" type="MeshInstance3D" parent="VisualRoot" unique_id=307436768]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 0.4, 0)
+material_override = SubResource("StandardMaterial3D_cyh7q")
+material_overlay = SubResource("StandardMaterial3D_v1yj1")
+mesh = SubResource("BoxMesh_d4hb1")
+
+[node name="Nameplate" type="Label3D" parent="." unique_id=656796982]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
+pixel_size = 0.005
+billboard = 1
+text = "SENTINEL  180 / 180"
+font_size = 32

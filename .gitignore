@@ -1,0 +1,9 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+/builds/
+__pycache__/
+
+# Temporary native libraries created while Godot reloads extensions.
+~*.dll
+*.dll~*.TMP

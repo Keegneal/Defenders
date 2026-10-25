@@ -1,0 +1,94 @@
+# Defenders — co-op defense prototype
+
+Open this project in **Godot 4.6.3** and press **F5**. The included GodotSteam 4.23.2 GDExtension supplies both the `Steam` singleton and `SteamMultiplayerPeer`; use a normal Godot editor and normal export templates. Restart the editor once if it was already open when the extension was installed.
+
+## Play
+
+- **Play solo:** enter the same host-driven gameplay loop without Steam.
+- **Host Steam party:** start Steam, create a friends-only four-player lobby, then use **Invite Steam friends** or **Copy lobby ID**. Invite opens an in-game friend picker and sends only after you choose a friend's Invite button; it works without Steam's overlay. The host chooses **Begin defense**. Friends can join an already running courtyard.
+- **Join:** paste the host's Steam lobby ID, or accept a Steam invite. Launch-time `+connect_lobby <ID>` is supported.
+- **Local / LAN testing:** run two instances, host in the first, and join `127.0.0.1` in the second. For separate LAN machines, join the host's LAN address. The local transport uses UDP port 7777; it is a development/testing option.
+
+Controls: **WASD** move (S backpedals, A/D strafe), **mouse** aim, **Space** jump, **click or hold left mouse** attack, **Esc** release/capture the mouse. Jumping has a short input buffer and ledge grace period, prevents double jumps and automatic repeated jumps while holding Space, and uses the same host simulation and client prediction as movement. Tune **Jump Speed** on the Player scene. The pack has no jump animation, so the character holds its armed idle pose in the air. The armed character faces the camera aim rather than turning around on S. Esc opens the menu without pausing the shared world. Get within sword range. Defend the blue core (300 health) from three sentinels approaching on left, center, and right paths. They attack the core, or stop to fight a nearby defender. Defeat all three to clear the round; core destruction ends it. The host can choose **Restart defense**. Sentinels stay defeated; players return four seconds after falling while the round continues.
+
+Attacks start locally before the host acknowledgement, use a 0.52-second cadence and a short active hit window, and support a buffered two-swing combo. The camera-directed swing has gentle assistance for a nearby target in front of the player. Damage stays host-authoritative, with hit flash, a hit marker, damage numbers, and a brief visual-only impact pause. The sentinel staggers when struck. Melee never pauses the network simulation.
+
+Animation clips explicitly restore constant bone transforms, so attacks return to the correct idle/movement pose. The character's model, nameplate, and ring share a render position interpolated between fixed physics ticks, and the camera follows that position to keep strafing smooth at high refresh rates.
+
+## Edit the greybox
+
+Open **scenes/courtyard.tscn** in Godot's 3D editor. Floor, walls, columns, torches, lights, and spawn markers are saved editable nodes. Select a block parent and edit **Size** in the Inspector to resize the visible box and collider together. Move Player1–Player4 under **Spawns** to change player spawn locations. Edit **DefenseCore** for the blue objective, and **Routes/WestLane**, **CenterLane**, and **EastLane** with Godot's Path3D tools for enemy approaches. The first curve point sets each sentinel spawn. See `docs/defense-round.md`. Save and press F5. See `docs/editing-courtyard.md` for details.
+
+## Edit the project scenes
+
+The project keeps scenes for meaningful objects and screens: Main, Courtyard, Player, Sentinel, Main Menu, HUD, and the Character Preview workbench. `scenes/main.tscn` owns the Arena controller directly and instances the courtyard, three sentinels, and `ui/main_menu.tscn`. Session spawns `scenes/actors/player.tscn` for each defender. The player's camera is an ordinary child hierarchy inside Player. Lobby and invite controls are child nodes inside Main Menu; HUD remains its own scene. Session is a script autoload, and floating damage text uses a small Label3D script.
+
+Open **scenes/actors/player.tscn** to edit the character. Open **scenes/previews/character_preview.tscn** and press **F6** to select and play all 16 animations with pause, looping, and speed controls. The new One_Hand_Sword_Combo is selected initially; its Slash and Backhand excerpts are now used in gameplay. The original 13 pack clips are retained. See **docs/sword-animation.md** for the source and retargeting pipeline. Press **F5** for the full game. WASD actions are saved in Project Settings → Input Map. The complete file map and editing instructions are in **docs/scene-guide.md**.
+
+## Steam test configuration
+
+The project currently uses Valve's **Spacewar test App ID 480** through `steam/initialization/app_data/app_id` in Project Settings and the included `steam_appid.txt`. GodotSteam initializes at extension startup, before graphics initialization, and Session pumps Steam callbacks from the main menu onward. This is a development configuration, not Defenders' own Steam application identity. Use two Steam accounts on separate computers for the real online/invite test. No invites are sent automatically.
+
+Your friend needs the exported Windows ZIP, not Godot or the project. Both players must extract the entire folder and open `Defenders.exe` with Steam running before sending/accepting a test invite. Because App ID 480 belongs to Spacewar, accepting an invite with Defenders closed does not install or reliably launch Defenders. Keep it running first, or paste the lobby ID into Join. Steam networking/invites do not distribute this unpublished build to your friend.
+
+The lobby ID is displayed in a selectable read-only text field. **Copy lobby ID** verifies clipboard read-back and confirms success. If clipboard access is unavailable, the number is selected for manual Ctrl+C. Join trims surrounding whitespace from pasted IDs. The optional Steam overlay button is disabled when Steam reports its overlay unavailable; inviting through the in-game picker remains available.
+
+When using a stand-alone test build, keep `steam_appid.txt` beside the executable. Before shipping, set your own application ID under Steam → Initialization → App Data in Project Settings, configure the application in Steamworks, and omit the test `steam_appid.txt` from the Steam depot. Follow Valve's Steamworks launch/initialization requirements for the shipping build.
+
+## Build a Windows test version
+
+Install the standard Godot 4.6.3 export templates. The **Windows Desktop** preset is included. Export to an empty directory, and distribute the entire resulting directory, including the `.pck`, GodotSteam libraries, and D3D12 runtime files. Add a copy of `steam_appid.txt` beside `Defenders.exe` for stand-alone development testing.
+
+## Code structure
+
+| File | Responsibility |
+|---|---|
+| `scripts/session.gd` | Steam initialization, lobby metadata, invitations, membership checks, local/solo transport, registration, four-player roster, disconnect cleanup |
+| `scripts/arena.gd` | Host simulation, input validation, sequenced client prediction/replay, 20 Hz world snapshots, defense rounds, melee range/cooldown/damage, respawning, camera |
+| `scripts/combat.gd` | Shared swing cadence, animation rate, input buffer, hit windows and aim assistance |
+| `scenes/courtyard.tscn` | Editor-visible greybox, collision, lighting and spawn markers |
+| `scripts/graybox_block.gd` | Editor tool that keeps block size and collision synchronized |
+| `scripts/warrior.gd` | Character movement, animation, names and health presentation |
+| `scripts/sentinel.gd` | Host-driven lane following, core/player attacks, and replicated enemy presentation |
+| `scripts/defense_core.gd` | Editable blue objective, health, damage flash, and reset |
+| `scripts/interface.gd` | Host/join menu, lobby roster, HUD, connection errors |
+| `docs/scene-guide.md` | Scene map, character/animation preview, UI and level editing |
+
+The host is peer 1. A client submits bounded input commands and attack requests; it does not choose damage, health, spawn positions, or enemy state. The host processes at most one queued movement command per player per physics tick, clamps movement input, and validates attacks against cooldown, range, facing, and world obstruction. Clients predict their own movement, replay unacknowledged input after host snapshots, and interpolate other actors. Client swing requests travel inside sequenced movement commands, so replay and the host apply attack slowdown and lunges on the same input tick. Corrections translate both physics interpolation samples and apply one presentation offset; snapshots do not restart a predicted sword animation. World snapshots are compressed before transport to keep a four-player update below the MTU. Gameplay networking is identical for Steam and ENet. Solo runs the same host logic.
+
+## Regression tests
+
+From a terminal, with Python and the path to your Godot executable:
+
+```powershell
+python tests/run_network_tests.py --godot "C:/path/to/Godot.exe"
+python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --lifecycle
+python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --defense
+python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --jump
+python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --swing --impaired
+& "C:/path/to/Godot.exe" --headless --path . --script res://tests/prediction_combat.gd
+& "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/jump_behavior.gd
+& "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/defense_behavior.gd
+& "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/combat_behavior.gd
+& "C:/path/to/Godot.exe" --path . --script res://tests/lobby_controls.gd
+& "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/scene_structure.gd
+& "C:/path/to/Godot.exe" --headless --max-fps 144 --path . --script res://tests/presentation_behavior.gd
+```
+
+The first starts a real host and client and checks movement, immediate local attack presentation, replicated attacks/health/death, cooldown enforcement, client departure, and rehosting. The second starts a host plus four clients and checks late joining a running game, the four-player capacity, host departure, and reconnecting to a new session. The swing regression runs real ENet peers through a UDP link with 90 ms delay each way, ±25 ms jitter, and 2% packet loss. It checks moving/attacking clients for correction jumps, animation restarts, unintended vertical hops, and authoritative attack replication. The deterministic prediction regression checks pre-attack snapshots, repeated replay, and render continuity at a correction. The jump tests check Space binding, rise/landing, ceiling collision, air movement, ledge grace, pre-landing buffering, no double jumps, no held-input repeating, death/round restrictions, client prediction, and both players' replicated jumps. The defense tests check all three authored lanes, staggered deployment, core damage, round loss/clear, no enemy reforming, host-only restart, and late-join replication of individual enemies and core health. The combat test checks backpedaling, camera-directed attacks, hit timing, input buffering, single-hit damage, obstructions, and editable greybox sizing/spawns. The lobby test exercises the real UI button callbacks with a fake Steam backend: friend selection, invite feedback, overlay fallback, clipboard copying, and whitespace-pasted IDs. It never sends real invitations and restores the previous clipboard contents. Test processes are cleaned up automatically.
+
+To check your actual Steam initialization and host lobby lifecycle:
+
+```powershell
+& "C:/path/to/Godot.exe" --headless --path . --script res://tests/steam_smoke.gd
+```
+
+This creates and leaves a temporary friends-only Steam lobby. It does not invite anyone. The test checks the Steam peer, host identity, protocol metadata, member limit, and cleanup. An online join/invite test needs a second machine/account and is separate from these local regression tests.
+
+## Current scope
+
+Implemented: Steam/local/solo sessions, one shared courtyard, animated warriors, third-person movement and camera, two alternating sword animations, authoritative combat, a blue defense core, three sentinels following editable lane paths, round loss/clear/restart, player respawns, late join, and clean session teardown. Host departure ends the run; host migration is not implemented.
+
+Towers, building, currency, additional waves, class selection, upgrades, save data, controller support, rollback/lag compensation, and production matchmaking are future gameplay work. The current melee check uses an active window with a range/cone/obstruction check, rather than precise weapon-shaped hitboxes. Network testing has covered local ENet peers and a real Steam host lobby; remote Steam joining/invites and high-latency behavior still need verification.
+
+The warrior and animations are from Quaternius' RPG Character Pack (CC0); the original license is included under `assets/characters`. GodotSteam retains its included MIT license. Dependency provenance is recorded in `docs/dependencies.md`.

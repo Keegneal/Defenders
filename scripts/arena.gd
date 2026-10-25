@@ -1,0 +1,525 @@
+extends Node3D
+## Fixed-rate host simulation with sequenced input, client replay, and snapshots.
+const PLAYER_SCENE = preload("res://scenes/actors/player.tscn")
+const DamageNumber = preload("res://scripts/damage_number.gd")
+const Combat = preload("res://scripts/combat.gd")
+const ATTACK_COOLDOWN := Combat.DURATION
+const ATTACK_DAMAGE := Combat.DAMAGE
+
+var actors: Dictionary = {}
+var enemies: Dictionary = {}
+var objective: StaticBody3D
+var round_state := "ready"
+var round_serial := 0
+var round_elapsed := 0.0
+var _round_started_at := 0.0
+var overview: Camera3D
+var camera: Camera3D
+var camera_pivot: Node3D
+var camera_yaw := 0.0
+var camera_pitch := -0.4
+var input_source: Callable # Optional input provider for automated/network tests.
+var _sequence := -1
+var _pending: Array = []
+var _queues: Dictionary = {}
+var _last_input: Dictionary = {}
+var _cooldowns: Dictionary = {}
+var _respawns: Dictionary = {}
+var _hits: Array = []
+var _attack_buffers: Dictionary = {}
+var _last_attack_requests: Dictionary = {}
+var _combo_steps: Dictionary = {}
+var _last_attacks: Dictionary = {}
+var _local_attack_request := 0
+var _local_attack_ready := 0.0
+var _local_buffer_until := 0.0
+var _local_combo_step := -1
+var _local_last_attack := -10.0
+var _outgoing_attack: Dictionary = {}
+var hit_marker := 0.0
+var _snapshot_tick := 0
+var _received_tick := -1
+var _latest_snapshot: Dictionary = {}
+var _ticks := 0
+var _now := 0.0
+
+func _ready() -> void:
+	overview = get_node("Courtyard/Overview")
+	objective = $Courtyard/DefenseCore
+	for sentinel in $Enemies.get_children():
+		enemies[str(sentinel.name)] = sentinel
+	Session.changed.connect(_sync_roster)
+	Session.match_started.connect(_begin)
+	Session.ended.connect(_reset)
+
+func _sync_roster() -> void:
+	for id in actors.keys():
+		if not Session.players.has(id):
+			actors[id].queue_free()
+			actors.erase(id)
+			_queues.erase(id)
+			_last_input.erase(id)
+			_cooldowns.erase(id)
+			_respawns.erase(id)
+			_attack_buffers.erase(id)
+			_last_attack_requests.erase(id)
+			_combo_steps.erase(id)
+			_last_attacks.erase(id)
+	if not Session.active:
+		return
+	for id in Session.players:
+		if actors.has(id):
+			continue
+		var actor = PLAYER_SCENE.instantiate()
+		actor.configure(id, str(Session.players[id].name))
+		actor.name = str(id)
+		var used_slots: Array = actors.values().map(func(existing): return existing.spawn_slot)
+		for slot in range(Session.MAX_PLAYERS):
+			if not used_slots.has(slot):
+				actor.spawn_slot = slot
+				break
+		actor.position = _spawn_position(actor.spawn_slot)
+		actor.respawn_position = actor.position
+		actor.facing = PI
+		add_child(actor)
+		actors[id] = actor
+		_queues[id] = []
+		_last_input[id] = -1
+		_cooldowns[id] = 0.0
+		_respawns[id] = 0.0
+		_last_attack_requests[id] = 0
+		_combo_steps[id] = -1
+		_last_attacks[id] = -10.0
+
+func _spawn_position(index: int) -> Vector3:
+	var marker := get_node("Courtyard/Spawns/Player%d" % (posmod(index, 4) + 1)) as Marker3D
+	return to_local(marker.global_position)
+
+func _begin() -> void:
+	if Session.is_host():
+		_start_round()
+	else:
+		round_state = "defending"
+	var own = actors.get(multiplayer.get_unique_id())
+	if own:
+		camera_pivot = own.get_node("PlayerCamera")
+		camera = camera_pivot.get_node("SpringArm/Camera")
+		camera_pivot.global_position = own.visual.global_position + Vector3(0, 1.45, 0)
+		camera.current = true
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _reset() -> void:
+	camera = null
+	camera_pivot = null
+	for actor in actors.values():
+		actor.queue_free()
+	actors.clear()
+	_queues.clear()
+	_last_input.clear()
+	_cooldowns.clear()
+	_respawns.clear()
+	_pending.clear()
+	_hits.clear()
+	_attack_buffers.clear()
+	_last_attack_requests.clear()
+	_combo_steps.clear()
+	_last_attacks.clear()
+	_local_attack_request = 0
+	_local_attack_ready = 0.0
+	_local_buffer_until = 0.0
+	_local_combo_step = -1
+	_local_last_attack = -10.0
+	_outgoing_attack.clear()
+	hit_marker = 0.0
+	_sequence = -1
+	_snapshot_tick = 0
+	_received_tick = -1
+	_latest_snapshot.clear()
+	_ticks = 0
+	_now = 0.0
+	objective.reset()
+	for sentinel in enemies.values(): sentinel.reset_for_round()
+	round_state = "ready"
+	round_serial = 0
+	round_elapsed = 0.0
+	_round_started_at = 0.0
+	overview.current = true
+
+func is_round_over() -> bool:
+	return round_state == "lost" or round_state == "cleared"
+
+func living_enemies() -> int:
+	var count := 0
+	for sentinel in enemies.values():
+		if sentinel.health > 0: count += 1
+	return count
+
+func nearest_enemy(origin: Vector3, maximum: float = INF) -> CharacterBody3D:
+	var target: CharacterBody3D
+	for sentinel in enemies.values():
+		var distance := origin.distance_to(sentinel.global_position)
+		if sentinel.active and sentinel.health > 0 and distance < maximum:
+			target = sentinel
+			maximum = distance
+	return target
+
+func _aim_yaw(origin: Vector3, desired: float) -> float:
+	var target: CharacterBody3D
+	var nearest := Combat.ASSIST_REACH
+	for sentinel in enemies.values():
+		if not sentinel.active or sentinel.health <= 0: continue
+		var offset: Vector3 = sentinel.global_position - origin
+		offset.y = 0
+		if offset.length() < nearest and offset.length_squared() > 0.001 and Combat.forward(desired).dot(offset.normalized()) >= cos(deg_to_rad(Combat.ASSIST_HALF_ARC)):
+			target = sentinel
+			nearest = offset.length()
+	return Combat.aim_yaw(origin, desired, target.global_position if target else origin, target != null)
+
+func _reset_local_combat() -> void:
+	_local_attack_ready = _now
+	_local_buffer_until = 0.0
+	_local_combo_step = -1
+	_local_last_attack = -10.0
+	_outgoing_attack.clear()
+	hit_marker = 0.0
+
+func restart_round() -> void:
+	if Session.is_host() and Session.started and is_round_over():
+		_start_round()
+		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _start_round() -> void:
+	round_serial += 1
+	round_state = "defending"
+	round_elapsed = 0.0
+	_round_started_at = _now
+	objective.reset()
+	for sentinel in enemies.values(): sentinel.reset_for_round()
+	_hits.clear()
+	_attack_buffers.clear()
+	_outgoing_attack.clear()
+	_reset_local_combat()
+	for id in actors:
+		actors[id].reset_for_round(_spawn_position(actors[id].spawn_slot))
+		_queues[id] = []
+		_cooldowns[id] = 0.0
+		_respawns[id] = 0.0
+		_combo_steps[id] = -1
+		_last_attacks[id] = -10.0
+	_snap_camera()
+
+func _snap_camera() -> void:
+	var own = actors.get(multiplayer.get_unique_id())
+	if own and camera_pivot:
+		camera_pivot.global_position = own.visual.global_position + Vector3(0, 1.45, 0)
+
+func _finish_round(result: String) -> void:
+	round_state = result
+	_hits.clear()
+	_attack_buffers.clear()
+	_outgoing_attack.clear()
+	for actor in actors.values():
+		actor.attack_remaining = 0.0
+		actor._action_time = 0.0
+		actor._hit_pause = 0.0
+		actor._jump_buffer_left = 0.0
+		actor.animation.speed_scale = 1.0
+	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func world_snapshot() -> Dictionary:
+	var states := {}
+	for id in enemies: states[id] = enemies[id].snapshot()
+	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "core_hp": objective.health, "enemies": states}
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not Session.started or Session.overlay_active:
+		return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	if event is InputEventMouseMotion:
+		camera_yaw -= event.relative.x * 0.003
+		camera_pitch = clampf(camera_pitch - event.relative.y * 0.0025, -0.95, -0.12)
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		attack_local()
+
+func _process(delta: float) -> void:
+	hit_marker = maxf(0.0, hit_marker - delta)
+	if Session.started and camera_pivot:
+		var own = actors.get(multiplayer.get_unique_id())
+		if own:
+			camera_pivot.global_position = camera_pivot.global_position.lerp(own.visual.global_position + Vector3(0, 1.45, 0), 1.0 - exp(-16.0 * delta))
+		camera_pivot.rotation = Vector3(camera_pitch, camera_yaw, 0)
+
+func _sample_input() -> Dictionary:
+	if round_state != "defending": return _movement_command(Vector2.ZERO)
+	if input_source.is_valid():
+		return input_source.call()
+	var axis := Vector2.ZERO
+	var jump := false
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not Session.overlay_active:
+		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		jump = Input.is_action_pressed("jump")
+	return _movement_command(axis, jump)
+
+func _movement_command(axis: Vector2, jump: bool = false) -> Dictionary:
+	var world := Basis(Vector3.UP, camera_yaw) * Vector3(axis.x, 0, axis.y)
+	# Armed locomotion faces the camera aim. S backpedals; A/D strafe.
+	return {"motion": Vector2(world.x, world.z), "yaw": wrapf(camera_yaw + PI, -PI, PI), "jump": jump}
+
+func _physics_process(delta: float) -> void:
+	if not Session.active or not Session.started:
+		return
+	_now += delta
+	if not Session.is_host() and not _latest_snapshot.is_empty():
+		_apply_snapshot(_latest_snapshot.states, _latest_snapshot.world)
+		_latest_snapshot.clear()
+	if round_state == "defending" and _local_buffer_until >= _now and _local_buffer_until > 0.0 and _now >= _local_attack_ready:
+		_local_buffer_until = 0.0
+		_begin_local_attack()
+	if not Session.overlay_active and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		attack_local()
+	var local_id := multiplayer.get_unique_id()
+	var own = actors.get(local_id)
+	if own:
+		var command := _sample_input()
+		_sequence += 1
+		command.seq = _sequence
+		command.round = round_serial
+		if not _outgoing_attack.is_empty():
+			command.attack = _outgoing_attack.duplicate()
+			_outgoing_attack.clear()
+		if Session.is_host():
+			own.simulate(command.motion, command.yaw, delta, command.get("jump", false))
+			_last_input[local_id] = _sequence
+		else:
+			own.simulate_command(command, delta)
+			_pending.append(command)
+			if _pending.size() > 120:
+				Session.leave("The host stopped responding.")
+				return
+			_submit_commands.rpc_id(1, _pending.slice(maxi(0, _pending.size() - 8)))
+	if not Session.is_host():
+		return
+	for id in actors:
+		var actor = actors[id]
+		if id != local_id:
+			var queue: Array = _queues[id]
+			if not queue.is_empty():
+				var command: Dictionary = queue.pop_front()
+				if not is_round_over() and command.has("attack"):
+					_accept_attack(id, command.attack.yaw, command.attack.request)
+				actor.simulate(Vector2.ZERO if is_round_over() else command.motion, command.yaw, delta, not is_round_over() and command.get("jump", false))
+				_last_input[id] = command.seq
+			else:
+				actor.simulate(Vector2.ZERO, actor.facing, delta, actor._jump_held)
+		_cooldowns[id] = maxf(0.0, float(_cooldowns[id]) - delta)
+		if float(_cooldowns[id]) <= 0.0 and _attack_buffers.has(id):
+			var buffered: Dictionary = _attack_buffers[id]
+			_attack_buffers.erase(id)
+			if float(buffered.expires) >= _now:
+				_start_attack(id, buffered.yaw, buffered.request)
+		if actor.health <= 0 and not is_round_over():
+			if float(_respawns[id]) <= 0.0:
+				_respawns[id] = _now + 4.0
+			elif _now >= float(_respawns[id]):
+				actor.position = _spawn_position(actor.spawn_slot)
+				actor.set_health(100)
+				actor.reset_jump()
+				_respawns[id] = 0.0
+	if round_state == "defending":
+		round_elapsed = _now - _round_started_at
+		for sentinel in enemies.values(): sentinel.simulate(actors, delta, objective, round_elapsed)
+		_resolve_hits()
+		if objective.health <= 0:
+			_finish_round("lost")
+		elif living_enemies() == 0:
+			_finish_round("cleared")
+	_ticks += 1
+	if _ticks % 3 == 0:
+		_snapshot_tick += 1
+		var states := {}
+		for id in actors:
+			var actor = actors[id]
+			states[id] = {"p": actor.position, "v": actor.velocity, "y": actor.facing, "hp": actor.health, "ack": _last_input[id], "jump": actor.jump_state(), "attack": actor.attack_serial, "attack_step": actor.attack_step, "attack_yaw": actor.attack_yaw, "attack_left": actor.attack_remaining, "attack_request": actor.attack_request}
+		if Session.transport != "Solo":
+			_receive_snapshot.rpc(_snapshot_tick, _snapshot_payload(states, world_snapshot()))
+
+func _snapshot_payload(states: Dictionary, world: Dictionary) -> PackedByteArray:
+	# Keep world updates below the transport MTU, including four defenders.
+	return var_to_bytes({"states":states,"world":world}).compress(FileAccess.COMPRESSION_DEFLATE)
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _submit_commands(commands: Array) -> void:
+	if not Session.is_host() or not Session.started or commands.size() > 8:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not actors.has(id):
+		return
+	var queue: Array = _queues[id]
+	for value in commands:
+		if not value is Dictionary:
+			continue
+		var command: Dictionary = value
+		if command.get("round", -1) != round_serial:
+			continue
+		if not command.get("seq") is int or not command.get("motion") is Vector2:
+			continue
+		if not command.get("yaw") is float and not command.get("yaw") is int:
+			continue
+		var seq: int = command.seq
+		var motion: Vector2 = command.motion
+		var yaw: float = command.yaw
+		if not command.get("jump", false) is bool:
+			continue
+		if seq <= int(_last_input[id]) or seq > int(_last_input[id]) + 120 or not motion.is_finite() or not is_finite(yaw):
+			continue
+		if queue.size() >= 30 or queue.any(func(c): return int(c.seq) == seq):
+			continue
+		var accepted := {"seq": seq, "motion": motion.limit_length(1.0), "yaw": wrapf(yaw, -PI, PI), "jump": command.get("jump", false)}
+		var attack = command.get("attack", {})
+		if attack is Dictionary and attack.get("request") is int and attack.get("yaw") is float and is_finite(attack.yaw):
+			accepted.attack = {"request":attack.request,"yaw":wrapf(attack.yaw,-PI,PI)}
+		queue.append(accepted)
+	queue.sort_custom(func(a, b): return int(a.seq) < int(b.seq))
+
+func attack_local() -> void:
+	if not Session.started or round_state != "defending":
+		return
+	var own = actors.get(multiplayer.get_unique_id())
+	if own == null or own.health <= 0:
+		return
+	if _now < _local_attack_ready:
+		if _local_attack_ready - _now <= Combat.INPUT_BUFFER:
+			_local_buffer_until = _local_attack_ready + 0.12
+		return
+	_begin_local_attack()
+
+func _begin_local_attack() -> void:
+	var own = actors.get(multiplayer.get_unique_id())
+	if own == null or own.health <= 0:
+		return
+	var command := _sample_input()
+	var desired_yaw: float = command.yaw
+	var yaw := _aim_yaw(own.global_position, desired_yaw)
+	_local_attack_request += 1
+	_local_combo_step = (_local_combo_step + 1) % 2 if _now - _local_last_attack <= Combat.COMBO_RESET else 0
+	_local_last_attack = _now
+	_local_attack_ready = _now + Combat.DURATION
+	_local_buffer_until = 0.0
+	if Session.is_host():
+		_accept_attack(1, desired_yaw, _local_attack_request)
+	else:
+		own.predict_attack(_local_attack_request, _local_combo_step, yaw)
+		# The swing travels with its movement tick, so host simulation and replay
+		# apply its slowdown and step at the same point in the input sequence.
+		_outgoing_attack = {"request":_local_attack_request,"step":_local_combo_step,"yaw":desired_yaw,"predicted_yaw":yaw}
+
+func _accept_attack(id: int, yaw: float, request: int) -> void:
+	if not Session.started or round_state != "defending" or not actors.has(id) or not is_finite(yaw):
+		return
+	if request <= int(_last_attack_requests[id]) or request > int(_last_attack_requests[id]) + 1024:
+		return
+	_last_attack_requests[id] = request
+	if float(_cooldowns[id]) > 0.0:
+		if float(_cooldowns[id]) <= Combat.INPUT_BUFFER:
+			_attack_buffers[id] = {"yaw": yaw, "request": request, "expires": _now + Combat.INPUT_BUFFER + 0.1}
+		return
+	_start_attack(id, yaw, request)
+
+func _start_attack(id: int, yaw: float, request: int) -> void:
+	var actor = actors[id]
+	if actor.health <= 0:
+		return
+	var step: int = (int(_combo_steps[id]) + 1) % 2 if _now - float(_last_attacks[id]) <= Combat.COMBO_RESET else 0
+	_combo_steps[id] = step
+	_last_attacks[id] = _now
+	_cooldowns[id] = ATTACK_COOLDOWN
+	actor.attack_yaw = _aim_yaw(actor.global_position, yaw)
+	actor.facing = actor.attack_yaw
+	actor.attack_remaining = Combat.DURATION
+	actor.show_attack(actor.attack_serial + 1, step, request)
+	_hits.append({"id": id, "start": _now + Combat.ACTIVE_START[step], "end": _now + Combat.ACTIVE_END[step], "serial": actor.attack_serial})
+
+func _resolve_hits() -> void:
+	for index in range(_hits.size() - 1, -1, -1):
+		var hit: Dictionary = _hits[index]
+		if _now < float(hit.start): continue
+		if _now > float(hit.end) or not actors.has(hit.id):
+			_hits.remove_at(index)
+			continue
+		var actor = actors[hit.id]
+		if actor.health <= 0 or actor.attack_serial != int(hit.serial):
+			_hits.remove_at(index)
+			continue
+		var candidates: Array = enemies.values()
+		candidates.sort_custom(func(a, b): return actor.global_position.distance_squared_to(a.global_position) < actor.global_position.distance_squared_to(b.global_position))
+		for sentinel in candidates:
+			if not sentinel.active or sentinel.health <= 0: continue
+			var direction: Vector3 = sentinel.global_position - actor.global_position
+			direction.y = 0
+			if direction.length() > Combat.REACH or Combat.forward(actor.attack_yaw).dot(direction.normalized()) < cos(deg_to_rad(Combat.HALF_ARC)): continue
+			var ray := PhysicsRayQueryParameters3D.create(actor.global_position + Vector3.UP, sentinel.global_position + Vector3.UP, 1)
+			if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): continue
+			sentinel.damage(ATTACK_DAMAGE)
+			sentinel.stagger(direction.normalized())
+			_hits.remove_at(index) # One enemy and one damage application per swing.
+			var contact: Vector3 = sentinel.global_position + Vector3.UP * 1.3 - direction.normalized() * 0.45
+			if Session.transport == "Solo":
+				_confirm_hit(hit.id, str(sentinel.name), contact, ATTACK_DAMAGE, round_serial)
+			else:
+				_confirm_hit.rpc(hit.id, str(sentinel.name), contact, ATTACK_DAMAGE, round_serial)
+			break
+
+@rpc("authority", "call_local", "reliable")
+func _confirm_hit(attacker: int, enemy_id: String, contact: Vector3, damage: int, epoch: int) -> void:
+	if not Session.started or epoch != round_serial or not enemies.has(enemy_id): return
+	enemies[enemy_id].flash_hit()
+	if actors.has(attacker): actors[attacker].show_hit_stop()
+	if attacker == multiplayer.get_unique_id(): hit_marker = 0.14
+	var number := DamageNumber.new()
+	number.text = str(damage)
+	number.position = to_local(contact + Vector3.UP * 0.5)
+	add_child(number)
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receive_snapshot(tick: int, payload: PackedByteArray) -> void:
+	if not Session.started or tick <= _received_tick:
+		return
+	var decoded = bytes_to_var(payload.decompress_dynamic(65536, FileAccess.COMPRESSION_DEFLATE))
+	if not decoded is Dictionary or not decoded.get("states") is Dictionary or not decoded.get("world") is Dictionary:
+		return
+	_received_tick = tick
+	_latest_snapshot = decoded
+
+func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
+	var previous_state := round_state
+	if round_serial != int(world.round):
+		round_serial = int(world.round)
+		_pending.clear()
+		_reset_local_combat()
+		for id in states:
+			if actors.has(id): actors[id].reset_for_round(states[id].p)
+		_snap_camera()
+		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	round_state = world.status
+	round_elapsed = world.elapsed
+	objective.apply_health(world.core_hp)
+	for id in world.enemies:
+		if enemies.has(id): enemies[id].apply_snapshot(world.enemies[id])
+	if round_state != previous_state and is_round_over() and DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var local_id := multiplayer.get_unique_id()
+	for id in states:
+		if not actors.has(id):
+			continue
+		var actor = actors[id]
+		var state: Dictionary = states[id]
+		if id == local_id:
+			_pending = _pending.filter(func(command): return int(command.seq) > int(state.ack))
+			actor.correct_prediction(state, _pending, round_state == "defending", _outgoing_attack)
+		else:
+			actor.remote_state(state)
