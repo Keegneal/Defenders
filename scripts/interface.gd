@@ -197,10 +197,11 @@ func _process(_delta: float) -> void:
 		status.text = "All sentinels defeated! " + ("Restart to play another round." if Session.is_host() else "Waiting for the host to restart.")
 	else:
 		status.text = Session.message
-		round_hud.text = "Sentinels arrive in %.1f s" % maxf(0.0, 3.0 - arena.round_elapsed) if arena.round_elapsed < 3.0 else "%d sentinels remaining  •  Protect the core" % arena.living_enemies()
+		var deployment: float = arena.first_deployment_time()
+		round_hud.text = "Sentinels arrive in %.1f s" % maxf(0.0, deployment - arena.round_elapsed) if arena.round_elapsed < deployment else "%d sentinels remaining  •  Protect the core" % arena.living_enemies()
 	var actor = arena.actors.get(multiplayer.get_unique_id())
 	if actor:
-		hud.text = "COURTYARD  /  %s\n%d defenders  •  Health %d / 100" % [Session.transport, Session.players.size(), actor.health]
+		hud.text = "%s  /  %s\n%d defenders  •  Health %d / 100" % [arena.level_name().to_upper(), Session.transport, Session.players.size(), actor.health]
 		if actor.health <= 0:
 			hud.text += "\nYou fell. Rejoining the fight shortly…"
 	var target = arena.nearest_enemy(actor.global_position, 6.0) if actor else null

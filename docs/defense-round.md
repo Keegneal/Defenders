@@ -1,16 +1,16 @@
 # Blue core defense round
 
-Press **F5**, then **Play solo**, or host a party and choose **Begin defense**. Protect the blue box from three sentinels. West, center, and east deploy after 3, 4.5, and 6 seconds. Each follows its lane, attacks nearby defenders, and damages the core on arrival. Players respawn after four seconds while the round continues.
+Press **F5**, then **Play solo**, or host a party and choose **Begin defense**. Protect the blue box from three sentinels. The current first-pass map has one bridge; three test sentinels deploy along it after 15, 19, and 23 seconds. Each follows its lane, attacks nearby defenders, and damages the core on arrival. Players respawn after four seconds while the round continues.
 
 The core has 300 health. Sentinels have 180 health and deal 15 core damage every 1.25 seconds. Defeating all three clears the round. Losing the core ends it. The host's **Restart defense** button resets the core, sentinels, and players while keeping the party connected. Defeated sentinels do not reform during the round.
 
 ## Edit the blue box
 
-Open `scenes/courtyard.tscn`. Select **DefenseCore**. Move it with the normal 3D tools; **Size** updates its visible mesh and collider together. **Color** and **Max Health** are Inspector properties. The child **Nameplate** controls label placement and styling. Move **CoreRing** with the core if you reposition it.
+Open `scenes/maps/relic_hall.tscn`. Select **DefenseCore**. Move it with the normal 3D tools; **Size** updates its visible mesh and collider together. **Color** and **Max Health** are Inspector properties. The child **Nameplate** controls label placement and styling. Move **CoreRing** with the core if you reposition it.
 
 ## Edit the lanes
 
-In the courtyard, expand **Routes** and select **WestLane**, **CenterLane**, or **EastLane**. Use Godot's Path3D curve editing tools in the 3D toolbar to move, add, or remove curve points. Keep points just above the floor (the current paths use Y = 0.1).
+In the courtyard, expand **Routes** and select **BridgeLeft**, **BridgeCenter**, or **BridgeRight**. Use Godot's Path3D curve editing tools in the 3D toolbar to move, add, or remove curve points. Keep points just above the floor (the current paths use Y = 0.1).
 
 The first curve point sets that sentinel's spawn; point order sets its route. End the path roughly 2.4 units from the core center so the sentinel can stand beside the box and attack it. Update lane endpoints when moving or resizing the core. Leave clearance for the sentinel's collider around walls, torches, and other obstacles. Paths follow authored curves with physical collision; they do not calculate detours around newly placed obstacles.
 

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/graybox_block.gd" id="1_5slbl"]
 [ext_resource type="Script" path="res://scripts/defense_core.gd" id="2_w844m"]
+[ext_resource type="Environment" path="res://environments/cursed_courtyard.tres" id="3_environment"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7jonv"]
 albedo_color = Color(0.1882353, 0.22745098, 0.27450982, 1)
@@ -1998,17 +1999,6 @@ inner_radius = 3.8
 outer_radius = 3.86
 ring_segments = 6
 
-[sub_resource type="Environment" id="Environment_78kr2"]
-background_mode = 1
-background_color = Color(0.07450981, 0.11372549, 0.17254902, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.57254905, 0.6627451, 0.78039217, 1)
-ambient_light_energy = 0.65
-tonemap_mode = 2
-fog_enabled = true
-fog_light_color = Color(0.105882354, 0.15686275, 0.22352941, 1)
-fog_density = 0.007
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_15qxa"]
 albedo_color = Color(0.14117648, 0.48235294, 1, 1)
 roughness = 0.95
@@ -3637,8 +3627,9 @@ collision_layer = 0
 collision_mask = 0
 script = ExtResource("1_5slbl")
 size = Vector3(0.35, 0.55, 0.35)
-color = Color(1, 0.7411765, 0.42745098, 1)
+color = Color(1, 0.43, 0.10, 1)
 collision_enabled = false
+emission_energy = 4.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Torches/Torch_West_North/FlamePlaceholder" unique_id=1621070119]
 material_override = SubResource("StandardMaterial3D_qfcd4")
@@ -3649,9 +3640,11 @@ shape = SubResource("BoxShape3D_ticda")
 
 [node name="Light" type="OmniLight3D" parent="Torches/Torch_West_North" unique_id=386380522]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
-light_color = Color(1, 0.7176471, 0.41568628, 1)
-light_energy = 3.0
-omni_range = 11.0
+light_color = Color(1, 0.40, 0.12, 1)
+light_energy = 5.0
+shadow_enabled = true
+shadow_opacity = 0.75
+omni_range = 9.5
 
 [node name="Torch_West_South" type="Node3D" parent="Torches" unique_id=1874532503]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 10)
@@ -3676,8 +3669,9 @@ collision_layer = 0
 collision_mask = 0
 script = ExtResource("1_5slbl")
 size = Vector3(0.35, 0.55, 0.35)
-color = Color(1, 0.7411765, 0.42745098, 1)
+color = Color(1, 0.43, 0.10, 1)
 collision_enabled = false
+emission_energy = 4.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Torches/Torch_West_South/FlamePlaceholder" unique_id=1204495205]
 material_override = SubResource("StandardMaterial3D_1bsgj")
@@ -3688,9 +3682,11 @@ shape = SubResource("BoxShape3D_j6nj6")
 
 [node name="Light" type="OmniLight3D" parent="Torches/Torch_West_South" unique_id=520221598]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
-light_color = Color(1, 0.7176471, 0.41568628, 1)
-light_energy = 3.0
-omni_range = 11.0
+light_color = Color(1, 0.40, 0.12, 1)
+light_energy = 5.0
+shadow_enabled = true
+shadow_opacity = 0.75
+omni_range = 9.5
 
 [node name="Torch_East_North" type="Node3D" parent="Torches" unique_id=528970845]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -10)
@@ -3715,8 +3711,9 @@ collision_layer = 0
 collision_mask = 0
 script = ExtResource("1_5slbl")
 size = Vector3(0.35, 0.55, 0.35)
-color = Color(1, 0.7411765, 0.42745098, 1)
+color = Color(1, 0.43, 0.10, 1)
 collision_enabled = false
+emission_energy = 4.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Torches/Torch_East_North/FlamePlaceholder" unique_id=270031000]
 material_override = SubResource("StandardMaterial3D_g70al")
@@ -3727,9 +3724,11 @@ shape = SubResource("BoxShape3D_vc38t")
 
 [node name="Light" type="OmniLight3D" parent="Torches/Torch_East_North" unique_id=917663723]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
-light_color = Color(1, 0.7176471, 0.41568628, 1)
-light_energy = 3.0
-omni_range = 11.0
+light_color = Color(1, 0.40, 0.12, 1)
+light_energy = 5.0
+shadow_enabled = true
+shadow_opacity = 0.75
+omni_range = 9.5
 
 [node name="Torch_East_South" type="Node3D" parent="Torches" unique_id=589132311]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 10)
@@ -3754,8 +3753,9 @@ collision_layer = 0
 collision_mask = 0
 script = ExtResource("1_5slbl")
 size = Vector3(0.35, 0.55, 0.35)
-color = Color(1, 0.7411765, 0.42745098, 1)
+color = Color(1, 0.43, 0.10, 1)
 collision_enabled = false
+emission_energy = 4.0
 
 [node name="Mesh" type="MeshInstance3D" parent="Torches/Torch_East_South/FlamePlaceholder" unique_id=69830353]
 material_override = SubResource("StandardMaterial3D_cs8ww")
@@ -3766,9 +3766,11 @@ shape = SubResource("BoxShape3D_dpl7r")
 
 [node name="Light" type="OmniLight3D" parent="Torches/Torch_East_South" unique_id=605552003]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
-light_color = Color(1, 0.7176471, 0.41568628, 1)
-light_energy = 3.0
-omni_range = 11.0
+light_color = Color(1, 0.40, 0.12, 1)
+light_energy = 5.0
+shadow_enabled = true
+shadow_opacity = 0.75
+omni_range = 9.5
 
 [node name="CoreRing" type="MeshInstance3D" parent="." unique_id=1978610713]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 3)
@@ -3778,12 +3780,12 @@ mesh = SubResource("TorusMesh_s5eg2")
 [node name="Lighting" type="Node3D" parent="." unique_id=25662945]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="Lighting" unique_id=2137571723]
-environment = SubResource("Environment_78kr2")
+environment = ExtResource("3_environment")
 
 [node name="Moonlight" type="DirectionalLight3D" parent="Lighting" unique_id=1427559143]
 transform = Transform3D(0.90630776, 0.34618863, -0.24240388, 0, 0.57357645, 0.81915206, 0.42261827, -0.74240386, 0.5198368, 0, 0, 0)
-light_color = Color(0.69803923, 0.80784315, 0.94509804, 1)
-light_energy = 1.1
+light_color = Color(0.63, 0.59, 0.88, 1)
+light_energy = 0.85
 shadow_enabled = true
 
 [node name="Overview" type="Camera3D" parent="." unique_id=1355951914]

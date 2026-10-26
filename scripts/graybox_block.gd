@@ -13,6 +13,10 @@ extends StaticBody3D
 	set(value):
 		collision_enabled = value
 		_update_geometry()
+@export_range(0.0, 8.0, 0.1) var emission_energy := 0.0:
+	set(value):
+		emission_energy = value
+		_update_geometry()
 
 func _ready() -> void:
 	_update_geometry()
@@ -27,6 +31,9 @@ func _update_geometry() -> void:
 		var material := StandardMaterial3D.new()
 		material.albedo_color = color
 		material.roughness = 0.95
+		material.emission_enabled = emission_energy > 0.0
+		material.emission = color
+		material.emission_energy_multiplier = emission_energy
 		mesh.material_override = material
 	if collider:
 		var shape := BoxShape3D.new()

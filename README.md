@@ -2,6 +2,10 @@
 
 Open this project in **Godot 4.6.3** and press **F5**. The included GodotSteam 4.23.2 GDExtension supplies both the `Steam` singleton and `SteamMultiplayerPeer`; use a normal Godot editor and normal export templates. Restart the editor once if it was already open when the extension was installed.
 
+## Current greybox
+
+The active map is `scenes/maps/relic_hall.tscn`: a 24 m relic hall and one 8 m-wide bridge, with a non-functional 4 × 6 m trap marker and 2 m walking strips. Floors are editable GridMaps on a 2 m grid, with a six-piece tile palette. Sentinels deploy at 15, 19, and 23 seconds. See `docs/relic-bridge-greybox.md` for editing and two basic map/multiplayer checks. The original courtyard scene is retained.
+
 ## Play
 
 - **Play solo:** enter the same host-driven gameplay loop without Steam.
@@ -9,7 +13,7 @@ Open this project in **Godot 4.6.3** and press **F5**. The included GodotSteam 4
 - **Join:** paste the host's Steam lobby ID, or accept a Steam invite. Launch-time `+connect_lobby <ID>` is supported.
 - **Local / LAN testing:** run two instances, host in the first, and join `127.0.0.1` in the second. For separate LAN machines, join the host's LAN address. The local transport uses UDP port 7777; it is a development/testing option.
 
-Controls: **WASD** move (S backpedals, A/D strafe), **mouse** aim, **Space** jump, **click or hold left mouse** attack, **Esc** release/capture the mouse. Jumping has a short input buffer and ledge grace period, prevents double jumps and automatic repeated jumps while holding Space, and uses the same host simulation and client prediction as movement. Tune **Jump Speed** on the Player scene. The pack has no jump animation, so the character holds its armed idle pose in the air. The armed character faces the camera aim rather than turning around on S. Esc opens the menu without pausing the shared world. Get within sword range. Defend the blue core (300 health) from three sentinels approaching on left, center, and right paths. They attack the core, or stop to fight a nearby defender. Defeat all three to clear the round; core destruction ends it. The host can choose **Restart defense**. Sentinels stay defeated; players return four seconds after falling while the round continues.
+Controls: **WASD** move (S backpedals, A/D strafe), **mouse** aim, **Space** jump, **click or hold left mouse** attack, **Esc** release/capture the mouse. Jumping has a short input buffer and ledge grace period, prevents double jumps and automatic repeated jumps while holding Space, and uses the same host simulation and client prediction as movement. Tune **Jump Speed** on the Player scene. The pack has no jump animation, so the character holds its armed idle pose in the air. The armed character faces the camera aim rather than turning around on S. Esc opens the menu without pausing the shared world. Get within sword range. Defend the blue core (300 health) from three sentinels approaching along the first bridge. They attack the core, or stop to fight a nearby defender. Defeat all three to clear the round; core destruction ends it. The host can choose **Restart defense**. Sentinels stay defeated; players return four seconds after falling while the round continues.
 
 Attacks start locally before the host acknowledgement, use a 0.52-second cadence and a short active hit window, and support a buffered two-swing combo. The camera-directed swing has gentle assistance for a nearby target in front of the player. Damage stays host-authoritative, with hit flash, a hit marker, damage numbers, and a brief visual-only impact pause. The sentinel staggers when struck. Melee never pauses the network simulation.
 
@@ -17,7 +21,7 @@ Animation clips explicitly restore constant bone transforms, so attacks return t
 
 ## Edit the greybox
 
-Open **scenes/courtyard.tscn** in Godot's 3D editor. Floor, walls, columns, torches, lights, and spawn markers are saved editable nodes. Select a block parent and edit **Size** in the Inspector to resize the visible box and collider together. Move Player1–Player4 under **Spawns** to change player spawn locations. Edit **DefenseCore** for the blue objective, and **Routes/WestLane**, **CenterLane**, and **EastLane** with Godot's Path3D tools for enemy approaches. The first curve point sets each sentinel spawn. See `docs/defense-round.md`. Save and press F5. See `docs/editing-courtyard.md` for details.
+Open **scenes/maps/relic_hall.tscn** in Godot's 3D editor. Floor, walls, columns, torches, lights, and spawn markers are saved editable nodes. Select a block parent and edit **Size** in the Inspector to resize the visible box and collider together. Move Player1–Player4 under **Spawns** to change player spawn locations. Edit **DefenseCore** for the blue objective, and **Routes/BridgeLeft**, **BridgeCenter**, and **BridgeRight** with Godot's Path3D tools for enemy approaches. The first curve point sets each sentinel spawn. See `docs/defense-round.md`. Save and press F5. See `docs/editing-courtyard.md` for details.
 
 ## Edit the project scenes
 

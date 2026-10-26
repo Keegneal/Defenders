@@ -7,7 +7,7 @@ signal ended
 signal invite_picker_requested
 
 const MAX_PLAYERS := 4
-const PROTOCOL := "defenders-courtyard-7"
+const PROTOCOL := "defenders-relic-hall-1"
 const DEFAULT_PORT := 7777
 
 var players: Dictionary = {}
@@ -250,7 +250,7 @@ func _activate_host(peer: MultiplayerPeer) -> void:
 	busy = false
 	_deadline = 0.0
 	players = {1: {"name": _clean_name(player_name)}}
-	set_message("Party created. Invite friends or start the courtyard.")
+	set_message("Party created. Invite friends or begin the defense.")
 	changed.emit()
 
 func _activate_client(peer: MultiplayerPeer) -> void:

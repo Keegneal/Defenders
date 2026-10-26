@@ -39,7 +39,7 @@ func _process(delta: float) -> bool:
 		return false
 	if not session.started: return false
 	for actor in arena.actors.values():
-		if actor.health > 0: actor.position = Vector3(13, 0.1, 12)
+		if actor.health > 0: actor.position = Vector3(-9, 0.1, 8)
 	if role == "host":
 		if phase == 0 and elapsed > 0.3:
 			for sentinel in arena.enemies.values():

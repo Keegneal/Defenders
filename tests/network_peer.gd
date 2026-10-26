@@ -36,6 +36,9 @@ func _setup() -> void:
 	current_scene = main
 	session = root.get_node("Session")
 	arena = main.get_node("Arena")
+	# Keep the movement/combat smoke check focused on one attacker on this map.
+	for sentinel in arena.enemies.values(): sentinel.start_delay = 1000.0
+	arena.enemies["SentinelWest"].start_delay = 0.0
 	session.player_name = "Test " + role
 	arena.input_source = _test_input
 	if role == "host":
@@ -50,7 +53,10 @@ func _test_input() -> Dictionary:
 	if not own:
 		return {"motion": Vector2.ZERO, "yaw": 0.0}
 	if role == "client":
-		var direction: Vector3 = arena.enemies["SentinelWest"].position - own.position
+		var target: Vector3 = arena.enemies["SentinelWest"].position
+		# Walk around the relic before entering the bridge approach.
+		if own.position.z > -1.0 and target.z < -5.0: target = Vector3(-3.5,0,-3)
+		var direction: Vector3 = target - own.position
 		direction.y = 0
 		var motion := Vector2(direction.x, direction.z).normalized() if direction.length() > 1.6 else Vector2.ZERO
 		return {"motion": motion, "yaw": atan2(direction.x, direction.z)}

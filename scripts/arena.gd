@@ -155,6 +155,14 @@ func living_enemies() -> int:
 		if sentinel.health > 0: count += 1
 	return count
 
+func level_name() -> String:
+	return str(objective.get_parent().get_meta("display_name", "Courtyard"))
+
+func first_deployment_time() -> float:
+	var earliest := INF
+	for sentinel in enemies.values(): earliest = minf(earliest, sentinel.start_delay)
+	return earliest if is_finite(earliest) else 0.0
+
 func nearest_enemy(origin: Vector3, maximum: float = INF) -> CharacterBody3D:
 	var target: CharacterBody3D
 	for sentinel in enemies.values():

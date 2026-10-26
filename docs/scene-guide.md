@@ -9,7 +9,9 @@ Scenes represent reusable game objects, the level, and meaningful screens. Small
 | Scene under `res://scenes/` | Edit here |
 | --- | --- |
 | `main.tscn` | Game composition and Arena controller, with courtyard, three sentinel instances, and interface |
-| `courtyard.tscn` | Greybox geometry, collision, lighting, overview camera, blue core, lane paths, and player spawn markers |
+| `maps/relic_hall.tscn` | Current map: relic hall, north bridge, GridMap floors, trap marker, paths, lighting and spawns |
+| `courtyard.tscn` | Original courtyard, retained as a reference |
+| `../assets/greybox/greybox_tiles_source.tscn` | Source meshes for the shared 2 m GridMap tile palette |
 | `actors/player.tscn` | Warrior, collider, animations, nameplate, ring, and camera |
 | `actors/sentinel.tscn` | Enemy collider, body pieces, materials, and nameplate |
 | `ui/main_menu.tscn` | Host/join/solo menu, lobby, pause/resume controls, friend dialog, and HUD instance |
@@ -50,9 +52,13 @@ The saved animation library is `assets/animations/player_animations.tres`. Chang
 
 ## Level editing
 
-Open `scenes/courtyard.tscn`. Select a block parent and change **Size**, **Color**, or **Collision Enabled** in the Inspector. Size updates its mesh and collider together. Move/rotate blocks and duplicate with Ctrl+D. Move **Spawns/Player1–Player4** for player spawns and respawns. **DefenseCore** is the editable blue box. **Routes** contains three Path3Ds; edit their curve points in 3D to change enemy lanes. Their first points set enemy spawns. Select a sentinel under Main → Arena → Enemies to edit its path reference, deployment delay, speed, attack damage, and attack interval.
+Open `scenes/maps/relic_hall.tscn`. See `docs/relic-bridge-greybox.md` for GridMap painting and the current layout. Select a block parent and change **Size**, **Color**, or **Collision Enabled** in the Inspector. Size updates its mesh and collider together. Move/rotate blocks and duplicate with Ctrl+D. Move **Spawns/Player1–Player4** for player spawns and respawns. **DefenseCore** is the editable blue box. **Routes** contains BridgeLeft, BridgeCenter, and BridgeRight Path3Ds on the first bridge; edit their curve points in 3D to change the test attackers' tracks. Their first points set enemy spawns. Select a sentinel under Main → Arena → Enemies to edit its path reference, deployment delay, speed, attack damage, and attack interval.
 
 Save shared level edits in this source scene. See `docs/defense-round.md` for lane and objective editing.
+
+## World atmosphere
+
+Select **Courtyard → Lighting → WorldEnvironment** to edit the shared violet sky, fog, glow, and ambient light preset. It uses `environments/cursed_courtyard.tres`; the animated cloud shader is `shaders/cursed_sky.gdshader`. See `docs/world-environment.md` for the controls.
 
 ## Menus and internal helpers
 

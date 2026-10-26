@@ -12,7 +12,10 @@ func _run() -> void:
 	var session = root.get_node("Session")
 	session.host_local(7777, true)
 	session.start_match()
-	arena.actors[1].position = Vector3(14, 0.1, 12)
+	arena.actors[1].position = Vector3(-9, 0.1, 8)
+	arena.enemies["SentinelWest"].start_delay = 3.0
+	arena.enemies["SentinelCenter"].start_delay = 4.5
+	arena.enemies["SentinelEast"].start_delay = 6.0
 	arena.input_source = func(): return arena._movement_command(Vector2.ZERO)
 	checks.objective_is_editable_level_block = arena.objective.owner == arena.get_node("Courtyard") and arena.objective.color.b > 0.9 and arena.objective.get_node("Collision").shape is BoxShape3D
 	checks.three_authored_lanes = arena.get_node("Courtyard/Routes").get_child_count() == 3 and arena.enemies.size() == 3
@@ -22,7 +25,7 @@ func _run() -> void:
 	checks.route_progresses = arena.enemies["SentinelWest"].position.distance_to(arena.enemies["SentinelWest"].spawn_position) > 0.2 and arena.enemies["SentinelWest"].waypoint > 0
 	for sentinel in arena.enemies.values():
 		sentinel.start_delay = 0.0
-		sentinel.move_speed = 6.0
+		sentinel.move_speed = 18.0
 	await _wait(3.7)
 	checks.all_lanes_reach_objective = arena.enemies.values().all(func(s): return s.waypoint >= s.route_points.size())
 	checks.sentinels_damage_core = arena.objective.health > 0 and arena.objective.health < arena.objective.max_health

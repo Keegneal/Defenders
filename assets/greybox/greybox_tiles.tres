@@ -1,0 +1,129 @@
+[gd_resource type="MeshLibrary" format=3 uid="uid://dcxf5ifaoai86"]
+
+[ext_resource type="Shader" uid="uid://dddxlmhjl6lyd" path="res://shaders/greybox_grid.gdshader" id="1_6ria5"]
+[ext_resource type="Texture2D" uid="uid://du0wjok63bbgx" path="res://assets/greybox/previews/tile_0.png" id="2_qd4m3"]
+[ext_resource type="Texture2D" uid="uid://dm28sgn4fmta1" path="res://assets/greybox/previews/tile_1.png" id="3_14ckm"]
+[ext_resource type="Texture2D" uid="uid://3lhrjj3c1wf6" path="res://assets/greybox/previews/tile_2.png" id="4_j4e2b"]
+[ext_resource type="Texture2D" uid="uid://brgbm1huliqe5" path="res://assets/greybox/previews/tile_3.png" id="5_84xsa"]
+[ext_resource type="Texture2D" uid="uid://b42n2ns1b8ukx" path="res://assets/greybox/previews/tile_4.png" id="6_aquj5"]
+[ext_resource type="Texture2D" uid="uid://dsw1rx215a1mg" path="res://assets/greybox/previews/tile_5.png" id="7_3swpo"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_06yh4"]
+render_priority = 0
+shader = ExtResource("1_6ria5")
+shader_parameter/base_color = Color(0.42745098, 0.44313726, 0.5019608, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_yodet"]
+material = SubResource("ShaderMaterial_06yh4")
+size = Vector3(2, 1, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nvj78"]
+size = Vector3(2, 1, 2)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_qeu5c"]
+render_priority = 0
+shader = ExtResource("1_6ria5")
+shader_parameter/base_color = Color(0.52156866, 0.53333336, 0.5803922, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cjo81"]
+material = SubResource("ShaderMaterial_qeu5c")
+size = Vector3(2, 1, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qd4m3"]
+size = Vector3(2, 1, 2)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_14ckm"]
+render_priority = 0
+shader = ExtResource("1_6ria5")
+shader_parameter/base_color = Color(0.3254902, 0.34117648, 0.4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j4e2b"]
+material = SubResource("ShaderMaterial_14ckm")
+size = Vector3(2, 1, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_84xsa"]
+size = Vector3(2, 1, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aquj5"]
+albedo_color = Color(0.46666667, 0.48235294, 0.52156866, 1)
+roughness = 0.95
+
+[sub_resource type="BoxMesh" id="BoxMesh_3swpo"]
+material = SubResource("StandardMaterial3D_aquj5")
+size = Vector3(2, 1.2, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_buplu"]
+size = Vector3(2, 1.2, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_thr3k"]
+albedo_color = Color(0.41960785, 0.43529412, 0.48235294, 1)
+roughness = 0.95
+
+[sub_resource type="BoxMesh" id="BoxMesh_bqwwl"]
+material = SubResource("StandardMaterial3D_thr3k")
+size = Vector3(2, 4, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_yejo2"]
+size = Vector3(2, 4, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5d2g4"]
+albedo_color = Color(0.50980395, 0.52156866, 0.5647059, 1)
+roughness = 0.95
+
+[sub_resource type="BoxMesh" id="BoxMesh_tkbol"]
+material = SubResource("StandardMaterial3D_5d2g4")
+size = Vector3(1, 4, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_f4twa"]
+size = Vector3(1, 4, 1)
+
+[resource]
+resource_name = "Greybox 2m Kit"
+item/0/name = "Floor 2m"
+item/0/mesh = SubResource("BoxMesh_yodet")
+item/0/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+item/0/mesh_cast_shadow = 1
+item/0/shapes = [SubResource("BoxShape3D_nvj78"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)]
+item/0/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/0/navigation_layers = 1
+item/0/preview = ExtResource("2_qd4m3")
+item/1/name = "Light floor 2m"
+item/1/mesh = SubResource("BoxMesh_cjo81")
+item/1/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+item/1/mesh_cast_shadow = 1
+item/1/shapes = [SubResource("BoxShape3D_qd4m3"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)]
+item/1/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/1/navigation_layers = 1
+item/1/preview = ExtResource("3_14ckm")
+item/2/name = "Dark floor 2m"
+item/2/mesh = SubResource("BoxMesh_j4e2b")
+item/2/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+item/2/mesh_cast_shadow = 1
+item/2/shapes = [SubResource("BoxShape3D_84xsa"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)]
+item/2/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/2/navigation_layers = 1
+item/2/preview = ExtResource("4_j4e2b")
+item/3/name = "Low wall 2m"
+item/3/mesh = SubResource("BoxMesh_3swpo")
+item/3/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+item/3/mesh_cast_shadow = 1
+item/3/shapes = [SubResource("BoxShape3D_buplu"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)]
+item/3/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/3/navigation_layers = 1
+item/3/preview = ExtResource("5_84xsa")
+item/4/name = "Full wall 2m"
+item/4/mesh = SubResource("BoxMesh_bqwwl")
+item/4/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+item/4/mesh_cast_shadow = 1
+item/4/shapes = [SubResource("BoxShape3D_yejo2"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)]
+item/4/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/4/navigation_layers = 1
+item/4/preview = ExtResource("6_aquj5")
+item/5/name = "Pillar 2m"
+item/5/mesh = SubResource("BoxMesh_tkbol")
+item/5/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+item/5/mesh_cast_shadow = 1
+item/5/shapes = [SubResource("BoxShape3D_f4twa"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)]
+item/5/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/5/navigation_layers = 1
+item/5/preview = ExtResource("7_3swpo")
