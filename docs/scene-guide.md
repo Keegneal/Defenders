@@ -9,9 +9,15 @@ Scenes represent reusable game objects, the level, and meaningful screens. Small
 | Scene under `res://scenes/` | Edit here |
 | --- | --- |
 | `main.tscn` | Game composition and Arena controller, with courtyard, three sentinel instances, and interface |
-| `maps/relic_hall.tscn` | Current map: relic hall, north bridge, GridMap floors, trap marker, paths, lighting and spawns |
+| `maps/conwy_village.tscn` | Current village map: market and upper gates, streets, houses, relic ward, paths, and spawns |
+| `maps/relic_hall.tscn` | Earlier bridge and relic hall, retained as a reference |
 | `courtyard.tscn` | Original courtyard, retained as a reference |
 | `../assets/greybox/greybox_tiles_source.tscn` | Source meshes for the shared 2 m GridMap tile palette |
+| `buildings/house_small.tscn` | Drag-and-drop cottage prefab with ground-level origin and editable size/roof/colors |
+| `buildings/house_tall.tscn` | Tall house variant |
+| `buildings/house_long.tscn` | Long house variant |
+| `previews/building_preview.tscn` | F6 preview of all three house prefabs |
+| `defenses/spike_trap.tscn` | Reusable floor spike trap; edit footprint, damage, warning, recharge, and status display |
 | `actors/player.tscn` | Warrior, collider, animations, nameplate, ring, and camera |
 | `actors/sentinel.tscn` | Enemy collider, body pieces, materials, and nameplate |
 | `ui/main_menu.tscn` | Host/join/solo menu, lobby, pause/resume controls, friend dialog, and HUD instance |
@@ -52,9 +58,13 @@ The saved animation library is `assets/animations/player_animations.tres`. Chang
 
 ## Level editing
 
-Open `scenes/maps/relic_hall.tscn`. See `docs/relic-bridge-greybox.md` for GridMap painting and the current layout. Select a block parent and change **Size**, **Color**, or **Collision Enabled** in the Inspector. Size updates its mesh and collider together. Move/rotate blocks and duplicate with Ctrl+D. Move **Spawns/Player1–Player4** for player spawns and respawns. **DefenseCore** is the editable blue box. **Routes** contains BridgeLeft, BridgeCenter, and BridgeRight Path3Ds on the first bridge; edit their curve points in 3D to change the test attackers' tracks. Their first points set enemy spawns. Select a sentinel under Main → Arena → Enemies to edit its path reference, deployment delay, speed, attack damage, and attack interval.
+Drag a house scene from **FileSystem > scenes > buildings** into the map. Select its root and use **Size** and **Roof Height** to edit it; its ground-level origin stays on the floor while resizing. Existing village houses are instances of these prefabs.
+
+Open `scenes/maps/conwy_village.tscn`. See `docs/conwy-village-greybox.md` for GridMap painting and the current layout. Select a named building under **Buildings** to move/rotate it, or change **Size** to resize its body, roof, and collider together. Select a block parent and change **Size**, **Color**, or **Collision Enabled** in the Inspector. Size updates its mesh and collider together. Move/rotate blocks and duplicate with Ctrl+D. Move **Spawns/Player1–Player4** for player spawns and respawns. **DefenseCore** is the editable blue box. **Routes** contains MarketLeft and MarketRight Path3Ds through the market gate, plus UpperLane through the residential gate; edit their curve points in 3D to change the test attackers' tracks. Their first points set enemy spawns. Select a sentinel under Main → Arena → Enemies to edit its path reference, deployment delay, speed, attack damage, and attack interval.
 
 Save shared level edits in this source scene. See `docs/defense-round.md` for lane and objective editing.
+
+Drag a trap from **FileSystem > scenes > defenses > spike_trap.tscn** into the level. Select its root to edit **Footprint**, **Damage**, **Warning Time**, and **Recharge Time**. Keep its placement origin on the floor. The host controls damage and clients receive trap state.
 
 ## World atmosphere
 

@@ -1,6 +1,53 @@
-# Relic Hall greybox — first pass
+> Earlier layout reference: the active game now uses `scenes/maps/conwy_village.tscn`. See `docs/conwy-village-greybox.md` for the village.
 
-Open `scenes/maps/relic_hall.tscn` in Godot. Press **F5 → Play solo** to walk and defend it. Main instances this map at Arena/Courtyard; the original `scenes/courtyard.tscn` remains available as a reference.
+# Editing the relic hall in Godot
+
+## Start here: add one floor tile
+
+Use the Godot editor, not the exported Defenders.exe. Open the project at:
+`C:/Users/Syn/Documents/GitHub/Defenders/project.godot`.
+
+1. In the **FileSystem** panel, expand **scenes**, then **maps**. Double-click **relic_hall.tscn**.
+2. In the **Scene** panel, expand **Floors** and click **HallFloor**. This is the room floor.
+3. Open the **GridMap** panel at the bottom if it is collapsed. Select the **Floor 2m** tile.
+4. In the GridMap toolbar, select **Paint**. Hover over icons to read their names. Keep **Change Grid Floor** at **0**.
+5. Click an empty square beside the room floor in the 3D view. A 2-metre floor tile should appear, with collision already included.
+6. Press **Ctrl+S**, then **F5**, then **Play solo** to try your change. Stop the game before editing again.
+
+To remove a tile, select **Erase** and click it. **Ctrl+Z** undoes an accidental edit.
+
+If the tile list is missing, select **HallFloor** again. Selecting **Floors**, a wall, or the scene root will not show floor-painting tools.
+
+## Which part do I select?
+
+| What you want to change | Select in the Scene panel |
+| --- | --- |
+| Room floor | Floors > HallFloor |
+| Bridge floor | Floors > BridgeFloor |
+| Enemy landing floor | Floors > SpawnLanding |
+| Room wall | Walls > WestWall, for example |
+| Bridge railing | BridgeRails > WestRail or EastRail |
+| Orange trap marker | LayoutMarkers > TrapFootprint |
+| Enemy route | Routes > BridgeLeft, BridgeCenter, or BridgeRight |
+
+The floor is painted with tiles. The existing walls and rails are individual blocks.
+
+## Try changing a wall
+
+1. Select **Walls > WestWall**. Select the named wall itself, not its Mesh or Collision child.
+2. In the Inspector on the right, change **Size** to make it longer, taller, or thicker. Its collision updates too.
+3. To move it, expand **Transform > Position** and change X, Y, or Z. Y is height; X and Z move it across the ground.
+4. Save and play again.
+
+Adding bridge floor tiles does not move its rails. Move the rails separately when widening the bridge. Enemy routes also stay where you put them; painting floor does not create a route.
+
+Ignore the tile-source scene, MeshLibrary export, and command-line tests while learning to edit. The tile library is already set up.
+
+GridMap controls reference: [Godot 4.6 documentation](https://docs.godotengine.org/en/4.6/tutorials/3d/using_gridmaps.html#gridmap-panel).
+
+---
+
+The sections below are optional reference details.
 
 ## What is built
 

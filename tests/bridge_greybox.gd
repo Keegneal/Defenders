@@ -4,6 +4,16 @@ var checks: Dictionary = {}
 func _initialize() -> void: call_deferred("_run")
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
+	# This retained map check always exercises the original bridge scene.
+	var arena_fixture = main.get_node("Arena")
+	var old_level = arena_fixture.get_node("Courtyard")
+	arena_fixture.remove_child(old_level)
+	old_level.free()
+	var bridge_fixture = load("res://scenes/maps/relic_hall.tscn").instantiate()
+	bridge_fixture.name = "Courtyard"
+	arena_fixture.add_child(bridge_fixture)
+	var route_names := ["BridgeLeft","BridgeCenter","BridgeRight"]
+	for i in range(3): arena_fixture.get_node("Enemies").get_child(i).route_path = NodePath("../../Courtyard/Routes/"+route_names[i])
 	root.add_child(main)
 	current_scene = main
 	var session = root.get_node("Session")

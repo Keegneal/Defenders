@@ -1,6 +1,6 @@
 # Violet courtyard environment
 
-Open `scenes/maps/relic_hall.tscn` and select **Lighting → WorldEnvironment**. Its Environment references `environments/cursed_courtyard.tres`, shared by the level in the editor and the running game.
+Open `scenes/maps/conwy_village.tscn` and select **Lighting → WorldEnvironment**. Its Environment references `environments/cursed_courtyard.tres`, shared by the level in the editor and the running game.
 
 - **Sky → Sky Material → Shader Parameters:** Cloud Color, Rift Color, Night Color, Horizon Color, Sky Brightness, Cloud Coverage, and Drift Speed. Lower coverage fills more of the sky with clouds. Set Drift Speed to zero for a still sky.
 - **Fog:** Density, Height, Height Density, and Light Color control the restrained purple haze. This pass uses regular distance/height fog and does not require volumetric fog.

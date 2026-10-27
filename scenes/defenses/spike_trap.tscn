@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/spike_trap.gd" id="1_trap"]
+
+[node name="SpikeTrap" type="Node3D" groups=["defense_traps"]]
+script = ExtResource("1_trap")
+
+[node name="Plate" type="MeshInstance3D" parent="."]
+
+[node name="Spikes" type="MultiMeshInstance3D" parent="."]
+
+[node name="Status" type="Label3D" parent="."]
+position = Vector3(0, 0.7, 0)
+billboard = 1
+font_size = 28
+pixel_size = 0.004
+text = "SPIKES / READY"

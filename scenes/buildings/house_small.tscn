@@ -1,0 +1,59 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/greybox_house.gd" id="1_house"]
+
+[sub_resource type="BoxMesh" id="BodyMesh"]
+size = Vector3(8, 5, 7)
+
+[sub_resource type="BoxShape3D" id="BodyShape"]
+size = Vector3(8, 5, 7)
+
+[sub_resource type="PrismMesh" id="RoofMesh"]
+size = Vector3(8.5, 2.5, 7.5)
+
+[sub_resource type="BoxMesh" id="DoorMesh"]
+size = Vector3(1.2, 2.3, 0.08)
+
+[sub_resource type="BoxMesh" id="WindowMesh"]
+size = Vector3(1.2, 1.2, 0.08)
+
+[sub_resource type="BoxMesh" id="ChimneyMesh"]
+size = Vector3(0.7, 2, 0.7)
+
+[node name="HouseSmall" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_house")
+grounded = true
+size = Vector3(8, 5, 7)
+color = Color(0.4745, 0.4549, 0.4824, 1)
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.5, 0)
+mesh = SubResource("BodyMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 2.5, 0)
+shape = SubResource("BodyShape")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+position = Vector3(0, 6.25, 0)
+mesh = SubResource("RoofMesh")
+
+[node name="Details" type="Node3D" parent="."]
+
+[node name="Door" type="MeshInstance3D" parent="Details"]
+position = Vector3(0, 1.15, 3.54)
+mesh = SubResource("DoorMesh")
+
+[node name="WindowLeft" type="MeshInstance3D" parent="Details"]
+position = Vector3(-2.24, 3.1, 3.54)
+mesh = SubResource("WindowMesh")
+
+[node name="WindowRight" type="MeshInstance3D" parent="Details"]
+position = Vector3(2.24, 3.1, 3.54)
+mesh = SubResource("WindowMesh")
+
+[node name="Chimney" type="MeshInstance3D" parent="Details"]
+position = Vector3(2, 7.125, -1.05)
+mesh = SubResource("ChimneyMesh")

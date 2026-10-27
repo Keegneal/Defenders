@@ -22,6 +22,9 @@ var disconnected := false
 var client_left := false
 var phase := 0
 var phase_time := 0.0
+var saw_trap_trigger := false
+var saw_trap_damage := false
+var checked_trap_authority := false
 
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -39,6 +42,16 @@ func _setup() -> void:
 	# Keep the movement/combat smoke check focused on one attacker on this map.
 	for sentinel in arena.enemies.values(): sentinel.start_delay = 1000.0
 	arena.enemies["SentinelWest"].start_delay = 0.0
+	# Bring the single test attacker through the longer village route promptly.
+	if arena.level_name().begins_with("Village"):
+		arena.enemies["SentinelWest"].move_speed = 12.0
+		# Exercise the newly opened side in the real host/client smoke check.
+		if arena.get_node("Courtyard").has_node("Routes/UpperLane"):
+			arena.enemies["SentinelWest"].route_path = NodePath("../../Courtyard/Routes/UpperLane")
+	# Place the shared trap on the test attacker's upper-lane entry into the ward.
+	for trap in arena.traps.values():
+		trap.position = Vector3(-6,0,-4)
+		trap.damage = 30
 	session.player_name = "Test " + role
 	arena.input_source = _test_input
 	if role == "host":
@@ -54,8 +67,11 @@ func _test_input() -> Dictionary:
 		return {"motion": Vector2.ZERO, "yaw": 0.0}
 	if role == "client":
 		var target: Vector3 = arena.enemies["SentinelWest"].position
-		# Walk around the relic before entering the bridge approach.
-		if own.position.z > -1.0 and target.z < -5.0: target = Vector3(-3.5,0,-3)
+		# Meet the village attacker in the clear western part of the relic ward.
+		if arena.level_name().begins_with("Village") and target.distance_to(arena.objective.position)>10.0:
+			target = Vector3(-6,0,3)
+		elif not arena.level_name().begins_with("Village") and own.position.z > -1.0 and target.z < -5.0:
+			target = Vector3(-3.5,0,-3)
 		var direction: Vector3 = target - own.position
 		direction.y = 0
 		var motion := Vector2(direction.x, direction.z).normalized() if direction.length() > 1.6 else Vector2.ZERO
@@ -65,6 +81,15 @@ func _test_input() -> Dictionary:
 func _process(delta: float) -> bool:
 	if not session:
 		return false
+	if session.started:
+		for trap in arena.traps.values():
+			saw_trap_trigger = saw_trap_trigger or trap.trigger_serial>0
+			saw_trap_damage = saw_trap_damage or trap.hit_count>0
+			if role=="client" and not checked_trap_authority and trap.phase==trap.Phase.WINDUP:
+				var previous: Dictionary = trap.snapshot()
+				trap.simulate(arena.enemies,10.0)
+				checks.client_cannot_author_trap_damage = trap.snapshot()==previous
+				checked_trap_authority = true
 	elapsed += delta
 	phase_time += delta
 	if elapsed > 35.0:
@@ -134,6 +159,11 @@ func _process(delta: float) -> bool:
 	return false
 
 func _finish(ok: bool, error: String = "") -> void:
+	if not arena.traps.is_empty():
+		checks.trap_trigger_replicated = saw_trap_trigger
+		checks.trap_damage_replicated = saw_trap_damage
+		if role=="client": checks.trap_authority_probe_ran = checked_trap_authority
+		if role=="host": checks.trap_reset_on_rehost = arena.traps.values().all(func(t): return t.trigger_serial==0 and t.hit_count==0)
 	var passed := ok
 	for value in checks.values():
 		passed = passed and bool(value)

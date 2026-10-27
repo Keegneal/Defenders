@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/buildings/house_small.tscn" id="1_house"]
+
+[node name="HouseTall" instance=ExtResource("1_house")]
+size = Vector3(8, 8, 7)
+roof_height = 3.0
+roof_color = Color(0.32, 0.29, 0.36, 1)

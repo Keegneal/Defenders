@@ -8,6 +8,7 @@ const ATTACK_DAMAGE := Combat.DAMAGE
 
 var actors: Dictionary = {}
 var enemies: Dictionary = {}
+var traps: Dictionary = {}
 var objective: StaticBody3D
 var round_state := "ready"
 var round_serial := 0
@@ -48,9 +49,24 @@ func _ready() -> void:
 	objective = $Courtyard/DefenseCore
 	for sentinel in $Enemies.get_children():
 		enemies[str(sentinel.name)] = sentinel
+	_collect_traps()
 	Session.changed.connect(_sync_roster)
 	Session.match_started.connect(_begin)
 	Session.ended.connect(_reset)
+
+func _collect_traps() -> void:
+	traps.clear()
+	for trap in get_tree().get_nodes_in_group("defense_traps"):
+		if $Courtyard.is_ancestor_of(trap):
+			traps[str($Courtyard.get_path_to(trap))] = trap
+			if not trap.struck.is_connected(_on_trap_struck): trap.struck.connect(_on_trap_struck)
+
+func _on_trap_struck(enemy: Node3D, amount: int) -> void:
+	var contact := enemy.global_position + Vector3.UP*1.3
+	if Session.transport=="Solo":
+		_confirm_hit(0,str(enemy.name),contact,amount,round_serial)
+	else:
+		_confirm_hit.rpc(0,str(enemy.name),contact,amount,round_serial)
 
 func _sync_roster() -> void:
 	for id in actors.keys():
@@ -140,6 +156,7 @@ func _reset() -> void:
 	_now = 0.0
 	objective.reset()
 	for sentinel in enemies.values(): sentinel.reset_for_round()
+	for trap in traps.values(): trap.reset_for_round()
 	round_state = "ready"
 	round_serial = 0
 	round_elapsed = 0.0
@@ -198,12 +215,14 @@ func restart_round() -> void:
 		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _start_round() -> void:
+	_collect_traps()
 	round_serial += 1
 	round_state = "defending"
 	round_elapsed = 0.0
 	_round_started_at = _now
 	objective.reset()
 	for sentinel in enemies.values(): sentinel.reset_for_round()
+	for trap in traps.values(): trap.reset_for_round()
 	_hits.clear()
 	_attack_buffers.clear()
 	_outgoing_attack.clear()
@@ -224,6 +243,7 @@ func _snap_camera() -> void:
 
 func _finish_round(result: String) -> void:
 	round_state = result
+	for trap in traps.values(): trap.stop()
 	_hits.clear()
 	_attack_buffers.clear()
 	_outgoing_attack.clear()
@@ -238,7 +258,9 @@ func _finish_round(result: String) -> void:
 func world_snapshot() -> Dictionary:
 	var states := {}
 	for id in enemies: states[id] = enemies[id].snapshot()
-	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "core_hp": objective.health, "enemies": states}
+	var trap_states := {}
+	for id in traps: trap_states[id] = traps[id].snapshot()
+	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "core_hp": objective.health, "enemies": states, "traps": trap_states}
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not Session.started or Session.overlay_active:
@@ -341,6 +363,7 @@ func _physics_process(delta: float) -> void:
 	if round_state == "defending":
 		round_elapsed = _now - _round_started_at
 		for sentinel in enemies.values(): sentinel.simulate(actors, delta, objective, round_elapsed)
+		for trap in traps.values(): trap.simulate(enemies,delta)
 		_resolve_hits()
 		if objective.health <= 0:
 			_finish_round("lost")
@@ -508,6 +531,7 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 	if round_serial != int(world.round):
 		round_serial = int(world.round)
 		_pending.clear()
+		for trap in traps.values(): trap.reset_for_round()
 		_reset_local_combat()
 		for id in states:
 			if actors.has(id): actors[id].reset_for_round(states[id].p)
@@ -518,6 +542,8 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 	objective.apply_health(world.core_hp)
 	for id in world.enemies:
 		if enemies.has(id): enemies[id].apply_snapshot(world.enemies[id])
+	for id in world.get("traps",{}):
+		if traps.has(id): traps[id].apply_snapshot(world.traps[id])
 	if round_state != previous_state and is_round_over() and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var local_id := multiplayer.get_unique_id()

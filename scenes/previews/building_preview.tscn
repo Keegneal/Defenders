@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/buildings/house_small.tscn" id="1_5ryuv"]
+[ext_resource type="Script" path="res://scripts/greybox_house.gd" id="2_8sgof"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/house_tall.tscn" id="3_ilqil"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/house_long.tscn" id="4_61a82"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_40n6m"]
+albedo_color = Color(0.40784314, 0.3882353, 0.43529412, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_d5i2x"]
+material = SubResource("StandardMaterial3D_40n6m")
+size = Vector3(60, 1, 24)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_76scs"]
+size = Vector3(60, 1, 24)
+
+[sub_resource type="Environment" id="Environment_kjcnb"]
+background_mode = 1
+background_color = Color(0.15686275, 0.13725491, 0.18431373, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.73333335, 0.72156864, 0.80784315, 1)
+ambient_light_energy = 0.6
+
+[node name="BuildingPreview" type="Node3D" unique_id=2085501871]
+
+[node name="SmallCottage" type="StaticBody3D" parent="." unique_id=228708546 instance=ExtResource("1_5ryuv")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, 0)
+collision_mask = 0
+script = ExtResource("2_8sgof")
+grounded = true
+size = Vector3(8, 5, 7)
+color = Color(0.4745, 0.4549, 0.4824, 1)
+
+[node name="SmallCottageLabel" type="Label3D" parent="." unique_id=1758938436]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.2, 7)
+pixel_size = 0.012
+billboard = 1
+text = "SMALL COTTAGE"
+font_size = 42
+
+[node name="TallHouse" type="StaticBody3D" parent="." unique_id=341737792 instance=ExtResource("3_ilqil")]
+collision_mask = 0
+script = ExtResource("2_8sgof")
+grounded = true
+roof_height = 3.0
+roof_color = Color(0.32, 0.29, 0.36, 1)
+size = Vector3(8, 8, 7)
+color = Color(0.4745, 0.4549, 0.4824, 1)
+
+[node name="TallHouseLabel" type="Label3D" parent="." unique_id=196323374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 7)
+pixel_size = 0.012
+billboard = 1
+text = "TALL HOUSE"
+font_size = 42
+
+[node name="LongHouse" type="StaticBody3D" parent="." unique_id=518334923 instance=ExtResource("4_61a82")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 0)
+collision_mask = 0
+script = ExtResource("2_8sgof")
+grounded = true
+roof_color = Color(0.29, 0.27, 0.31, 1)
+size = Vector3(13, 5, 7)
+color = Color(0.4745, 0.4549, 0.4824, 1)
+
+[node name="LongHouseLabel" type="Label3D" parent="." unique_id=843257180]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0.2, 7)
+pixel_size = 0.012
+billboard = 1
+text = "LONG HOUSE"
+font_size = 42
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=257621371]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor" unique_id=2065201768]
+mesh = SubResource("BoxMesh_d5i2x")
+
+[node name="Collision" type="CollisionShape3D" parent="Floor" unique_id=2035919903]
+shape = SubResource("BoxShape3D_76scs")
+
+[node name="Environment" type="WorldEnvironment" parent="." unique_id=1252817870]
+environment = SubResource("Environment_kjcnb")
+
+[node name="Light" type="DirectionalLight3D" parent="." unique_id=1610913063]
+transform = Transform3D(0.8660254, 0.38302222, -0.32139382, 0, 0.64278764, 0.76604444, 0.5, -0.66341394, 0.5566704, 0, 0, 0)
+light_energy = 1.5
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="." unique_id=579341778]
+transform = Transform3D(0.8574929, -0.20652573, 0.471225, 0, 0.9158968, 0.4014139, -0.51449573, -0.34420958, 0.785375, 27, 26, 45)
+projection = 1
+current = true
+size = 42.0
