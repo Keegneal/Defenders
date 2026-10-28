@@ -1,10 +1,19 @@
 extends CharacterBody3D
 ## The host follows authored lane paths; clients interpolate authoritative state.
 const MAX_HEALTH := 180
+signal struck_player(actor: CharacterBody3D, amount: int)
+@export var max_health := MAX_HEALTH
+@export var player_damage := 12
 @export_node_path("Path3D") var route_path: NodePath
 @export var start_delay := 3.0
+@export var lane_offset := 0.0
+@export var spawn_back_offset := 0.0
+@export var display_name := "Sentinel"
+@export var hide_full_health_label := false
+@export var body_color := Color("80889b")
 @export var move_speed := 1.65
 @export var attack_damage := 15
+@export var defense_damage := 30
 @export var attack_interval := 1.25
 var health := MAX_HEALTH
 var facing := 0.0
@@ -27,6 +36,10 @@ var _overlay: StandardMaterial3D
 func _ready() -> void:
 	body = $VisualRoot
 	title = $Nameplate
+	if display_name == "Bean":
+		var material = $VisualRoot/Torso.material_override.duplicate()
+		material.albedo_color = body_color
+		$VisualRoot/Torso.material_override = material
 	# Each enemy owns its hit flash; editing the scene's material still sets its appearance.
 	_overlay = ($VisualRoot/Torso.material_overlay as StandardMaterial3D).duplicate()
 	for piece in body.get_children():
@@ -38,11 +51,20 @@ func reset_for_round() -> void:
 	route_points.clear()
 	var route := get_node_or_null(route_path) as Path3D if not route_path.is_empty() else null
 	if route and route.curve:
-		for point in route.curve.get_baked_points(): route_points.append(route.to_global(point))
+		var points: PackedVector3Array = route.curve.get_baked_points()
+		for i in range(points.size()):
+			var point: Vector3 = points[i]
+			var tangent: Vector3 = points[mini(i+1,points.size()-1)]-points[maxi(i-1,0)]
+			var side := Vector3(tangent.z,0,-tangent.x).normalized()
+			var fade := smoothstep(0.0,12.0,point.distance_to(points[-1]))
+			route_points.append(route.to_global(point+side*lane_offset*fade))
+	if route_points.size()>1 and spawn_back_offset>0.0:
+		var backward: Vector3 = (route_points[0]-route_points[1]).normalized()
+		route_points.insert(0,route_points[0]+backward*spawn_back_offset)
 	if not route_points.is_empty(): global_position = route_points[0]
 	spawn_position = position
 	waypoint = 0
-	health = MAX_HEALTH
+	health = max_health
 	deaths = 0
 	active = false
 	cooldown = 0.0
@@ -64,7 +86,8 @@ func _process(delta: float) -> void:
 		facing = lerp_angle(facing, _yaw, 1.0 - exp(-15.0 * delta))
 	body.rotation.y = lerp_angle(body.rotation.y, facing, 1.0 - exp(-15.0 * delta))
 	body.scale.y = lerpf(body.scale.y, 1.0 if health > 0 else 0.12, 1.0 - exp(-10.0 * delta))
-	title.text = "SENTINEL  %d / %d" % [health, MAX_HEALTH] if health > 0 else "DEFEATED"
+	title.text = "%s  %d / %d" % [display_name.to_upper(),health,max_health] if health > 0 else "DEFEATED"
+	title.visible = not hide_full_health_label or (health>0 and health<max_health)
 	title.modulate = Color("f2b78b") if health > 0 else Color("a4c8c5")
 
 func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: float) -> void:
@@ -95,7 +118,7 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 	if target:
 		_face(target.global_position)
 		if cooldown <= 0.0:
-			target.set_health(target.health - 12)
+			struck_player.emit(target,player_damage)
 			cooldown = attack_interval
 	else:
 		while waypoint < route_points.size() and _flat_distance(route_points[waypoint]) < 0.32:
@@ -109,6 +132,16 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 			elif cooldown <= 0.0 and _line_clear(objective.global_position, objective):
 				objective.damage(attack_damage)
 				cooldown = attack_interval
+	# A physical defense in the next step becomes the target until destroyed.
+	# Players behind it cannot pull the sentinel through the barricade.
+	if Vector2(velocity.x,velocity.z).length_squared()>0.001:
+		var defense := _blocking_defense(Vector3(velocity.x,0,velocity.z).normalized())
+		if defense:
+			_face(defense.global_position)
+			velocity=Vector3.ZERO
+			if cooldown<=0:
+				defense.receive_damage(defense_damage)
+				cooldown=attack_interval
 	velocity.y = -0.5 if is_on_floor() else -10.0
 	move_and_slide()
 
@@ -167,3 +200,16 @@ func stagger(direction: Vector3) -> void:
 
 func flash_hit() -> void:
 	_flash = 0.1
+
+func _blocking_defense(direction: Vector3) -> StaticBody3D:
+	var shape:=BoxShape3D.new()
+	shape.size=Vector3(1.3,1.4,1.5)
+	var query:=PhysicsShapeQueryParameters3D.new()
+	query.shape=shape
+	query.collision_mask=8
+	query.transform=Transform3D(Basis(Vector3.UP,atan2(direction.x,direction.z)),global_position+direction*0.9+Vector3.UP*0.85)
+	for hit in get_world_3d().direct_space_state.intersect_shape(query,4):
+		var defense=hit.collider
+		if defense.is_in_group("placed_defenses") and defense.health>0:
+			return defense
+	return null

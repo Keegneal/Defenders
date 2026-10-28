@@ -1,0 +1,135 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/placed_defense.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.32, 0.23, 0.18, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Metal"]
+albedo_color = Color(0.44, 0.47, 0.54, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Accent"]
+albedo_color = Color(0.36, 0.65, 0.85, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Bolt"]
+albedo_color = Color(1, 0.79, 0.32, 1)
+roughness = 0.85
+emission_enabled = true
+emission = Color(1, 0.65, 0.15, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="BoxShape3D" id="Shape"]
+size = Vector3(2.4, 1.8, 3.2)
+
+[sub_resource type="BoxMesh" id="Mesh0"]
+size = Vector3(2.1, 0.22, 1.9)
+
+[sub_resource type="BoxMesh" id="Mesh1"]
+size = Vector3(0.6, 1.2, 0.6)
+
+[sub_resource type="BoxMesh" id="Mesh2"]
+size = Vector3(0.3, 0.4, 2.4)
+
+[sub_resource type="BoxMesh" id="Mesh3"]
+size = Vector3(0.3, 0.4, 2.4)
+
+[sub_resource type="BoxMesh" id="Mesh4"]
+size = Vector3(0.25, 0.25, 2.5)
+
+[sub_resource type="BoxMesh" id="Mesh5"]
+size = Vector3(1.25, 0.18, 0.2)
+
+[sub_resource type="BoxMesh" id="Mesh6"]
+size = Vector3(1.25, 0.18, 0.2)
+
+[sub_resource type="BoxMesh" id="Mesh7"]
+size = Vector3(0.09, 0.08, 1.7)
+
+[sub_resource type="BoxMesh" id="ArrowMesh"]
+size = Vector3(0.12, 0.06, 1.5)
+
+[sub_resource type="BoxMesh" id="BoltMesh"]
+size = Vector3(0.075, 0.075, 0.85)
+
+[node name="Ballista" type="StaticBody3D"]
+collision_layer = 9
+collision_mask = 0
+script = ExtResource("1")
+kind = "ballista"
+max_health = 400
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.93, 0)
+shape = SubResource("Shape")
+
+[node name="Weapon" type="Node3D" parent="."]
+position = Vector3(0, 1.7, 0)
+
+[node name="Platform" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.16, 0)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Mesh0")
+material_override = SubResource("Wood")
+
+[node name="Stand" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.8, 0)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Mesh1")
+material_override = SubResource("Metal")
+
+[node name="LeftFoot" type="MeshInstance3D" parent="."]
+position = Vector3(-0.75, 0.2, 0)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Mesh2")
+material_override = SubResource("Wood")
+
+[node name="RightFoot" type="MeshInstance3D" parent="."]
+position = Vector3(0.75, 0.2, 0)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Mesh3")
+material_override = SubResource("Wood")
+
+[node name="Stock" type="MeshInstance3D" parent="Weapon"]
+position = Vector3(0, 0, 0.25)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Mesh4")
+material_override = SubResource("Wood")
+
+[node name="BowLeft" type="MeshInstance3D" parent="Weapon"]
+position = Vector3(-0.65, 0, 0.75)
+rotation_degrees = Vector3(0, -15, 0)
+mesh = SubResource("Mesh5")
+material_override = SubResource("Metal")
+
+[node name="BowRight" type="MeshInstance3D" parent="Weapon"]
+position = Vector3(0.65, 0, 0.75)
+rotation_degrees = Vector3(0, 15, 0)
+mesh = SubResource("Mesh6")
+material_override = SubResource("Metal")
+
+[node name="BoltGuide" type="MeshInstance3D" parent="Weapon"]
+position = Vector3(0, 0.18, 0.55)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Mesh7")
+material_override = SubResource("Accent")
+
+[node name="Direction" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.06, 2.6)
+mesh = SubResource("ArrowMesh")
+material_override = SubResource("Accent")
+visible = false
+
+[node name="Bolt" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoltMesh")
+material_override = SubResource("Bolt")
+visible = false
+
+[node name="Nameplate" type="Label3D" parent="."]
+position = Vector3(0, 2.8, 0)
+billboard = 1
+font_size = 28
+pixel_size = 0.004
+text = "BALLISTA"

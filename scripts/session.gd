@@ -7,7 +7,7 @@ signal ended
 signal invite_picker_requested
 
 const MAX_PLAYERS := 4
-const PROTOCOL := "defenders-village-end-1"
+const PROTOCOL := "defenders-bean-batches-2"
 const DEFAULT_PORT := 7777
 
 var players: Dictionary = {}
@@ -318,7 +318,7 @@ func start_match() -> void:
 		steam.call("setLobbyData", lobby_id, "state", "playing")
 	_broadcast_lobby()
 	match_started.emit()
-	set_message("Defend the blue core. Intercept the sentinels before they destroy it.")
+	set_message("Build your defenses, then protect the blue core from the bean wave.")
 
 func _peer_left(id: int) -> void:
 	_unregistered.erase(id)

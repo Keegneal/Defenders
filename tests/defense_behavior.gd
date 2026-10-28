@@ -6,6 +6,11 @@ func _wait(seconds: float) -> void: await create_timer(seconds).timeout
 
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
+	# Small fixture keeps this focused regression independent of wave pacing.
+	main.get_node("Arena").build_duration = 0.0
+	main.get_node("Arena").wave_size = 3
+	main.get_node("Arena").enemy_health = 180
+	main.get_node("Arena/Courtyard/DefenseCore").max_health = 300
 	root.add_child(main)
 	current_scene = main
 	var arena = main.get_node("Arena")

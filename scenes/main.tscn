@@ -1,44 +1,26 @@
 [gd_scene format=3 uid="uid://dl8jr47p8qplr"]
 
 [ext_resource type="Script" path="res://scripts/arena.gd" id="1_tefeu"]
-[ext_resource type="PackedScene" path="res://scenes/maps/village_end.tscn" id="2_o6xl0"]
-[ext_resource type="PackedScene" path="res://scenes/actors/sentinel.tscn" id="3_tipki"]
+[ext_resource type="PackedScene" path="res://scenes/maps/chapel_defense.tscn" id="2_o6xl0"]
+[ext_resource type="PackedScene" path="res://scenes/actors/bean_enemy.tscn" id="3_tipki"]
 [ext_resource type="Script" path="res://scripts/sentinel.gd" id="4_tefeu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="5_choun"]
 [ext_resource type="Script" path="res://scripts/interface.gd" id="6_o6xl0"]
+
+[ext_resource type="Script" path="res://scripts/defense_builder.gd" id="7_builder"]
 
 [node name="Main" type="Node3D" unique_id=477448732]
 
 [node name="Arena" type="Node3D" parent="." unique_id=1476776035]
 script = ExtResource("1_tefeu")
+enemy_scene = ExtResource("3_tipki")
 
 [node name="Courtyard" type="Node3D" parent="Arena" unique_id=1438186038 instance=ExtResource("2_o6xl0")]
 
+[node name="DefenseBuilder" type="Node3D" parent="Arena"]
+script = ExtResource("7_builder")
+
 [node name="Enemies" type="Node3D" parent="Arena" unique_id=686153775]
-
-[node name="SentinelWest" type="CharacterBody3D" parent="Arena/Enemies" unique_id=1301000889 instance=ExtResource("3_tipki")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0.15, 55)
-collision_layer = 4
-collision_mask = 3
-script = ExtResource("4_tefeu")
-route_path = NodePath("../../Courtyard/Routes/VillageRoad")
-start_delay = 15.0
-
-[node name="SentinelCenter" type="CharacterBody3D" parent="Arena/Enemies" unique_id=1485675074 instance=ExtResource("3_tipki")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 55)
-collision_layer = 4
-collision_mask = 3
-script = ExtResource("4_tefeu")
-route_path = NodePath("../../Courtyard/Routes/MillRoad")
-start_delay = 19.0
-
-[node name="SentinelEast" type="CharacterBody3D" parent="Arena/Enemies" unique_id=318634760 instance=ExtResource("3_tipki")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0.15, 55)
-collision_layer = 4
-collision_mask = 3
-script = ExtResource("4_tefeu")
-route_path = NodePath("../../Courtyard/Routes/CemeteryRoad")
-start_delay = 23.0
 
 [node name="Interface" type="CanvasLayer" parent="." unique_id=1203778584 instance=ExtResource("5_choun")]
 script = ExtResource("6_o6xl0")

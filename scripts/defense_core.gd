@@ -1,8 +1,8 @@
 @tool
 extends "res://scripts/graybox_block.gd"
 ## The blue objective is an ordinary editable block in the courtyard.
-@export_range(1, 5000) var max_health := 300
-var health := 300
+@export_range(1, 5000) var max_health := 900
+var health := 900
 var _flash := 0.0
 
 func _ready() -> void:

@@ -5,7 +5,17 @@ const DamageNumber = preload("res://scripts/damage_number.gd")
 const Combat = preload("res://scripts/combat.gd")
 const ATTACK_COOLDOWN := Combat.DURATION
 const ATTACK_DAMAGE := Combat.DAMAGE
+@export_group("Wave test")
+@export_range(0.0,120.0,1.0) var build_duration := 60.0
+@export_range(1,100,1) var wave_size := 50
+@export_range(1,8,1) var spawn_batch_size := 4
+@export_range(0.5,20.0,0.1) var spawn_batch_interval := 5.6
+@export var enemy_speed := 2.0
+@export_range(1,1000,1) var enemy_health := 120
+@export_range(0.0,1.0,0.05) var player_hit_grace := 0.4
+@export var enemy_scene: PackedScene = preload("res://scenes/actors/bean_enemy.tscn")
 
+@onready var builder = $DefenseBuilder
 var actors: Dictionary = {}
 var enemies: Dictionary = {}
 var traps: Dictionary = {}
@@ -13,6 +23,7 @@ var objective: StaticBody3D
 var round_state := "ready"
 var round_serial := 0
 var round_elapsed := 0.0
+var build_remaining := 0.0
 var _round_started_at := 0.0
 var overview: Camera3D
 var camera: Camera3D
@@ -25,6 +36,7 @@ var _pending: Array = []
 var _queues: Dictionary = {}
 var _last_input: Dictionary = {}
 var _cooldowns: Dictionary = {}
+var _hurt_until: Dictionary = {}
 var _respawns: Dictionary = {}
 var _hits: Array = []
 var _attack_buffers: Dictionary = {}
@@ -47,12 +59,48 @@ var _now := 0.0
 func _ready() -> void:
 	overview = get_node("Courtyard/Overview")
 	objective = $Courtyard/DefenseCore
-	for sentinel in $Enemies.get_children():
-		enemies[str(sentinel.name)] = sentinel
+	_prepare_wave()
 	_collect_traps()
 	Session.changed.connect(_sync_roster)
 	Session.match_started.connect(_begin)
 	Session.ended.connect(_reset)
+
+func _prepare_wave() -> void:
+	# All peers create the same stable nodes; only the host simulates them.
+	var lanes: Array[Node] = $Courtyard/Routes.get_children()
+	var batch_size: int = clampi(spawn_batch_size,1,8)
+	for i in range(clampi(wave_size,1,100)):
+		var lane: int = i % lanes.size()
+		var row: int = i / lanes.size()
+		var batch: int = row / batch_size
+		var slot: int = row % batch_size
+		var enemy = enemy_scene.instantiate()
+		enemy.name = ["SentinelWest","SentinelCenter","SentinelEast"][i] if i<3 else "Bean%03d"%(i+1)
+		enemy.route_path = NodePath("../../Courtyard/Routes/"+str(lanes[lane].name))
+		enemy.start_delay = batch*spawn_batch_interval
+		enemy.move_speed = enemy_speed
+		enemy.max_health = enemy_health
+		enemy.struck_player.connect(_on_enemy_struck)
+		enemy.lane_offset = ([-0.7,0.7][slot%2] if batch_size>1 else 0.0)
+		enemy.spawn_back_offset = (slot/2)*1.35
+		enemy.body_color = [Color("779d97"),Color("b09070"),Color("9681b1")][lane]
+		$Enemies.add_child(enemy)
+		enemies[str(enemy.name)] = enemy
+
+func can_move() -> bool:
+	return round_state == "building" or round_state == "defending"
+
+func spawned_enemies() -> int:
+	return enemies.values().filter(func(enemy): return enemy.active).size()
+
+func _begin_wave() -> void:
+	if not Session.is_host() or round_state != "building": return
+	round_state = "defending"
+	build_remaining = 0.0
+	round_elapsed = 0.0
+	_round_started_at = _now
+	builder.cancel()
+	_reset_local_combat()
 
 func _collect_traps() -> void:
 	traps.clear()
@@ -60,6 +108,14 @@ func _collect_traps() -> void:
 		if $Courtyard.is_ancestor_of(trap):
 			traps[str($Courtyard.get_path_to(trap))] = trap
 			if not trap.struck.is_connected(_on_trap_struck): trap.struck.connect(_on_trap_struck)
+
+func _on_enemy_struck(actor: CharacterBody3D, amount: int) -> void:
+	# Shared per-victim grace prevents a crowd dealing fifty hits in one tick.
+	if not Session.is_host() or round_state != "defending" or actor.health <= 0: return
+	var id: int = actor.peer_id
+	if actors.get(id) != actor or _now < float(_hurt_until.get(id,-1.0)): return
+	_hurt_until[id] = _now + player_hit_grace
+	actor.set_health(actor.health-maxi(0,amount))
 
 func _on_trap_struck(enemy: Node3D, amount: int) -> void:
 	var contact := enemy.global_position + Vector3.UP*1.3
@@ -81,6 +137,7 @@ func _sync_roster() -> void:
 			_last_attack_requests.erase(id)
 			_combo_steps.erase(id)
 			_last_attacks.erase(id)
+			_hurt_until.erase(id)
 	if not Session.active:
 		return
 	for id in Session.players:
@@ -112,10 +169,12 @@ func _spawn_position(index: int) -> Vector3:
 	return to_local(marker.global_position)
 
 func _begin() -> void:
+	camera_yaw = float(objective.get_parent().get_meta("spawn_camera_yaw", 0.0))
 	if Session.is_host():
 		_start_round()
 	else:
-		round_state = "defending"
+		round_state = "building"
+		build_remaining = build_duration
 	var own = actors.get(multiplayer.get_unique_id())
 	if own:
 		camera_pivot = own.get_node("PlayerCamera")
@@ -126,6 +185,7 @@ func _begin() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _reset() -> void:
+	builder.clear()
 	camera = null
 	camera_pivot = null
 	for actor in actors.values():
@@ -141,6 +201,7 @@ func _reset() -> void:
 	_last_attack_requests.clear()
 	_combo_steps.clear()
 	_last_attacks.clear()
+	_hurt_until.clear()
 	_local_attack_request = 0
 	_local_attack_ready = 0.0
 	_local_buffer_until = 0.0
@@ -160,6 +221,7 @@ func _reset() -> void:
 	round_state = "ready"
 	round_serial = 0
 	round_elapsed = 0.0
+	build_remaining = 0.0
 	_round_started_at = 0.0
 	overview.current = true
 
@@ -215,9 +277,12 @@ func restart_round() -> void:
 		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _start_round() -> void:
+	_hurt_until.clear()
+	builder.clear()
 	_collect_traps()
 	round_serial += 1
-	round_state = "defending"
+	round_state = "building"
+	build_remaining = build_duration
 	round_elapsed = 0.0
 	_round_started_at = _now
 	objective.reset()
@@ -235,6 +300,7 @@ func _start_round() -> void:
 		_combo_steps[id] = -1
 		_last_attacks[id] = -10.0
 	_snap_camera()
+	if build_duration <= 0.0: _begin_wave()
 
 func _snap_camera() -> void:
 	var own = actors.get(multiplayer.get_unique_id())
@@ -242,6 +308,7 @@ func _snap_camera() -> void:
 		camera_pivot.global_position = own.visual.global_position + Vector3(0, 1.45, 0)
 
 func _finish_round(result: String) -> void:
+	builder.cancel()
 	round_state = result
 	for trap in traps.values(): trap.stop()
 	_hits.clear()
@@ -260,7 +327,7 @@ func world_snapshot() -> Dictionary:
 	for id in enemies: states[id] = enemies[id].snapshot()
 	var trap_states := {}
 	for id in traps: trap_states[id] = traps[id].snapshot()
-	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "core_hp": objective.health, "enemies": states, "traps": trap_states}
+	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "build_left": build_remaining, "wave_total": enemies.size(), "core_hp": objective.health, "enemies": states, "traps": trap_states, "defenses": builder.snapshot()}
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not Session.started or Session.overlay_active:
@@ -285,7 +352,7 @@ func _process(delta: float) -> void:
 		camera_pivot.rotation = Vector3(camera_pitch, camera_yaw, 0)
 
 func _sample_input() -> Dictionary:
-	if round_state != "defending": return _movement_command(Vector2.ZERO)
+	if not can_move(): return _movement_command(Vector2.ZERO)
 	if input_source.is_valid():
 		return input_source.call()
 	var axis := Vector2.ZERO
@@ -310,7 +377,7 @@ func _physics_process(delta: float) -> void:
 	if round_state == "defending" and _local_buffer_until >= _now and _local_buffer_until > 0.0 and _now >= _local_attack_ready:
 		_local_buffer_until = 0.0
 		_begin_local_attack()
-	if not Session.overlay_active and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if not builder.is_building() and not Session.overlay_active and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		attack_local()
 	var local_id := multiplayer.get_unique_id()
 	var own = actors.get(local_id)
@@ -360,10 +427,14 @@ func _physics_process(delta: float) -> void:
 				actor.set_health(100)
 				actor.reset_jump()
 				_respawns[id] = 0.0
+	if round_state == "building":
+		build_remaining = maxf(0.0,build_duration-(_now-_round_started_at))
+		if build_remaining <= 0.0: _begin_wave()
 	if round_state == "defending":
 		round_elapsed = _now - _round_started_at
 		for sentinel in enemies.values(): sentinel.simulate(actors, delta, objective, round_elapsed)
 		for trap in traps.values(): trap.simulate(enemies,delta)
+		builder.simulate(delta)
 		_resolve_hits()
 		if objective.health <= 0:
 			_finish_round("lost")
@@ -380,7 +451,7 @@ func _physics_process(delta: float) -> void:
 			_receive_snapshot.rpc(_snapshot_tick, _snapshot_payload(states, world_snapshot()))
 
 func _snapshot_payload(states: Dictionary, world: Dictionary) -> PackedByteArray:
-	# Keep world updates below the transport MTU, including four defenders.
+	# Compress player, enemy, and placed-defense state for transport.
 	return var_to_bytes({"states":states,"world":world}).compress(FileAccess.COMPRESSION_DEFLATE)
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -418,6 +489,7 @@ func _submit_commands(commands: Array) -> void:
 	queue.sort_custom(func(a, b): return int(a.seq) < int(b.seq))
 
 func attack_local() -> void:
+	if builder.is_building(): return
 	if not Session.started or round_state != "defending":
 		return
 	var own = actors.get(multiplayer.get_unique_id())
@@ -531,6 +603,7 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 	if round_serial != int(world.round):
 		round_serial = int(world.round)
 		_pending.clear()
+		builder.clear()
 		for trap in traps.values(): trap.reset_for_round()
 		_reset_local_combat()
 		for id in states:
@@ -538,7 +611,10 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 		_snap_camera()
 		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	round_state = world.status
+	build_remaining = float(world.get("build_left",0.0))
+	if previous_state == "building" and round_state != "building": builder.cancel()
 	round_elapsed = world.elapsed
+	builder.apply_snapshot(world.get("defenses",{}))
 	objective.apply_health(world.core_hp)
 	for id in world.enemies:
 		if enemies.has(id): enemies[id].apply_snapshot(world.enemies[id])
@@ -554,6 +630,6 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 		var state: Dictionary = states[id]
 		if id == local_id:
 			_pending = _pending.filter(func(command): return int(command.seq) > int(state.ack))
-			actor.correct_prediction(state, _pending, round_state == "defending", _outgoing_attack)
+			actor.correct_prediction(state, _pending, can_move(), _outgoing_attack)
 		else:
 			actor.remote_state(state)

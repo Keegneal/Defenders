@@ -8,16 +8,16 @@ Terrain3D 1.0.2 is installed and enabled. Restart Godot once, open **scenes/maps
 
 ## Current greybox
 
-The active map is **Chapel’s End**, `scenes/maps/village_end.tscn`: three terrain-painted village lanes lead to the relic courtyard beside the chapel. The mill lane follows the stream without a bridge; the orchard lane merges with the middle approach near the objective. Narrow player shortcuts connect the lanes. Roads leave continuous room for defenses, with no fixed placement pads or preplaced traps. This is a layout greybox; player construction is not implemented. F5 runs the defense round and F6 on the map opens a walk preview. Earlier maps remain available. See **docs/village-end-greybox.md**.
+The active map is **Chapel's End / Three Lanes**, `scenes/maps/chapel_defense.tscn`: a compact mill lane, winding village street, and orchard approach each enter the shared relic courtyard separately. Two player connections link the lanes near the fighting positions. Ten editable building masses, low walls, a chapel, orchard, graveyard, and shallow escapable stream provide landmarks. A 60-second build phase allows barricade and ballista placement, followed by one wave of 50 bean enemies (17/17/16 across the lanes). Placement/reclaiming closes during combat. See **docs/bean-wave.md**. The previous village map is preserved. See **docs/chapel-defense-greybox.md**.
 
 ## Play
 
 - **Play solo:** enter the same host-driven gameplay loop without Steam.
-- **Host Steam party:** start Steam, create a friends-only four-player lobby, then use **Invite Steam friends** or **Copy lobby ID**. Invite opens an in-game friend picker and sends only after you choose a friend's Invite button; it works without Steam's overlay. The host chooses **Begin defense**. Friends can join an already running courtyard.
+- **Host Steam party:** start Steam, create a friends-only four-player lobby, then use **Invite Steam friends** or **Copy lobby ID**. Invite opens an in-game friend picker and sends only after you choose a friend's Invite button; it works without Steam's overlay. The host chooses **Begin build phase**. Friends can join an already running courtyard.
 - **Join:** paste the host's Steam lobby ID, or accept a Steam invite. Launch-time `+connect_lobby <ID>` is supported.
 - **Local / LAN testing:** run two instances, host in the first, and join `127.0.0.1` in the second. For separate LAN machines, join the host's LAN address. The local transport uses UDP port 7777; it is a development/testing option.
 
-Controls: **WASD** move (S backpedals, A/D strafe), **mouse** aim, **Space** jump, **click or hold left mouse** attack, **Esc** release/capture the mouse. Jumping has a short input buffer and ledge grace period, prevents double jumps and automatic repeated jumps while holding Space, and uses the same host simulation and client prediction as movement. Tune **Jump Speed** on the Player scene. The pack has no jump animation, so the character holds its armed idle pose in the air. The armed character faces the camera aim rather than turning around on S. Esc opens the menu without pausing the shared world. Get within sword range. Defend the blue core (300 health) from three test sentinels approaching along the village, mill and cemetery roads. They attack the core, or stop to fight a nearby defender. Defeat all three to clear the round; core destruction ends it. The host can choose **Restart defense**. Sentinels stay defeated; players return four seconds after falling while the round continues.
+Controls: **WASD** move (S backpedals, A/D strafe), **mouse** aim, **Space** jump, **click or hold left mouse** attack, **Esc** release/capture the mouse. Jumping has a short input buffer and ledge grace period, prevents double jumps and automatic repeated jumps while holding Space, and uses the same host simulation and client prediction as movement. Tune **Jump Speed** on the Player scene. The pack has no jump animation, so the character holds its armed idle pose in the air. The armed character faces the camera aim rather than turning around on S. Esc opens the menu without pausing the shared world. Get within sword range. Defend the blue core (900 health) from 50 bean enemies approaching along the mill, village, and orchard lanes after the 60-second build phase. They attack the core, or stop to fight a nearby defender. Defeat all 50 to clear the single wave; core destruction ends it. The host can choose **Restart defense**. Sentinels stay defeated; players return four seconds after falling while the round continues.
 
 Attacks start locally before the host acknowledgement, use a 0.52-second cadence and a short active hit window, and support a buffered two-swing combo. The camera-directed swing has gentle assistance for a nearby target in front of the player. Damage stays host-authoritative, with hit flash, a hit marker, damage numbers, and a brief visual-only impact pause. The sentinel staggers when struck. Melee never pauses the network simulation.
 
@@ -25,13 +25,13 @@ Animation clips explicitly restore constant bone transforms, so attacks return t
 
 ## Edit the greybox
 
-Open **scenes/maps/village_end.tscn** and select **Terrain** to sculpt and paint. Terrain data is saved under `terrain/village_end/data`. Move houses under **Buildings**; their Size property updates geometry and collision. Enemy paths under **Routes** are separate from the painted road surfaces: update both when changing lanes. **Spawns/Player1–Player4** control co-op spawns; **Spawn** controls the standalone preview. The relic is **DefenseCore**. Save and press F5.
+Open **scenes/maps/chapel_defense.tscn** and select **Terrain** to sculpt and paint. Terrain data is saved under `terrain/chapel_defense/data`. Move houses under **Buildings**; their Size property updates geometry and collision. Enemy paths under **Routes** are separate from the painted road surfaces: update both when changing lanes. **Spawns/Player1–Player4** control co-op spawns; **Spawn** controls the standalone preview. The relic is **DefenseCore**. Save and press F5.
 
-See **docs/village-end-greybox.md** for editing and the focused traversal test. The earlier map guide is **docs/relic-hollow-greybox.md**.
+See **docs/chapel-defense-greybox.md** for editing and the focused traversal test. The earlier map guide is **docs/relic-hollow-greybox.md**.
 
 ## Edit the project scenes
 
-The project keeps scenes for meaningful objects and screens: Main, Courtyard, Player, Sentinel, Main Menu, HUD, and the Character Preview workbench. `scenes/main.tscn` owns the Arena controller directly and instances the courtyard, three sentinels, and `ui/main_menu.tscn`. Session spawns `scenes/actors/player.tscn` for each defender. The player's camera is an ordinary child hierarchy inside Player. Lobby and invite controls are child nodes inside Main Menu; HUD remains its own scene. Session is a script autoload, and floating damage text uses a small Label3D script.
+The project keeps scenes for meaningful objects and screens: Main, Courtyard, Player, Sentinel, Main Menu, HUD, and the Character Preview workbench. `scenes/main.tscn` owns the Arena controller directly and instances the courtyard, creates the bean wave at runtime, and instances `ui/main_menu.tscn`. Session spawns `scenes/actors/player.tscn` for each defender. The player's camera is an ordinary child hierarchy inside Player. Lobby and invite controls are child nodes inside Main Menu; HUD remains its own scene. Session is a script autoload, and floating damage text uses a small Label3D script.
 
 Open **scenes/actors/player.tscn** to edit the character. Open **scenes/previews/character_preview.tscn** and press **F6** to select and play all 16 animations with pause, looping, and speed controls. The new One_Hand_Sword_Combo is selected initially; its Slash and Backhand excerpts are now used in gameplay. The original 13 pack clips are retained. See **docs/sword-animation.md** for the source and retargeting pipeline. Press **F5** for the full game. WASD actions are saved in Project Settings → Input Map. The complete file map and editing instructions are in **docs/scene-guide.md**.
 
@@ -100,8 +100,28 @@ This creates and leaves a temporary friends-only Steam lobby. It does not invite
 
 ## Current scope
 
-Implemented: Steam/local/solo sessions, one shared courtyard, animated warriors, third-person movement and camera, two alternating sword animations, authoritative combat, a blue defense core, three sentinels following editable lane paths, round loss/clear/restart, player respawns, late join, and clean session teardown. Host departure ends the run; host migration is not implemented.
+Implemented: Steam/local/solo sessions, one shared courtyard, animated warriors, third-person movement and camera, two alternating sword animations, authoritative combat, a blue defense core, a 60-second build phase and 50 capsule enemies following editable lane paths, round loss/clear/restart, player respawns, late join, and clean session teardown. Host departure ends the run; host migration is not implemented.
 
 Towers, building, currency, additional waves, class selection, upgrades, save data, controller support, rollback/lag compensation, and production matchmaking are future gameplay work. The current melee check uses an active window with a range/cone/obstruction check, rather than precise weapon-shaped hitboxes. Network testing has covered local ENet peers and a real Steam host lobby; remote Steam joining/invites and high-latency behavior still need verification.
 
 The warrior and animations are from Quaternius' RPG Character Pack (CC0); the original license is included under `assets/characters`. GodotSteam retains its included MIT license. Dependency provenance is recorded in `docs/dependencies.md`.
+
+
+## Defense placement prototype
+
+F5 starts the current map with a 60-second build phase. During that phase press **1** for a barricade or **2** for a ballista, aim a green preview onto nearby ground, **R** to rotate, and **left click** to place. **Right click** cancels back to combat; **X** reclaims your own aimed defense within reach. Placement is free with a shared limit of 12. Enemies attack blocking defenses; ballistas fire real bolts automatically. Placement, health, shots, ownership and late joins are host-authoritative. Both peers need this updated version. See **docs/defense-placement.md**. The existing exported executable has not been rebuilt.
+
+
+## 50-bean wave test
+
+Build for 60 seconds, then fight one automatically started wave of 50 capsule enemies across all three lanes. The HUD shows phase time, remaining enemies and deployment progress. Construction/reclaiming is locked during the wave. Select **Arena -> Wave test** in `scenes/main.tscn` to tune timing/count before running. See **docs/bean-wave.md**. Focused checks: `tests/bean_wave.gd` and `tests/run_network_tests.py --godot <Godot executable> --wave --impaired`.
+
+
+## Starter difficulty
+
+The 50-bean wave now uses 120 HP beans (four sword hits), slower 2 m/s travel, and four-bean batches per lane every 5.6 seconds. Barricades have 900 HP; ballistas deal 60 damage every 1.2 seconds at up to 18 m. The core has 900 HP. Crowd contact damage has a host-controlled 0.4-second grace window. See **docs/starter-balance.md** for all values and the basic lane-defense check.
+
+
+## Batch arrival test
+
+Four beans enter together per lane every 5.6 seconds in a separated 2-by-2 formation. Fifty total still deploy in 22.4 seconds after the 60-second build phase. Ballista range is now 18 m; damage/health values are retained. Tune **Spawn Batch Size** and **Spawn Batch Interval** under Arena -> Wave test. See **docs/bean-batches.md**.

@@ -17,6 +17,11 @@ func _snapshot(level: Node) -> Dictionary:
 
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
+	# Small fixture keeps this focused regression independent of wave pacing.
+	main.get_node("Arena").build_duration = 0.0
+	main.get_node("Arena").wave_size = 3
+	main.get_node("Arena").enemy_health = 180
+	main.get_node("Arena/Courtyard/DefenseCore").max_health = 300
 	root.add_child(main)
 	current_scene = main
 	var session = root.get_node("Session")
@@ -26,7 +31,7 @@ func _run() -> void:
 	checks.menu_and_hud_are_scenes = ui.scene_file_path == "res://scenes/ui/main_menu.tscn" and ui.get_node("Root/HUD").scene_file_path == "res://scenes/ui/hud.tscn"
 	var menu_content = ui.get_node("Root/MenuCenter/Menu/Content")
 	checks.menu_owns_lobby_and_dialog = menu_content.get_node("MainMenu").owner == ui and menu_content.get_node("Lobby").owner == ui and ui.get_node("Root/InviteFriends").owner == ui
-	checks.enemies_are_scene_instances = arena.enemies.size() == 3 and arena.enemies.values().all(func(s): return s.scene_file_path == "res://scenes/actors/sentinel.tscn" and s.get_node("Collider").owner == s)
+	checks.enemies_are_scene_instances = arena.enemies.size() == 3 and arena.enemies.values().all(func(s): return s.scene_file_path == "res://scenes/actors/bean_enemy.tscn" and s.get_node("Collider").owner == s)
 	checks.core_and_routes_belong_to_level = arena.objective.owner == arena.get_node("Courtyard") and arena.get_node("Courtyard/Routes").get_children().all(func(p): return p is Path3D and p.owner == arena.get_node("Courtyard"))
 	checks.session_is_script_autoload = session.scene_file_path.is_empty() and session.get_script().resource_path == "res://scripts/session.gd"
 	for arg in OS.get_cmdline_user_args():

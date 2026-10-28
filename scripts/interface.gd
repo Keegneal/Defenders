@@ -25,6 +25,8 @@ var hud: Label
 var target_hud: Label
 var reticle: Label
 var objective_hud: Label
+var build_hud: Label
+var controls_hud: Label
 var round_hud: Label
 var restart_button: Button
 var _local_open := false
@@ -61,6 +63,8 @@ func _bind_scene() -> void:
 	target_hud = $Root/HUD/Margin/Content/TargetStatus
 	reticle = $Root/HUD/Reticle
 	objective_hud = $Root/HUD/Margin/Content/ObjectiveHealth
+	build_hud = $Root/HUD/Margin/Content/BuildStatus
+	controls_hud = $Root/HUD/Margin/Content/ControlsHint
 	round_hud = $Root/HUD/Margin/Content/RoundStatus
 	restart_button = party_controls.get_node("RestartDefense")
 	invite_dialog = $Root/InviteFriends
@@ -182,27 +186,33 @@ func _process(_delta: float) -> void:
 		target_hud.text = ""
 		objective_hud.text = ""
 		round_hud.text = ""
+		build_hud.text = ""
 		restart_button.visible = false
 		return
+	build_hud.text = arena.builder.hint() if arena.round_state == "building" else ("Defenses %d / %d  •  Combat phase: building locked"%[arena.builder.placed.size(),arena.builder.LIMIT] if arena.round_state == "defending" else "")
+	controls_hud.text = "WASD Move  •  Mouse Aim  •  Space Jump  •  1 / 2 Choose defense  •  Esc Menu" if arena.round_state=="building" else "WASD Move  •  Mouse Aim  •  Space Jump  •  Click / hold Attack  •  Esc Menu"
 	restart_button.visible = arena.is_round_over()
 	restart_button.disabled = not Session.is_host()
 	resume_button.visible = not arena.is_round_over()
 	objective_hud.text = "BLUE CORE  %d / %d" % [arena.objective.health, arena.objective.max_health]
 	objective_hud.modulate = Color.WHITE if arena.objective.health > 0 else Color("ff8877")
-	if arena.round_state == "lost":
+	if arena.round_state == "building":
+		var seconds: int = ceili(arena.build_remaining)
+		round_hud.text = "BUILD PHASE  %02d:%02d  •  %d beans incoming"%[seconds/60,seconds%60,arena.enemies.size()]
+		status.text = "Place your defenses. Wave 1 starts when the build timer reaches zero."
+	elif arena.round_state == "lost":
 		round_hud.text = "DEFENSE FAILED"
 		status.text = "The blue core was destroyed. " + ("Restart the defense to try again." if Session.is_host() else "Waiting for the host to restart.")
 	elif arena.round_state == "cleared":
-		round_hud.text = "DEFENSE CLEARED"
-		status.text = "All sentinels defeated! " + ("Restart to play another round." if Session.is_host() else "Waiting for the host to restart.")
+		round_hud.text = "WAVE 1 / 1 CLEARED"
+		status.text = "All beans defeated! " + ("Restart to play another round." if Session.is_host() else "Waiting for the host to restart.")
 	else:
 		status.text = Session.message
-		var deployment: float = arena.first_deployment_time()
-		round_hud.text = "Sentinels arrive in %.1f s" % maxf(0.0, deployment - arena.round_elapsed) if arena.round_elapsed < deployment else "%d sentinels remaining  •  Protect the core" % arena.living_enemies()
+		round_hud.text = "WAVE 1 / 1  •  %d remaining  •  %d / %d deployed"%[arena.living_enemies(),arena.spawned_enemies(),arena.enemies.size()]
 	var actor = arena.actors.get(multiplayer.get_unique_id())
 	if actor:
 		hud.text = "%s  /  %s\n%d defenders  •  Health %d / 100" % [arena.level_name().to_upper(), Session.transport, Session.players.size(), actor.health]
 		if actor.health <= 0:
 			hud.text += "\nYou fell. Rejoining the fight shortly…"
 	var target = arena.nearest_enemy(actor.global_position, 6.0) if actor else null
-	target_hud.text = "Sentinel  %d / %d" % [target.health, target.MAX_HEALTH] if target else "Keep sentinels away from the blue core."
+	target_hud.text = "%s  %d / %d" % [target.display_name,target.health,target.max_health] if target else ("Build defenses with 1 / 2 before the wave starts." if arena.round_state == "building" else "Keep the beans away from the blue core.")

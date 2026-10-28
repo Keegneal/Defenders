@@ -178,7 +178,7 @@ text = "Copy lobby ID"
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 disabled = true
-text = "Begin defense"
+text = "Begin build phase"
 
 [node name="Resume" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1864331171]
 visible = false

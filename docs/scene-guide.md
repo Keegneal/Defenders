@@ -8,9 +8,11 @@ Scenes represent reusable game objects, the level, and meaningful screens. Small
 
 | Scene under `res://scenes/` | Edit here |
 | --- | --- |
-| `main.tscn` | Game composition and Arena controller, with courtyard, three sentinel instances, and interface |
+| `main.tscn` | Game composition and Arena controller, with courtyard, runtime bean wave, and interface; Arena exposes Wave test settings |
+| `maps/chapel_defense.tscn` | Active gameplay greybox: three separate relic-court entries, connected lanes, editable village buildings, Terrain3D ground |
+| `maps/village_end.tscn` | Previous terrain village layout, preserved |
 | `maps/blank_terrain.tscn` | Blank Terrain3D workspace; select Terrain to sculpt/paint and press F6 to walk |
-| `maps/relic_hollow.tscn` | Current three-route greybox: village, mill crossing, cemetery terraces, relic courtyard and chapel access |
+| `maps/relic_hollow.tscn` | Earlier three-route greybox: village, mill crossing, cemetery terraces, relic courtyard and chapel access |
 | `maps/conwy_village.tscn` | Previous village with edited houses and the spike trap, retained |
 | `maps/relic_hall.tscn` | Earlier bridge and relic hall, retained as a reference |
 | `courtyard.tscn` | Original courtyard, retained as a reference |
@@ -19,12 +21,17 @@ Scenes represent reusable game objects, the level, and meaningful screens. Small
 | `buildings/house_tall.tscn` | Tall house variant |
 | `buildings/house_long.tscn` | Long house variant |
 | `previews/building_preview.tscn` | F6 preview of all three house prefabs |
+| `defenses/barricade.tscn` | Placeable barricade: ordinary shapes/collider; tune health on the root |
+| `defenses/ballista.tscn` | Placeable ballista: ordinary shapes/collider; tune health, range, arc, rate and damage |
 | `defenses/spike_trap.tscn` | Reusable floor spike trap; edit footprint, damage, warning, recharge, and status display |
 | `actors/player.tscn` | Warrior, collider, animations, nameplate, ring, and camera |
+| `actors/bean_enemy.tscn` | Active capsule enemy with eyes, collider, health and enemy behavior |
 | `actors/sentinel.tscn` | Enemy collider, body pieces, materials, and nameplate |
 | `ui/main_menu.tscn` | Host/join/solo menu, lobby, pause/resume controls, friend dialog, and HUD instance |
 | `ui/hud.tscn` | Core/player health, round/target status, reticle, and controls |
 | `previews/character_preview.tscn` | F6 character and animation workbench |
+
+Defense placement is controlled by **Arena/DefenseBuilder**, a normal Node3D with `scripts/defense_builder.gd`. Players place the two defense scenes at runtime; they are not preplaced in the map. See **docs/defense-placement.md**.
 
 Main's scene tree is:
 
@@ -32,10 +39,9 @@ Main's scene tree is:
 Main
 ├── Arena                     arena.gd on a normal Node3D
 │   ├── Courtyard              level instance
+│   ├── DefenseBuilder         placement controller and runtime defenses
 │   ├── Enemies                ordinary Node3D
-│   │   ├── SentinelWest       enemy instance
-│   │   ├── SentinelCenter     enemy instance
-│   │   └── SentinelEast       enemy instance
+│   │   └── [50 bean instances created at runtime]
 │   └── [defenders at runtime] player instances named by peer ID
 └── Interface                  Main Menu instance
     └── Root
@@ -85,3 +91,7 @@ The scene, combat, animation, presentation, lobby, and host/client regressions c
 ## Blank Terrain3D workspace
 
 Restart Godot once after installing the extension. Open `scenes/maps/blank_terrain.tscn`, select **Terrain**, and use the Terrain3D brush toolbar. Terrain data belongs to `terrain/blank/data`. F6 runs a local walk/jump preview through `scripts/terrain_sandbox.gd`; F5 still starts the current co-op level. The short guide is `docs/blank-terrain.md`.
+
+## Build and wave timing
+
+Select **Arena** in `scenes/main.tscn` and expand **Wave test** to edit Build Duration (60 s), Wave Size (50), Spawn Batch Size (4 per lane), Spawn Batch Interval (5.6 s), Enemy Speed, or Enemy Scene. F5 starts the build phase. Placement/reclaiming closes when the single wave starts. See **docs/bean-wave.md**.
