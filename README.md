@@ -8,7 +8,7 @@ Terrain3D 1.0.2 is installed and enabled. Restart Godot once, open **scenes/maps
 
 ## Current greybox
 
-The active map is **Relic Hollow**, `scenes/maps/relic_hollow.tscn`: three winding 10 m approaches leading to a shared relic courtyard. The village road runs between banks and houses, the mill lane crosses a lowered stream, and the cemetery route descends from a 4 m terrace. Connecting alleys and ward shortcuts are removed for now. Roads and banks are authored Path3Ds with editable width, curve and collision; houses remain reusable instances. There are no placed defenses on this map. The earlier Conwy village, edited houses and spike trap remain in `scenes/maps/conwy_village.tscn`. See **docs/relic-hollow-greybox.md** for the short editing guide. Press F5 to play the new map.
+The active map is **Chapel’s End**, `scenes/maps/village_end.tscn`: three terrain-painted village lanes lead to the relic courtyard beside the chapel. The mill lane follows the stream without a bridge; the orchard lane merges with the middle approach near the objective. Narrow player shortcuts connect the lanes. Roads leave continuous room for defenses, with no fixed placement pads or preplaced traps. This is a layout greybox; player construction is not implemented. F5 runs the defense round and F6 on the map opens a walk preview. Earlier maps remain available. See **docs/village-end-greybox.md**.
 
 ## Play
 
@@ -25,9 +25,9 @@ Animation clips explicitly restore constant bone transforms, so attacks return t
 
 ## Edit the greybox
 
-Open **scenes/maps/relic_hollow.tscn**. Select **Routes → VillageRoad / MillRoad / CemeteryRoad** and move the curve handles to reshape the roads; their mesh, collision and enemy route use the same curve. Change **Width** in the Inspector. **Terrain** contains similarly editable banks and terraces, with Shoulder Width and Shoulder Drop for the slopes. **Connections** contains the raised chapel access. Move houses under **Buildings**, or drag more in from `scenes/buildings`. House Size updates its body, roof and collider together. Move **Spawns/Player1–Player4** for player start/respawn positions. The blue objective is **DefenseCore**. Save and press F5.
+Open **scenes/maps/village_end.tscn** and select **Terrain** to sculpt and paint. Terrain data is saved under `terrain/village_end/data`. Move houses under **Buildings**; their Size property updates geometry and collision. Enemy paths under **Routes** are separate from the painted road surfaces: update both when changing lanes. **Spawns/Player1–Player4** control co-op spawns; **Spawn** controls the standalone preview. The relic is **DefenseCore**. Save and press F5.
 
-The short guide is **docs/relic-hollow-greybox.md**. Earlier village editing is documented in `docs/conwy-village-greybox.md`. The reusable spike trap remains under `scenes/defenses` for a later defense pass; none is placed in the new map.
+See **docs/village-end-greybox.md** for editing and the focused traversal test. The earlier map guide is **docs/relic-hollow-greybox.md**.
 
 ## Edit the project scenes
 

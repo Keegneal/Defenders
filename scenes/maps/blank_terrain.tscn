@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://deuunelb748ah"]
 
-[ext_resource type="Script" path="res://scripts/terrain_sandbox.gd" id="1_b11wk"]
-[ext_resource type="Terrain3DMaterial" path="res://terrain/blank/terrain_material.tres" id="2_3oknm"]
-[ext_resource type="Terrain3DAssets" path="res://terrain/blank/terrain_assets.tres" id="3_p5r01"]
+[ext_resource type="Script" uid="uid://d4kxodvauseal" path="res://scripts/terrain_sandbox.gd" id="1_b11wk"]
+[ext_resource type="Terrain3DMaterial" uid="uid://cdn5askht2pi" path="res://terrain/blank/terrain_material.tres" id="2_3oknm"]
+[ext_resource type="Terrain3DAssets" uid="uid://bojqub5ashxl8" path="res://terrain/blank/terrain_assets.tres" id="3_p5r01"]
 
 [sub_resource type="Environment" id="Environment_xrc47"]
 background_mode = 1

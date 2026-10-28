@@ -1,0 +1,40 @@
+[gd_resource type="Terrain3DAssets" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/terrain/blank/ground_albedo.res" id="1_aoaij"]
+[ext_resource type="Texture2D" path="res://assets/terrain/blank/flat_normal.res" id="2_dn1wc"]
+[ext_resource type="Texture2D" path="res://assets/terrain/blank/path_albedo.res" id="3_qx24b"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wne0u"]
+transparency = 4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+backlight_enabled = true
+backlight = Color(0.5, 0.5, 0.5, 1)
+distance_fade_mode = 1
+distance_fade_min_distance = 128.0
+distance_fade_max_distance = 96.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_h853t"]
+generated_type = 1
+height_offset = 0.5
+material_override = SubResource("StandardMaterial3D_wne0u")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 128.0
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_q1j7b"]
+name = "Ground"
+albedo_texture = ExtResource("1_aoaij")
+normal_texture = ExtResource("2_dn1wc")
+uv_scale = 0.25
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_lbnb8"]
+name = "Path"
+id = 1
+albedo_texture = ExtResource("3_qx24b")
+normal_texture = ExtResource("2_dn1wc")
+uv_scale = 0.25
+
+[resource]
+mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_h853t")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_q1j7b"), SubResource("Terrain3DTextureAsset_lbnb8")])
