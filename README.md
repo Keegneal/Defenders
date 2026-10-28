@@ -2,9 +2,13 @@
 
 Open this project in **Godot 4.6.3** and press **F5**. The included GodotSteam 4.23.2 GDExtension supplies both the `Steam` singleton and `SteamMultiplayerPeer`; use a normal Godot editor and normal export templates. Restart the editor once if it was already open when the extension was installed.
 
+## Blank terrain workspace
+
+Terrain3D 1.0.2 is installed and enabled. Restart Godot once, open **scenes/maps/blank_terrain.tscn**, and select **Terrain** to sculpt/paint a flat 256 × 256 m starting area. Ground and Path materials are ready to paint. Press **F6** for the character walk/jump preview. F5 continues to run the existing co-op game. See **docs/blank-terrain.md** for the short editing guide.
+
 ## Current greybox
 
-The active map is `scenes/maps/conwy_village.tscn`: a Conwy-inspired walled village greybox. Two active approaches lead to the 24 m relic ward: the west market gate through the market, and the upper gate through the residential lane. Named house masses, towers, streets, stalls, courtyards and two connecting alleys are editable in Godot. The upper lane follows the current house placements; the quay gate remains closed for a later iteration. The 10 m street has a working 6 � 4 m spike trap with about 3 m of movement space on each side. It deals 45 damage after a short warning and recharges in 2.5 seconds. Players can cross it safely. See `docs/conwy-village-greybox.md` for click-by-click editing and basic trap, map, and multiplayer checks. The previous bridge and original courtyard remain as separate scenes.
+The active map is **Relic Hollow**, `scenes/maps/relic_hollow.tscn`: three winding 10 m approaches leading to a shared relic courtyard. The village road runs between banks and houses, the mill lane crosses a lowered stream, and the cemetery route descends from a 4 m terrace. Connecting alleys and ward shortcuts are removed for now. Roads and banks are authored Path3Ds with editable width, curve and collision; houses remain reusable instances. There are no placed defenses on this map. The earlier Conwy village, edited houses and spike trap remain in `scenes/maps/conwy_village.tscn`. See **docs/relic-hollow-greybox.md** for the short editing guide. Press F5 to play the new map.
 
 ## Play
 
@@ -13,7 +17,7 @@ The active map is `scenes/maps/conwy_village.tscn`: a Conwy-inspired walled vill
 - **Join:** paste the host's Steam lobby ID, or accept a Steam invite. Launch-time `+connect_lobby <ID>` is supported.
 - **Local / LAN testing:** run two instances, host in the first, and join `127.0.0.1` in the second. For separate LAN machines, join the host's LAN address. The local transport uses UDP port 7777; it is a development/testing option.
 
-Controls: **WASD** move (S backpedals, A/D strafe), **mouse** aim, **Space** jump, **click or hold left mouse** attack, **Esc** release/capture the mouse. Jumping has a short input buffer and ledge grace period, prevents double jumps and automatic repeated jumps while holding Space, and uses the same host simulation and client prediction as movement. Tune **Jump Speed** on the Player scene. The pack has no jump animation, so the character holds its armed idle pose in the air. The armed character faces the camera aim rather than turning around on S. Esc opens the menu without pausing the shared world. Get within sword range. Defend the blue core (300 health) from three sentinels approaching through the market and upper gates. They attack the core, or stop to fight a nearby defender. Defeat all three to clear the round; core destruction ends it. The host can choose **Restart defense**. Sentinels stay defeated; players return four seconds after falling while the round continues.
+Controls: **WASD** move (S backpedals, A/D strafe), **mouse** aim, **Space** jump, **click or hold left mouse** attack, **Esc** release/capture the mouse. Jumping has a short input buffer and ledge grace period, prevents double jumps and automatic repeated jumps while holding Space, and uses the same host simulation and client prediction as movement. Tune **Jump Speed** on the Player scene. The pack has no jump animation, so the character holds its armed idle pose in the air. The armed character faces the camera aim rather than turning around on S. Esc opens the menu without pausing the shared world. Get within sword range. Defend the blue core (300 health) from three test sentinels approaching along the village, mill and cemetery roads. They attack the core, or stop to fight a nearby defender. Defeat all three to clear the round; core destruction ends it. The host can choose **Restart defense**. Sentinels stay defeated; players return four seconds after falling while the round continues.
 
 Attacks start locally before the host acknowledgement, use a 0.52-second cadence and a short active hit window, and support a buffered two-swing combo. The camera-directed swing has gentle assistance for a nearby target in front of the player. Damage stays host-authoritative, with hit flash, a hit marker, damage numbers, and a brief visual-only impact pause. The sentinel staggers when struck. Melee never pauses the network simulation.
 
@@ -21,11 +25,9 @@ Animation clips explicitly restore constant bone transforms, so attacks return t
 
 ## Edit the greybox
 
-A reusable spike trap scene is under `scenes/defenses/spike_trap.tscn`. Drag it onto the map floor, then tune Footprint, Damage, Warning Time, and Recharge Time on its root. The placed market trap is at Traps/MarketSpikes. Hits are host-authoritative and shared with clients. This is a preplaced defense; in-match building comes later.
+Open **scenes/maps/relic_hollow.tscn**. Select **Routes → VillageRoad / MillRoad / CemeteryRoad** and move the curve handles to reshape the roads; their mesh, collision and enemy route use the same curve. Change **Width** in the Inspector. **Terrain** contains similarly editable banks and terraces, with Shoulder Width and Shoulder Drop for the slopes. **Connections** contains the raised chapel access. Move houses under **Buildings**, or drag more in from `scenes/buildings`. House Size updates its body, roof and collider together. Move **Spawns/Player1–Player4** for player start/respawn positions. The blue objective is **DefenseCore**. Save and press F5.
 
-Prebuilt house scenes are under `scenes/buildings`: `house_small.tscn`, `house_tall.tscn`, and `house_long.tscn`. Drag one into the 3D map, then edit Size, Roof Height, and colors on its root. The roof and collision resize together, with the origin at floor level. Open `scenes/previews/building_preview.tscn` and press F6 to inspect the kit.
-
-Open **scenes/maps/conwy_village.tscn** in Godot's 3D editor. Floor, walls, columns, torches, lights, and spawn markers are saved editable nodes. Select a block parent and edit **Size** in the Inspector to resize the visible box and collider together. Move Player1–Player4 under **Spawns** to change player spawn locations. Edit **DefenseCore** for the blue objective, and **Routes/MarketLeft**, **MarketRight**, and **UpperLane** with Godot's Path3D tools for enemy approaches. The first curve point sets each sentinel spawn. See `docs/defense-round.md`. Save and press F5. See `docs/conwy-village-greybox.md` for details.
+The short guide is **docs/relic-hollow-greybox.md**. Earlier village editing is documented in `docs/conwy-village-greybox.md`. The reusable spike trap remains under `scenes/defenses` for a later defense pass; none is placed in the new map.
 
 ## Edit the project scenes
 
@@ -54,7 +56,8 @@ Install the standard Godot 4.6.3 export templates. The **Windows Desktop** prese
 | `scripts/session.gd` | Steam initialization, lobby metadata, invitations, membership checks, local/solo transport, registration, four-player roster, disconnect cleanup |
 | `scripts/arena.gd` | Host simulation, input validation, sequenced client prediction/replay, 20 Hz world snapshots, defense rounds, melee range/cooldown/damage, respawning, camera |
 | `scripts/combat.gd` | Shared swing cadence, animation rate, input buffer, hit windows and aim assistance |
-| `scenes/maps/conwy_village.tscn` | Current editable village, collision, lighting and spawn markers |
+| `scenes/maps/relic_hollow.tscn` | Current editable three-route map, terrain, buildings, lighting and spawns |
+| `scripts/greybox_ribbon.gd` | Editable road/bank curves with matching mesh and collision |
 | `scripts/greybox_house.gd` | Keeps house body, roof, and collision in sync when resized |
 | `scripts/spike_trap.gd` | Editor-visible spike trap, host-only bursts, recharge, and shared presentation state |
 | `scripts/graybox_block.gd` | Editor tool that keeps block size and collision synchronized |

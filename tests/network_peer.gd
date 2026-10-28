@@ -43,7 +43,7 @@ func _setup() -> void:
 	for sentinel in arena.enemies.values(): sentinel.start_delay = 1000.0
 	arena.enemies["SentinelWest"].start_delay = 0.0
 	# Bring the single test attacker through the longer village route promptly.
-	if arena.level_name().begins_with("Village"):
+	if (arena.level_name().begins_with("Village") or arena.level_name().begins_with("Relic Hollow")):
 		arena.enemies["SentinelWest"].move_speed = 12.0
 		# Exercise the newly opened side in the real host/client smoke check.
 		if arena.get_node("Courtyard").has_node("Routes/UpperLane"):
@@ -68,9 +68,9 @@ func _test_input() -> Dictionary:
 	if role == "client":
 		var target: Vector3 = arena.enemies["SentinelWest"].position
 		# Meet the village attacker in the clear western part of the relic ward.
-		if arena.level_name().begins_with("Village") and target.distance_to(arena.objective.position)>10.0:
+		if (arena.level_name().begins_with("Village") or arena.level_name().begins_with("Relic Hollow")) and target.distance_to(arena.objective.position)>10.0:
 			target = Vector3(-6,0,3)
-		elif not arena.level_name().begins_with("Village") and own.position.z > -1.0 and target.z < -5.0:
+		elif not (arena.level_name().begins_with("Village") or arena.level_name().begins_with("Relic Hollow")) and own.position.z > -1.0 and target.z < -5.0:
 			target = Vector3(-3.5,0,-3)
 		var direction: Vector3 = target - own.position
 		direction.y = 0

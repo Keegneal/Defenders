@@ -4,6 +4,16 @@ var checks: Dictionary = {}
 func _initialize() -> void: call_deferred("_run")
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
+	var arena_node = main.get_node("Arena")
+	var original_level = arena_node.get_node("Courtyard")
+	arena_node.remove_child(original_level)
+	original_level.free()
+	var village = load("res://scenes/maps/conwy_village.tscn").instantiate()
+	village.name = "Courtyard"
+	arena_node.add_child(village)
+	main.get_node("Arena/Enemies/SentinelWest").route_path = NodePath("../../Courtyard/Routes/MarketLeft")
+	main.get_node("Arena/Enemies/SentinelCenter").route_path = NodePath("../../Courtyard/Routes/UpperLane")
+	main.get_node("Arena/Enemies/SentinelEast").route_path = NodePath("../../Courtyard/Routes/MarketRight")
 	root.add_child(main)
 	current_scene = main
 	var session = root.get_node("Session")

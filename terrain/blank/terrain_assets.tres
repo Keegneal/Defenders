@@ -1,0 +1,21 @@
+[gd_resource type="Terrain3DAssets" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/terrain/blank/ground_albedo.res" id="1_fn5gc"]
+[ext_resource type="Texture2D" path="res://assets/terrain/blank/flat_normal.res" id="2_qfu2v"]
+[ext_resource type="Texture2D" path="res://assets/terrain/blank/path_albedo.res" id="3_1gu02"]
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_q81io"]
+name = "Ground"
+albedo_texture = ExtResource("1_fn5gc")
+normal_texture = ExtResource("2_qfu2v")
+uv_scale = 0.25
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_5fkoy"]
+name = "Path"
+id = 1
+albedo_texture = ExtResource("3_1gu02")
+normal_texture = ExtResource("2_qfu2v")
+uv_scale = 0.25
+
+[resource]
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_q81io"), SubResource("Terrain3DTextureAsset_5fkoy")])

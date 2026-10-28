@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dl8jr47p8qplr"]
 
 [ext_resource type="Script" path="res://scripts/arena.gd" id="1_tefeu"]
-[ext_resource type="PackedScene" path="res://scenes/maps/conwy_village.tscn" id="2_o6xl0"]
+[ext_resource type="PackedScene" path="res://scenes/maps/relic_hollow.tscn" id="2_o6xl0"]
 [ext_resource type="PackedScene" path="res://scenes/actors/sentinel.tscn" id="3_tipki"]
 [ext_resource type="Script" path="res://scripts/sentinel.gd" id="4_tefeu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="5_choun"]
@@ -17,27 +17,27 @@ script = ExtResource("1_tefeu")
 [node name="Enemies" type="Node3D" parent="Arena" unique_id=686153775]
 
 [node name="SentinelWest" type="CharacterBody3D" parent="Arena/Enemies" unique_id=1301000889 instance=ExtResource("3_tipki")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 0.1, 12.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64, 0.15, -56)
 collision_layer = 4
 collision_mask = 3
 script = ExtResource("4_tefeu")
-route_path = NodePath("../../Courtyard/Routes/MarketLeft")
+route_path = NodePath("../../Courtyard/Routes/VillageRoad")
 start_delay = 15.0
 
 [node name="SentinelCenter" type="CharacterBody3D" parent="Arena/Enemies" unique_id=1485675074 instance=ExtResource("3_tipki")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0.1, -45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0.15, -98)
 collision_layer = 4
 collision_mask = 3
 script = ExtResource("4_tefeu")
-route_path = NodePath("../../Courtyard/Routes/UpperLane")
+route_path = NodePath("../../Courtyard/Routes/MillRoad")
 start_delay = 19.0
 
 [node name="SentinelEast" type="CharacterBody3D" parent="Arena/Enemies" unique_id=318634760 instance=ExtResource("3_tipki")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 0.1, 15.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 4.15, -88)
 collision_layer = 4
 collision_mask = 3
 script = ExtResource("4_tefeu")
-route_path = NodePath("../../Courtyard/Routes/MarketRight")
+route_path = NodePath("../../Courtyard/Routes/CemeteryRoad")
 start_delay = 23.0
 
 [node name="Interface" type="CanvasLayer" parent="." unique_id=1203778584 instance=ExtResource("5_choun")]

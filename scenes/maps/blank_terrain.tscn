@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain_sandbox.gd" id="1_b11wk"]
+[ext_resource type="Terrain3DMaterial" path="res://terrain/blank/terrain_material.tres" id="2_3oknm"]
+[ext_resource type="Terrain3DAssets" path="res://terrain/blank/terrain_assets.tres" id="3_p5r01"]
+
+[sub_resource type="Environment" id="Environment_xrc47"]
+background_mode = 1
+background_color = Color(0.6039216, 0.65882355, 0.7294118, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.827451, 0.8509804, 0.8980392, 1)
+ambient_light_energy = 0.6
+
+[node name="BlankTerrain" type="Node3D" unique_id=2087567253]
+script = ExtResource("1_b11wk")
+
+[node name="Terrain" type="Terrain3D" parent="." unique_id=1464428142]
+data_directory = "res://terrain/blank/data"
+material = ExtResource("2_3oknm")
+assets = ExtResource("3_p5r01")
+collision_mode = 4
+collision_mask = 0
+free_editor_textures = false
+top_level = true
+metadata/_edit_lock_ = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2022446738]
+environment = SubResource("Environment_xrc47")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1548768847]
+transform = Transform3D(0.81915206, 0.4055798, -0.4055798, 0, 0.70710677, 0.70710677, 0.57357645, -0.579228, 0.579228, 0, 0, 0)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_max_distance = 160.0
+
+[node name="Spawn" type="Marker3D" parent="." unique_id=1116281303]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+
+[node name="Buildings" type="Node3D" parent="." unique_id=51173513]
+
+[node name="Overview" type="Camera3D" parent="." unique_id=1977004951]
+transform = Transform3D(1, 0, 0, 0, 0.73994005, 0.6726728, 0, -0.6726728, 0.73994005, 0, 100, 110)
+current = true
+far = 500.0

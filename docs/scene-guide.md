@@ -9,7 +9,9 @@ Scenes represent reusable game objects, the level, and meaningful screens. Small
 | Scene under `res://scenes/` | Edit here |
 | --- | --- |
 | `main.tscn` | Game composition and Arena controller, with courtyard, three sentinel instances, and interface |
-| `maps/conwy_village.tscn` | Current village map: market and upper gates, streets, houses, relic ward, paths, and spawns |
+| `maps/blank_terrain.tscn` | Blank Terrain3D workspace; select Terrain to sculpt/paint and press F6 to walk |
+| `maps/relic_hollow.tscn` | Current three-route greybox: village, mill crossing, cemetery terraces, relic courtyard and chapel access |
+| `maps/conwy_village.tscn` | Previous village with edited houses and the spike trap, retained |
 | `maps/relic_hall.tscn` | Earlier bridge and relic hall, retained as a reference |
 | `courtyard.tscn` | Original courtyard, retained as a reference |
 | `../assets/greybox/greybox_tiles_source.tscn` | Source meshes for the shared 2 m GridMap tile palette |
@@ -60,11 +62,9 @@ The saved animation library is `assets/animations/player_animations.tres`. Chang
 
 Drag a house scene from **FileSystem > scenes > buildings** into the map. Select its root and use **Size** and **Roof Height** to edit it; its ground-level origin stays on the floor while resizing. Existing village houses are instances of these prefabs.
 
-Open `scenes/maps/conwy_village.tscn`. See `docs/conwy-village-greybox.md` for GridMap painting and the current layout. Select a named building under **Buildings** to move/rotate it, or change **Size** to resize its body, roof, and collider together. Select a block parent and change **Size**, **Color**, or **Collision Enabled** in the Inspector. Size updates its mesh and collider together. Move/rotate blocks and duplicate with Ctrl+D. Move **Spawns/Player1–Player4** for player spawns and respawns. **DefenseCore** is the editable blue box. **Routes** contains MarketLeft and MarketRight Path3Ds through the market gate, plus UpperLane through the residential gate; edit their curve points in 3D to change the test attackers' tracks. Their first points set enemy spawns. Select a sentinel under Main → Arena → Enemies to edit its path reference, deployment delay, speed, attack damage, and attack interval.
+Open `scenes/maps/relic_hollow.tscn`. See `docs/relic-hollow-greybox.md` for the short editing guide. **Routes** contains VillageRoad, MillRoad and CemeteryRoad. Their Path3D curves drive the visible roads, colliders and test enemy tracks. Select one and edit its curve handles or Width. **Terrain** uses the same tool for sloped banks and terraces; Width, Shoulder Width and Shoulder Drop define its cross-section. **Connections** contains the raised chapel access. The connecting alleys and ward shortcuts have been removed for now. **Buildings** groups ordinary house instances by district. **Floors/VillageGround** remains a 2 m GridMap; **Floors/RelicCourtyard** is a resizable block. Move **Spawns/Player1–Player4** for start/respawn positions and edit **DefenseCore** for the blue objective.
 
-Save shared level edits in this source scene. See `docs/defense-round.md` for lane and objective editing.
-
-Drag a trap from **FileSystem > scenes > defenses > spike_trap.tscn** into the level. Select its root to edit **Footprint**, **Damage**, **Warning Time**, and **Recharge Time**. Keep its placement origin on the floor. The host controls damage and clients receive trap state.
+The previous `scenes/maps/conwy_village.tscn` is preserved with its house edits and spike trap. Nothing from the defense kit is placed on the new map yet.
 
 ## World atmosphere
 
@@ -81,3 +81,7 @@ Session is a **script autoload** pointing at `scripts/session.gd`, configured in
 WASD actions remain in Project Settings → Input Map. Co-op simulation stays host-authoritative, with client prediction, snapshots, late joining, and clean teardown. Steam remains configured with development App ID 480; a remote invitation/join check needs a second account/computer.
 
 The scene, combat, animation, presentation, lobby, and host/client regressions cover this cleanup. The presentation regression covers returning from attacks and smooth high-refresh-rate strafing.
+
+## Blank Terrain3D workspace
+
+Restart Godot once after installing the extension. Open `scenes/maps/blank_terrain.tscn`, select **Terrain**, and use the Terrain3D brush toolbar. Terrain data belongs to `terrain/blank/data`. F6 runs a local walk/jump preview through `scripts/terrain_sandbox.gd`; F5 still starts the current co-op level. The short guide is `docs/blank-terrain.md`.

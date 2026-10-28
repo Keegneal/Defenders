@@ -12,3 +12,7 @@
 Only Windows x86_64 was exercised during implementation. Other extension binaries in the official package were not tested.
 
 Official archive SHA-256: `4f1db786924ad0e1de9b161d87276b1a0b7504332ceec2e9c6694be202c33da4`.
+
+- Terrain3D GDExtension/editor addon: **1.0.2-stable**, official TokisanGames release, MIT license. Installed under `addons/terrain_3d` with the bundled license; compatible with this Godot 4.6.3 project. Starter terrain textures are generated flat colors.
+  - Source/release: https://github.com/TokisanGames/Terrain3D/releases/tag/v1.0.2-stable
+  - Archive SHA-256: `a071850250ec5e596aa54da61c01d75768774eb379ee997584d426a45f4884a2`.
