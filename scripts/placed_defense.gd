@@ -2,13 +2,13 @@ extends StaticBody3D
 ## Reusable greybox defense. Simulation/damage run only through the host builder.
 signal struck(enemy: Node3D, amount: int)
 @export_enum("barricade","ballista") var kind := "barricade"
-@export var max_health := 900
-@export var shot_damage := 60
-@export var shot_interval := 1.2
+@export var max_health := 600
+@export var shot_damage := 40
+@export var shot_interval := 1.6
 @export var attack_range := 18.0
-@export var half_arc_degrees := 70.0
+@export var half_arc_degrees := 45.0
 const BOLT_SPEED := 32.0
-var health := 900
+var health := 600
 var owner_peer := 0
 var ghost := false
 var shot_serial := 0

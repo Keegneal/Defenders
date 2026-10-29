@@ -2,8 +2,9 @@
 import bpy, json, sys
 from pathlib import Path
 project=Path(__file__).resolve().parents[2]
-source=project/'assets/animations/source/one_hand_sword_combo.fbx'
-output=project/'assets/animations/source/one_hand_sword_combo.json'
+args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+source=project/'assets/animations/source'/ (args[0] if args else 'one_hand_sword_combo.fbx')
+output=source.with_suffix('.json')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=str(source),use_anim=False)
 rest_rig=next(o for o in bpy.data.objects if o.type=='ARMATURE')

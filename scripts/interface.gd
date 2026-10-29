@@ -191,6 +191,7 @@ func _process(_delta: float) -> void:
 		return
 	build_hud.text = arena.builder.hint() if arena.round_state == "building" else ("Defenses %d / %d  •  Combat phase: building locked"%[arena.builder.placed.size(),arena.builder.LIMIT] if arena.round_state == "defending" else "")
 	controls_hud.text = "WASD Move  •  Mouse Aim  •  Space Jump  •  1 / 2 Choose defense  •  Esc Menu" if arena.round_state=="building" else "WASD Move  •  Mouse Aim  •  Space Jump  •  Click / hold Attack  •  Esc Menu"
+	controls_hud.text += "\n"+arena.abilities.hint()
 	restart_button.visible = arena.is_round_over()
 	restart_button.disabled = not Session.is_host()
 	resume_button.visible = not arena.is_round_over()

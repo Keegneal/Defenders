@@ -7,7 +7,7 @@ signal ended
 signal invite_picker_requested
 
 const MAX_PLAYERS := 4
-const PROTOCOL := "defenders-bean-batches-2"
+const PROTOCOL := "defenders-shockwave-1"
 const DEFAULT_PORT := 7777
 
 var players: Dictionary = {}

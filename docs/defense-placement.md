@@ -23,8 +23,8 @@ There is no construction currency in this prototype. The team can place up to **
 
 ## The two defenses
 
-- **Barricade:** 900 health. A solid, approximately 4.2 metre wide barrier. Sentinels that encounter it stop and attack it for 10 damage per attack, then continue along their lane when it breaks. Players collide with it too; leave a gap to move around it.
-- **Ballista:** 400 health. Automatically fires a real moving bolt at a visible enemy inside a 18 metre range and 140 degree forward arc. Each hit deals 60 damage, with 1.2 seconds between shots. It can fire over the barricade on reasonably level ground. Buildings and other solid geometry block bolts. Enemies can destroy a ballista that obstructs their route.
+- **Barricade:** 600 health. A solid, approximately 4.2 metre wide barrier. Sentinels that encounter it stop and attack it for 10 damage per attack, then continue along their lane when it breaks. Players collide with it too; leave a gap to move around it.
+- **Ballista:** 400 health. Automatically fires a real moving bolt at a visible enemy inside a 18 metre range and 90 degree forward arc. Each hit deals 40 damage, with 1.6 seconds between shots. It can fire over the barricade on reasonably level ground. Buildings and other solid geometry block bolts. Enemies can destroy a ballista that obstructs their route.
 
 Try putting a barricade across part of a lane and a ballista behind it, pointing toward the enemy entrance. Keep room to move around the barricade.
 

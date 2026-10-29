@@ -17,6 +17,9 @@ var spawn_slot := 0
 var health := 100
 var facing := 0.0
 var respawn_position := Vector3(0, 0.1, 6)
+var cast_serial := 0
+var cast_remaining := 0.0
+var cast_yaw := 0.0
 var attack_serial := 0
 var attack_step := 0
 var attack_request := 0
@@ -89,6 +92,12 @@ func simulate(motion: Vector2, yaw: float, delta: float, jump: bool = false) -> 
 	if health <= 0:
 		motion = Vector2.ZERO
 		_jump_buffer_left = 0.0
+	var casting := cast_remaining>0 and health>0
+	cast_remaining=maxf(0,cast_remaining-delta)
+	if casting:
+		motion=Vector2.ZERO
+		yaw=cast_yaw
+		_jump_buffer_left=0
 	var phase := Combat.DURATION - attack_remaining
 	var swinging := attack_remaining > 0.0 and health > 0
 	attack_remaining = maxf(0.0, attack_remaining - delta)
@@ -179,7 +188,7 @@ func _play(clip: String, blend: float = 0.15, speed: float = 1.0) -> void:
 		animation.play(key, blend, speed)
 
 func predict_attack(request: int, step: int, yaw: float) -> void:
-	if health <= 0:
+	if health <= 0 or cast_remaining>0:
 		return
 	_predicted_request = request
 	attack_step = step
@@ -190,7 +199,7 @@ func predict_attack(request: int, step: int, yaw: float) -> void:
 
 func replay_attack(command: Dictionary) -> void:
 	# Physics only. Reconciliation must not restart an already playing animation.
-	if command.is_empty() or health <= 0 or int(command.request) <= attack_request:
+	if command.is_empty() or health <= 0 or cast_remaining>0 or int(command.request) <= attack_request:
 		return
 	attack_request = int(command.request)
 	attack_step = int(command.step)
@@ -228,6 +237,21 @@ func show_attack(serial: int, step: int = 0, request: int = 0, age: float = 0.0)
 	if age < Combat.DURATION:
 		_attack_animation(step, age)
 
+func show_cast(serial: int, yaw: float, remaining: float) -> void:
+	if serial<=cast_serial or health<=0: return
+	cast_serial=serial
+	cast_yaw=yaw
+	cast_remaining=remaining
+	if remaining<=0: return
+	attack_remaining=0
+	_predicted_request=0
+	facing=yaw
+	_action_time=remaining
+	_hit_pause=0
+	animation.speed_scale=1.0
+	animation.play(_clips.get("Sword_Cast",""),0.08,1.4)
+	animation.seek(maxf(0,(2.9666667/1.4-remaining)*1.4),true)
+
 func show_hit_stop() -> void:
 	# Presentation only: never pause the network or authoritative physics clock.
 	_hit_pause = 0.045
@@ -240,7 +264,9 @@ func set_health(value: int) -> void:
 	if health < before and health > 0 and _action_time <= 0.0:
 		_action_time = 0.35
 		_play("RecieveHit", 0.05)
+	if health<=0: cast_remaining=0
 	if before == 0 and health > 0:
+		cast_remaining=0
 		reset_jump()
 		attack_remaining = 0.0
 		_predicted_request = 0
@@ -259,6 +285,8 @@ func remote_state(state: Dictionary) -> void:
 	show_attack(state.attack, state.attack_step, state.attack_request, Combat.DURATION - state.attack_left)
 
 func reset_for_round(spawn: Vector3) -> void:
+	cast_remaining=0
+	cast_serial=0
 	position = spawn
 	velocity = Vector3.ZERO
 	reset_jump()

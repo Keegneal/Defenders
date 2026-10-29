@@ -1,4 +1,8 @@
-# Gentler first-wave tuning
+# Defense balance playtest
+
+Current playtest: ballista **40 damage / 1.6 seconds / 18 m range / 90° total arc**, barricade **600 HP**. Ballista health remains 400; enemies and wave pacing are unchanged. This gives 25 theoretical DPS per ballista and three hits per 120-HP bean. The production-health lane check now expects an unattended single pair to need player help. The previous 60-HP lane-clear result below is historical, not a current balance target.
+
+## Previous starter tuning
 
 The 60-second build phase, one wave of 50 beans, three lanes, placement controls, and shared 12-defense limit are retained.
 

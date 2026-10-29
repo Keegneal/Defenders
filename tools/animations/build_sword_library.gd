@@ -1,6 +1,7 @@
 extends SceneTree
 const OUTPUT := "res://assets/animations/player_animations.tres"
 var source: Dictionary
+var casting := false
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -16,17 +17,22 @@ func _matrix(values: Array) -> Transform3D:
 	return transform
 
 func _run() -> void:
-	source = JSON.parse_string(FileAccess.get_file_as_string("res://assets/animations/source/one_hand_sword_combo.json"))
+	casting = "--casting" in OS.get_cmdline_user_args()
+	source = JSON.parse_string(FileAccess.get_file_as_string("res://assets/animations/source/sword_cast.json" if casting else "res://assets/animations/source/one_hand_sword_combo.json"))
 	var model = load("res://assets/characters/warrior.gltf").instantiate()
 	root.add_child(model)
 	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var animator: AnimationPlayer = model.get_node("AnimationPlayer")
 	animator.stop()
-	var library := AnimationLibrary.new()
-	for clip in animator.get_animation_list():
+	var library := load(OUTPUT).duplicate(true) as AnimationLibrary if casting else AnimationLibrary.new()
+	for clip in ([] if casting else animator.get_animation_list()):
 		var animation: Animation = animator.get_animation(clip).duplicate(true)
 		_complete_pose_tracks(animation, model, skeleton)
 		library.add_animation(clip, animation)
+	if not casting and FileAccess.file_exists(OUTPUT):
+		var previous := load(OUTPUT) as AnimationLibrary
+		for name in ["Sword_Cast","Sword_Cast_Source"]:
+			if previous.has_animation(name): library.add_animation(name,previous.get_animation(name).duplicate(true))
 	var clip := Animation.new()
 	clip.length = source.length
 	clip.step = 1.0 / float(source.fps)
@@ -71,11 +77,15 @@ func _run() -> void:
 			clip.position_track_insert_key(tracks[bone][0], frame.time, local_pose.origin)
 			clip.rotation_track_insert_key(tracks[bone][1], frame.time, local_pose.basis.get_rotation_quaternion().normalized())
 			clip.scale_track_insert_key(tracks[bone][2], frame.time, Vector3.ONE)
-	library.add_animation("One_Hand_Sword_Combo", clip)
-	# Two readable strikes from the combo, retimed to the existing shared cadence.
-	# Keep the full take and original asset-pack clips available in the editor.
-	library.add_animation("One_Hand_Slash", _cut(clip, 21.0 / 30.0, 45.0 / 30.0))
-	library.add_animation("One_Hand_Backhand", _cut(clip, 51.0 / 30.0, 75.0 / 30.0))
+	if casting:
+		for name in ["Sword_Cast","Sword_Cast_Source"]:
+			if library.has_animation(name): library.remove_animation(name)
+		library.add_animation("Sword_Cast_Source",clip)
+		library.add_animation("Sword_Cast",_cast_gameplay(clip))
+	else:
+		library.add_animation("One_Hand_Sword_Combo", clip)
+		library.add_animation("One_Hand_Slash", _cut(clip, 21.0 / 30.0, 45.0 / 30.0))
+		library.add_animation("One_Hand_Backhand", _cut(clip, 51.0 / 30.0, 75.0 / 30.0))
 	print("SKELETON ", model.get_path_to(skeleton), " BONE_COUNT ", skeleton.get_bone_count(), " CLIPS ", library.get_animation_list())
 	print("ORIGINAL_TRACK ", animator.get_animation("Sword_Attack").track_get_path(0))
 	assert(ResourceSaver.save(library, OUTPUT) == OK)
@@ -118,3 +128,20 @@ func _cut(full: Animation, start: float, end: float) -> Animation:
 				Animation.TYPE_ROTATION_3D: cut.rotation_track_insert_key(added, time, full.rotation_track_interpolate(track, sample))
 				Animation.TYPE_SCALE_3D: cut.scale_track_insert_key(added, time, full.scale_track_interpolate(track, sample))
 	return cut
+
+func _cast_gameplay(full: Animation) -> Animation:
+	# The source puts the sword hand below ground after the strike. Hold the
+	# last grounded contact pose, then blend into recovery without that plunge.
+	var clip := full.duplicate(true) as Animation
+	var contact := 50.0/30.0
+	var recovery := 82.0/30.0
+	for track in range(clip.get_track_count()):
+		for key in range(clip.track_get_key_count(track)):
+			var time := clip.track_get_key_time(track,key)
+			if time<=contact or time>=recovery: continue
+			var weight := smoothstep(2.45,recovery,time)
+			match clip.track_get_type(track):
+				Animation.TYPE_POSITION_3D: clip.track_set_key_value(track,key,full.position_track_interpolate(track,contact).lerp(full.position_track_interpolate(track,recovery),weight))
+				Animation.TYPE_ROTATION_3D: clip.track_set_key_value(track,key,full.rotation_track_interpolate(track,contact).slerp(full.rotation_track_interpolate(track,recovery),weight))
+				Animation.TYPE_SCALE_3D: clip.track_set_key_value(track,key,Vector3.ONE)
+	return clip

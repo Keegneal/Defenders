@@ -16,6 +16,7 @@ const ATTACK_DAMAGE := Combat.DAMAGE
 @export var enemy_scene: PackedScene = preload("res://scenes/actors/bean_enemy.tscn")
 
 @onready var builder = $DefenseBuilder
+var abilities: Node3D
 var actors: Dictionary = {}
 var enemies: Dictionary = {}
 var traps: Dictionary = {}
@@ -57,6 +58,9 @@ var _ticks := 0
 var _now := 0.0
 
 func _ready() -> void:
+	abilities=preload("res://scripts/shockwave_ability.gd").new()
+	abilities.name="Abilities"
+	add_child(abilities)
 	overview = get_node("Courtyard/Overview")
 	objective = $Courtyard/DefenseCore
 	_prepare_wave()
@@ -185,6 +189,7 @@ func _begin() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _reset() -> void:
+	abilities.reset()
 	builder.clear()
 	camera = null
 	camera_pivot = null
@@ -277,6 +282,7 @@ func restart_round() -> void:
 		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _start_round() -> void:
+	abilities.reset()
 	_hurt_until.clear()
 	builder.clear()
 	_collect_traps()
@@ -308,6 +314,7 @@ func _snap_camera() -> void:
 		camera_pivot.global_position = own.visual.global_position + Vector3(0, 1.45, 0)
 
 func _finish_round(result: String) -> void:
+	abilities.cancel_active()
 	builder.cancel()
 	round_state = result
 	for trap in traps.values(): trap.stop()
@@ -327,7 +334,7 @@ func world_snapshot() -> Dictionary:
 	for id in enemies: states[id] = enemies[id].snapshot()
 	var trap_states := {}
 	for id in traps: trap_states[id] = traps[id].snapshot()
-	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "build_left": build_remaining, "wave_total": enemies.size(), "core_hp": objective.health, "enemies": states, "traps": trap_states, "defenses": builder.snapshot()}
+	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "build_left": build_remaining, "wave_total": enemies.size(), "core_hp": objective.health, "enemies": states, "traps": trap_states, "defenses": builder.snapshot(), "abilities": abilities.snapshot()}
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not Session.started or Session.overlay_active:
@@ -432,6 +439,7 @@ func _physics_process(delta: float) -> void:
 		if build_remaining <= 0.0: _begin_wave()
 	if round_state == "defending":
 		round_elapsed = _now - _round_started_at
+		abilities.simulate(delta)
 		for sentinel in enemies.values(): sentinel.simulate(actors, delta, objective, round_elapsed)
 		for trap in traps.values(): trap.simulate(enemies,delta)
 		builder.simulate(delta)
@@ -493,7 +501,7 @@ func attack_local() -> void:
 	if not Session.started or round_state != "defending":
 		return
 	var own = actors.get(multiplayer.get_unique_id())
-	if own == null or own.health <= 0:
+	if own == null or own.health <= 0 or own.cast_remaining>0:
 		return
 	if _now < _local_attack_ready:
 		if _local_attack_ready - _now <= Combat.INPUT_BUFFER:
@@ -503,7 +511,7 @@ func attack_local() -> void:
 
 func _begin_local_attack() -> void:
 	var own = actors.get(multiplayer.get_unique_id())
-	if own == null or own.health <= 0:
+	if own == null or own.health <= 0 or own.cast_remaining>0:
 		return
 	var command := _sample_input()
 	var desired_yaw: float = command.yaw
@@ -535,7 +543,7 @@ func _accept_attack(id: int, yaw: float, request: int) -> void:
 
 func _start_attack(id: int, yaw: float, request: int) -> void:
 	var actor = actors[id]
-	if actor.health <= 0:
+	if actor.health <= 0 or actor.cast_remaining>0:
 		return
 	var step: int = (int(_combo_steps[id]) + 1) % 2 if _now - float(_last_attacks[id]) <= Combat.COMBO_RESET else 0
 	_combo_steps[id] = step
@@ -581,7 +589,7 @@ func _resolve_hits() -> void:
 func _confirm_hit(attacker: int, enemy_id: String, contact: Vector3, damage: int, epoch: int) -> void:
 	if not Session.started or epoch != round_serial or not enemies.has(enemy_id): return
 	enemies[enemy_id].flash_hit()
-	if actors.has(attacker): actors[attacker].show_hit_stop()
+	if actors.has(attacker) and actors[attacker].cast_remaining<=0: actors[attacker].show_hit_stop()
 	if attacker == multiplayer.get_unique_id(): hit_marker = 0.14
 	var number := DamageNumber.new()
 	number.text = str(damage)
@@ -633,3 +641,4 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 			actor.correct_prediction(state, _pending, can_move(), _outgoing_attack)
 		else:
 			actor.remote_state(state)
+	abilities.apply_snapshot(world.get("abilities",{}))

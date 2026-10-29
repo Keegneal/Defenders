@@ -1,5 +1,7 @@
 # Four-bean batches and shorter ballista range
 
+Current defense playtest overrides the original damage/interval below: **40 damage, 1.6 s interval, 90° total arc**, and **600-HP barricades**. Range remains 18 m; batch pacing and enemy stats are unchanged.
+
 This pass changes the arrival pattern and tower coverage. The 60-second build phase, 50 total beans, 17/17/16 lane split, health, damage, and hit grace are retained.
 
 - **Four beans per lane arrive together**, placed as two across and two deep at the entrance. Their starting positions are separated instead of overlapping.

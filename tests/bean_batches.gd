@@ -38,7 +38,7 @@ func _run() -> void:
 	var ballista=load("res://scenes/defenses/ballista.tscn").instantiate()
 	root.add_child(ballista)
 	checks.ballista_range=ballista.attack_range==18
-	checks.other_defense_tuning_retained=ballista.shot_damage==60 and ballista.shot_interval==1.2 and ballista.max_health==400
+	checks.rebalanced_ballista=ballista.shot_damage==40 and ballista.shot_interval==1.6 and ballista.half_arc_degrees==45 and ballista.max_health==400
 	var passed:bool=checks.values().all(func(v):return bool(v))
 	print("BEAN_BATCHES_TEST ",JSON.stringify({"passed":passed,"checks":checks,"activation":observed}))
 	session.leave("Batch check complete")

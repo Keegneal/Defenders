@@ -75,7 +75,7 @@ func _process(delta: float) -> bool:
 	if role == "client":
 		var own = arena.actors.get(session.multiplayer.get_unique_id())
 		if own:
-			maximum_height = maxf(maximum_height, own.position.y)
+			if running>1.2: maximum_height = maxf(maximum_height, _floor_clearance(own))
 			if running > 1.2 and running < 9.5 and running-last_attack > 0.56:
 				arena.attack_local()
 				last_attack = running
@@ -98,7 +98,7 @@ func _process(delta: float) -> bool:
 		for id in arena.actors:
 			if id != 1:
 				checks.client_attacks_authoritative = arena.actors[id].attack_serial >= 12
-				checks.host_sees_no_vertical_hops = arena.actors[id].position.y < 0.11
+				checks.host_sees_no_vertical_hops = _floor_clearance(arena.actors[id]) < 0.11
 		if running > 12.0: _finish(true)
 	return false
 func _finish(ok: bool, error: String = "") -> void:
@@ -109,3 +109,8 @@ func _finish(ok: bool, error: String = "") -> void:
 	print("SWING_NETWORK_TEST ",JSON.stringify(result))
 	if session.active: session.leave("Swing network test complete")
 	quit(0 if passed else 1)
+
+func _floor_clearance(actor: Node3D) -> float:
+	# The current courtyard is elevated; measure hops above terrain, not world 0.
+	var terrain=arena.get_node("Courtyard/Terrain")
+	return actor.position.y-terrain.data.get_height(actor.position)
