@@ -20,6 +20,7 @@ func _initialize() -> void:
 	call_deferred("setup")
 func setup() -> void:
 	var main=load("res://scenes/main.tscn").instantiate()
+	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
 	main.get_node("Arena").build_duration=0
 	main.get_node("Arena").wave_size=3
 	root.add_child(main)

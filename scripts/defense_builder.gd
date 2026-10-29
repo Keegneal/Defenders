@@ -241,6 +241,7 @@ func _spawn(id: String,kind: String,p: Vector3,yaw: float,peer: int) -> StaticBo
 	defense.name=id
 	defense.owner_peer=peer
 	add_child(defense)
+	arena.progression.configure_defense(defense)
 	defense.global_position=p
 	defense.global_rotation.y=yaw
 	defense.aim=yaw

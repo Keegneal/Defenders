@@ -36,7 +36,7 @@ func accept(peer: int,yaw: float,epoch: int) -> bool:
 	var actor=arena.actors.get(peer)
 	if not actor or actor.health<=0 or not actor.grounded or actor.attack_remaining>0 or actor.cast_remaining>0 or arena._now<float(ready_at.get(peer,0)): return false
 	serial+=1
-	ready_at[peer]=arena._now+COOLDOWN
+	ready_at[peer]=arena._now+arena.progression.shockwave_cooldown(peer)
 	casts[peer]={"start":arena._now,"yaw":wrapf(yaw,-PI,PI),"serial":serial,"fired":false}
 	arena._attack_buffers.erase(peer)
 	actor.show_cast(serial,wrapf(yaw,-PI,PI),CAST_TIME)
@@ -76,12 +76,13 @@ func simulate(delta: float) -> void:
 			var query:=PhysicsRayQueryParameters3D.create(wave.origin+Vector3.UP,enemy.global_position+Vector3.UP,1)
 			if not get_world_3d().direct_space_state.intersect_ray(query).is_empty(): continue
 			wave.hits[str(enemy.name)]=true
-			enemy.damage(DAMAGE)
+			var damage: int = arena.progression.shockwave_damage(wave.peer)
+			enemy.damage(damage)
 			enemy.stagger(flat/distance)
 			enemy._stagger=0.45
 			enemy._push=flat/distance*3.0
-			if Session.transport=="Solo": arena._confirm_hit(wave.peer,str(enemy.name),enemy.global_position+Vector3.UP,DAMAGE,arena.round_serial)
-			else: arena._confirm_hit.rpc(wave.peer,str(enemy.name),enemy.global_position+Vector3.UP,DAMAGE,arena.round_serial)
+			if Session.transport=="Solo": arena._confirm_hit(wave.peer,str(enemy.name),enemy.global_position+Vector3.UP,damage,arena.round_serial)
+			else: arena._confirm_hit.rpc(wave.peer,str(enemy.name),enemy.global_position+Vector3.UP,damage,arena.round_serial)
 		if float(wave.age)>RANGE/SPEED: waves.erase(key)
 
 func cancel_active() -> void:

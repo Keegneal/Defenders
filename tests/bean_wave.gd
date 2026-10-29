@@ -5,6 +5,7 @@ func _run() -> void:
 	Engine.physics_ticks_per_second=360
 	Engine.time_scale=6
 	var main=load("res://scenes/main.tscn").instantiate()
+	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
 	root.add_child(main)
 	current_scene=main
 	var arena=main.get_node("Arena")
@@ -52,13 +53,22 @@ func _run() -> void:
 		if arena.spawned_enemies()==50:break
 	checks.all_fifty_deployed=arena.spawned_enemies()==50
 	for enemy in arena.enemies.values():enemy.move_speed=10
+	var traversed := {}
 	for tick in range(2400):
 		await physics_frame
-		if arena.enemies.values().all(func(e):return e.waypoint>=e.route_points.size()):break
-	checks.all_routes_traversable=arena.enemies.values().all(func(e):return e.waypoint>=e.route_points.size())
-	if not checks.all_routes_traversable:
 		for enemy in arena.enemies.values():
-			if enemy.waypoint<enemy.route_points.size():print("BEAN_BLOCKED ",enemy.name," ",enemy.position," waypoint=",enemy.waypoint," offset=",enemy.lane_offset)
+			if enemy.waypoint>=enemy.route_points.size():
+				traversed[str(enemy.name)]=true
+				# Clear attackers after contact so the next bodies can reach the core.
+				# A separated crowd cannot fit all fifty into the same arrival point.
+				if enemy.health>0 and enemy.cooldown>0 and enemy._flat_distance(arena.objective.global_position)<2.9 and traversed.size()<50:
+					enemy.damage(enemy.max_health)
+		if traversed.size()==50:break
+	checks.all_routes_traversable=traversed.size()==50
+	if not checks.all_routes_traversable:
+		for defense in arena.builder.placed.values(): print("DEFENSE_REMAINING ", defense.health)
+		for enemy in arena.enemies.values():
+			if enemy.waypoint<enemy.route_points.size():print("BEAN_BLOCKED ",enemy.name," ",enemy.position," waypoint=",enemy.waypoint," slot=",enemy._melee.slot," target=",enemy._melee.kind)
 	checks.core_takes_damage=arena.objective.health<arena.objective.max_health
 	for enemy in arena.enemies.values():enemy.damage(enemy.MAX_HEALTH)
 	for i in range(4):await physics_frame

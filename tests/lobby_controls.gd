@@ -24,6 +24,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
+	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
 	root.add_child(main)
 	current_scene = main
 	var session = root.get_node("Session")

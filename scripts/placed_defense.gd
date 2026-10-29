@@ -9,6 +9,8 @@ signal struck(enemy: Node3D, amount: int)
 @export var half_arc_degrees := 45.0
 const BOLT_SPEED := 32.0
 var health := 600
+var _base_max_health := 600
+var _base_shot_damage := 40
 var owner_peer := 0
 var ghost := false
 var shot_serial := 0
@@ -31,6 +33,8 @@ static func body_height(defense_kind: String) -> float:
 	return 1.45 if defense_kind=="barricade" else 1.8
 
 func _ready() -> void:
+	_base_max_health = max_health
+	_base_shot_damage = shot_damage
 	health=max_health
 	add_to_group("placed_defenses")
 	_overlay=StandardMaterial3D.new()
@@ -50,6 +54,16 @@ func _ready() -> void:
 		_ghost_material.no_depth_test=false
 		for mesh in find_children("*","MeshInstance3D",true,false):mesh.material_override=_ghost_material
 	_update_collision()
+
+func set_upgrade_stats(damage_multiplier: float, health_multiplier: float) -> void:
+	var previous_max := max_health
+	max_health = roundi(_base_max_health * health_multiplier)
+	shot_damage = roundi(_base_shot_damage * damage_multiplier)
+	health = clampi(health + max_health - previous_max, 0, max_health)
+
+func stop_attack() -> void:
+	_bolt_active = false
+	_cooldown = 0.0
 
 func _update_collision() -> void:
 	collision_layer=9 if health>0 and not ghost else 0
@@ -131,12 +145,14 @@ func _process(delta: float) -> void:
 		$Bolt.look_at(_bolt_p+_bolt_v,Vector3.UP,true)
 
 func snapshot() -> Dictionary:
-	return {"k":kind,"p":position,"y":rotation.y,"hp":health,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
+	return {"k":kind,"p":position,"y":rotation.y,"hp":health,"mh":max_health,"sd":shot_damage,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
 
 func apply_snapshot(state: Dictionary) -> void:
 	_remote=true
 	if int(state.hp)<health:_flash=0.15
 	health=int(state.hp)
+	max_health=int(state.get("mh",max_health))
+	shot_damage=int(state.get("sd",shot_damage))
 	owner_peer=int(state.owner)
 	aim=float(state.aim)
 	shot_serial=int(state.shot)

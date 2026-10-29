@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/interface.gd" id="1_1g8jr"]
 [ext_resource type="Theme" path="res://themes/defenders.tres" id="1_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_m1kxf"]
+[ext_resource type="PackedScene" path="res://scenes/ui/card_draft.tscn" id="4_cards"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1qavc"]
 content_margin_left = 32.0
@@ -259,6 +260,8 @@ text = "Open Steam's invite overlay"
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Copy lobby ID instead"
+
+[node name="CardDraft" parent="Root" instance=ExtResource("4_cards")]
 
 [node name="FriendRowTemplate" type="HBoxContainer" parent="Root/InviteFriends/Content" unique_id=1094606331]
 visible = false

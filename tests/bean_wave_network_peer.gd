@@ -23,6 +23,7 @@ func _initialize() -> void:
 	call_deferred("_setup")
 func _setup() -> void:
 	var main=load("res://scenes/main.tscn").instantiate()
+	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
 	main.get_node("Arena").build_duration=8.0
 	root.add_child(main)
 	current_scene=main
@@ -76,6 +77,7 @@ func _process(delta: float) -> bool:
 			advance(3)
 		elif phase==3 and arena.spawned_enemies()==50 and session.players.size()==1:
 			checks.fifty_deployed=true
+			checks.host_crowd_separate=_crowd_separate()
 			advance(4)
 		elif phase==4 and session.players.size()==2:
 			checks.rejoin_during_wave=true
@@ -121,6 +123,7 @@ func _process(delta: float) -> bool:
 			advance(4)
 		elif phase==4 and arena.spawned_enemies()==50 and arena.enemies["SentinelWest"].health==arena.enemies["SentinelWest"].max_health-30:
 			checks.fifty_replicated=arena.enemies.size()==50
+			checks.client_crowd_separate=_crowd_separate()
 			checks.individual_health_replicated=true
 			checks.combat_placement_rejected=builder.placed.size()==2
 			checks.all_fifty_moving=arena.enemies.values().all(func(e):return e.active and e.waypoint>0)
@@ -137,6 +140,16 @@ func _process(delta: float) -> bool:
 			checks.restart_replicated=arena.build_remaining>0 and arena.spawned_enemies()==0 and arena.enemies.size()==50 and builder.placed.is_empty()
 			_finish(true)
 	return false
+
+func _crowd_separate() -> bool:
+	var beans: Array = arena.enemies.values().filter(func(e): return e.active and e.health>0)
+	for i in range(beans.size()):
+		for j in range(i):
+			var offset: Vector3 = beans[i].position-beans[j].position
+			# Allow small differences from client presentation interpolation.
+			if absf(offset.y)<0.5 and Vector2(offset.x,offset.z).length()<0.85: return false
+	return true
+
 func _finish(ok: bool,error: String="") -> void:
 	var passed:bool=ok and checks.values().all(func(v):return bool(v))
 	var result:={"role":role,"passed":passed,"checks":checks,"error":error,"seconds":elapsed,"max_world_packet_bytes":_max_packet}

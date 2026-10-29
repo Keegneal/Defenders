@@ -6,6 +6,7 @@ const Combat = preload("res://scripts/combat.gd")
 const ATTACK_COOLDOWN := Combat.DURATION
 const ATTACK_DAMAGE := Combat.DAMAGE
 @export_group("Wave test")
+@export_range(1,8,1) var wave_count := 5
 @export_range(0.0,120.0,1.0) var build_duration := 60.0
 @export_range(1,100,1) var wave_size := 50
 @export_range(1,8,1) var spawn_batch_size := 4
@@ -17,6 +18,7 @@ const ATTACK_DAMAGE := Combat.DAMAGE
 
 @onready var builder = $DefenseBuilder
 var abilities: Node3D
+var progression: Node
 var actors: Dictionary = {}
 var enemies: Dictionary = {}
 var traps: Dictionary = {}
@@ -61,6 +63,9 @@ func _ready() -> void:
 	abilities=preload("res://scripts/shockwave_ability.gd").new()
 	abilities.name="Abilities"
 	add_child(abilities)
+	progression = preload("res://scripts/run_progression.gd").new()
+	progression.name = "RunProgression"
+	add_child(progression)
 	overview = get_node("Courtyard/Overview")
 	objective = $Courtyard/DefenseCore
 	_prepare_wave()
@@ -167,6 +172,7 @@ func _sync_roster() -> void:
 		_last_attack_requests[id] = 0
 		_combo_steps[id] = -1
 		_last_attacks[id] = -10.0
+	if progression: progression.sync_roster()
 
 func _spawn_position(index: int) -> Vector3:
 	var marker := get_node("Courtyard/Spawns/Player%d" % (posmod(index, 4) + 1)) as Marker3D
@@ -189,6 +195,7 @@ func _begin() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _reset() -> void:
+	progression.clear()
 	abilities.reset()
 	builder.clear()
 	camera = null
@@ -282,17 +289,21 @@ func restart_round() -> void:
 		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _start_round() -> void:
+	progression.reset_run()
+	_prepare_wave_phase(true)
+
+func _prepare_wave_phase(new_run: bool) -> void:
 	abilities.reset()
 	_hurt_until.clear()
-	builder.clear()
+	if new_run: builder.clear()
 	_collect_traps()
 	round_serial += 1
 	round_state = "building"
 	build_remaining = build_duration
 	round_elapsed = 0.0
 	_round_started_at = _now
-	objective.reset()
-	for sentinel in enemies.values(): sentinel.reset_for_round()
+	if new_run: objective.reset()
+	progression.configure_wave()
 	for trap in traps.values(): trap.reset_for_round()
 	_hits.clear()
 	_attack_buffers.clear()
@@ -305,7 +316,9 @@ func _start_round() -> void:
 		_respawns[id] = 0.0
 		_combo_steps[id] = -1
 		_last_attacks[id] = -10.0
+	progression.apply_upgrades()
 	_snap_camera()
+	if DisplayServer.get_name() != "headless" and not Session.overlay_active: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if build_duration <= 0.0: _begin_wave()
 
 func _snap_camera() -> void:
@@ -314,7 +327,10 @@ func _snap_camera() -> void:
 		camera_pivot.global_position = own.visual.global_position + Vector3(0, 1.45, 0)
 
 func _finish_round(result: String) -> void:
+	if result == "cleared" and progression.wave < wave_count: result = "drafting"
 	abilities.cancel_active()
+	for enemy in enemies.values(): enemy.stop_combat()
+	for defense in builder.placed.values(): defense.stop_attack()
 	builder.cancel()
 	round_state = result
 	for trap in traps.values(): trap.stop()
@@ -328,17 +344,19 @@ func _finish_round(result: String) -> void:
 		actor._jump_buffer_left = 0.0
 		actor.animation.speed_scale = 1.0
 	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if result == "drafting": progression.begin_draft()
 
 func world_snapshot() -> Dictionary:
 	var states := {}
 	for id in enemies: states[id] = enemies[id].snapshot()
 	var trap_states := {}
 	for id in traps: trap_states[id] = traps[id].snapshot()
-	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "build_left": build_remaining, "wave_total": enemies.size(), "core_hp": objective.health, "enemies": states, "traps": trap_states, "defenses": builder.snapshot(), "abilities": abilities.snapshot()}
+	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "build_left": build_remaining, "wave_total": progression.enemy_count, "core_hp": objective.health, "enemies": states, "traps": trap_states, "defenses": builder.snapshot(), "abilities": abilities.snapshot(), "run": progression.snapshot()}
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not Session.started or Session.overlay_active:
 		return
+	if round_state == "drafting": return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
@@ -416,7 +434,7 @@ func _physics_process(delta: float) -> void:
 				var command: Dictionary = queue.pop_front()
 				if not is_round_over() and command.has("attack"):
 					_accept_attack(id, command.attack.yaw, command.attack.request)
-				actor.simulate(Vector2.ZERO if is_round_over() else command.motion, command.yaw, delta, not is_round_over() and command.get("jump", false))
+				actor.simulate(command.motion if can_move() else Vector2.ZERO, command.yaw, delta, can_move() and command.get("jump", false))
 				_last_input[id] = command.seq
 			else:
 				actor.simulate(Vector2.ZERO, actor.facing, delta, actor._jump_held)
@@ -567,6 +585,7 @@ func _resolve_hits() -> void:
 			_hits.remove_at(index)
 			continue
 		var candidates: Array = enemies.values()
+		var hit_count := 0
 		candidates.sort_custom(func(a, b): return actor.global_position.distance_squared_to(a.global_position) < actor.global_position.distance_squared_to(b.global_position))
 		for sentinel in candidates:
 			if not sentinel.active or sentinel.health <= 0: continue
@@ -575,15 +594,17 @@ func _resolve_hits() -> void:
 			if direction.length() > Combat.REACH or Combat.forward(actor.attack_yaw).dot(direction.normalized()) < cos(deg_to_rad(Combat.HALF_ARC)): continue
 			var ray := PhysicsRayQueryParameters3D.create(actor.global_position + Vector3.UP, sentinel.global_position + Vector3.UP, 1)
 			if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): continue
-			sentinel.damage(ATTACK_DAMAGE)
+			var damage: int = actor.melee_damage
+			sentinel.damage(damage)
 			sentinel.stagger(direction.normalized())
-			_hits.remove_at(index) # One enemy and one damage application per swing.
+			hit_count += 1
 			var contact: Vector3 = sentinel.global_position + Vector3.UP * 1.3 - direction.normalized() * 0.45
 			if Session.transport == "Solo":
-				_confirm_hit(hit.id, str(sentinel.name), contact, ATTACK_DAMAGE, round_serial)
+				_confirm_hit(hit.id, str(sentinel.name), contact, damage, round_serial)
 			else:
-				_confirm_hit.rpc(hit.id, str(sentinel.name), contact, ATTACK_DAMAGE, round_serial)
-			break
+				_confirm_hit.rpc(hit.id, str(sentinel.name), contact, damage, round_serial)
+			if hit_count >= actor.cleave_targets: break
+		if hit_count > 0: _hits.remove_at(index)
 
 @rpc("authority", "call_local", "reliable")
 func _confirm_hit(attacker: int, enemy_id: String, contact: Vector3, damage: int, epoch: int) -> void:
@@ -608,10 +629,12 @@ func _receive_snapshot(tick: int, payload: PackedByteArray) -> void:
 
 func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 	var previous_state := round_state
+	var new_run: bool = progression.serial != int(world.get("run", {}).get("serial", 0))
+	progression.apply_snapshot(world.get("run", {}))
 	if round_serial != int(world.round):
 		round_serial = int(world.round)
 		_pending.clear()
-		builder.clear()
+		if new_run: builder.clear()
 		for trap in traps.values(): trap.reset_for_round()
 		_reset_local_combat()
 		for id in states:
@@ -631,6 +654,7 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 	if round_state != previous_state and is_round_over() and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var local_id := multiplayer.get_unique_id()
+	abilities.apply_snapshot(world.get("abilities",{}))
 	for id in states:
 		if not actors.has(id):
 			continue
@@ -641,4 +665,3 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 			actor.correct_prediction(state, _pending, can_move(), _outgoing_attack)
 		else:
 			actor.remote_state(state)
-	abilities.apply_snapshot(world.get("abilities",{}))

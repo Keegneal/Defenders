@@ -175,8 +175,8 @@ func _refresh() -> void:
 	status.text = Session.message
 
 func _process(_delta: float) -> void:
-	menu.visible = not Session.started or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
 	var arena = get_parent().get_node_or_null("Arena")
+	menu.visible = (not Session.started or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED) and (not arena or arena.round_state != "drafting")
 	reticle.visible = Session.started and not menu.visible
 	var confirmed_hit: bool = arena != null and arena.hit_marker > 0.0
 	reticle.text = "×" if confirmed_hit else "·"
@@ -199,20 +199,24 @@ func _process(_delta: float) -> void:
 	objective_hud.modulate = Color.WHITE if arena.objective.health > 0 else Color("ff8877")
 	if arena.round_state == "building":
 		var seconds: int = ceili(arena.build_remaining)
-		round_hud.text = "BUILD PHASE  %02d:%02d  •  %d beans incoming"%[seconds/60,seconds%60,arena.enemies.size()]
-		status.text = "Place your defenses. Wave 1 starts when the build timer reaches zero."
+		round_hud.text = "BUILD PHASE  %02d:%02d  •  Wave %d / %d  •  %d incoming"%[seconds/60,seconds%60,arena.progression.wave,arena.wave_count,arena.progression.enemy_count]
+		status.text = "Place your defenses. The next wave starts when the build timer reaches zero."
 	elif arena.round_state == "lost":
 		round_hud.text = "DEFENSE FAILED"
 		status.text = "The blue core was destroyed. " + ("Restart the defense to try again." if Session.is_host() else "Waiting for the host to restart.")
 	elif arena.round_state == "cleared":
-		round_hud.text = "WAVE 1 / 1 CLEARED"
+		round_hud.text = "RUN COMPLETE  •  %d / %d WAVES CLEARED" % [arena.wave_count,arena.wave_count]
 		status.text = "All beans defeated! " + ("Restart to play another round." if Session.is_host() else "Waiting for the host to restart.")
+	elif arena.round_state == "drafting":
+		round_hud.text = "WAVE %d CLEARED  •  Choose your upgrade" % arena.progression.wave
 	else:
 		status.text = Session.message
-		round_hud.text = "WAVE 1 / 1  •  %d remaining  •  %d / %d deployed"%[arena.living_enemies(),arena.spawned_enemies(),arena.enemies.size()]
+		round_hud.text = "WAVE %d / %d  •  %d remaining  •  %d / %d deployed"%[arena.progression.wave,arena.wave_count,arena.living_enemies(),arena.spawned_enemies(),arena.progression.enemy_count]
 	var actor = arena.actors.get(multiplayer.get_unique_id())
 	if actor:
 		hud.text = "%s  /  %s\n%d defenders  •  Health %d / 100" % [arena.level_name().to_upper(), Session.transport, Session.players.size(), actor.health]
+		var upgrades: String = arena.progression.summary(multiplayer.get_unique_id())
+		if not upgrades.is_empty(): hud.text += "\n" + upgrades
 		if actor.health <= 0:
 			hud.text += "\nYou fell. Rejoining the fight shortly…"
 	var target = arena.nearest_enemy(actor.global_position, 6.0) if actor else null

@@ -18,9 +18,10 @@ parser.add_argument('--swing', action='store_true', help='Test repeated client s
 parser.add_argument('--placement', action='store_true', help='Test placement, late join, ownership, damage and restart')
 parser.add_argument('--ability', action='store_true', help='Test client shockwave cast, cooldown and host-only crowd hits')
 parser.add_argument('--wave', action='store_true', help='Test build timer, 50 beans, wave late join, locks and restart')
+parser.add_argument('--run', action='store_true', help='Test five waves, independent card drafts, owner upgrades and restart')
 parser.add_argument('--impaired', action='store_true', help='Add 90 ms each way, 25 ms jitter, and 2%% UDP packet loss')
 args = parser.parse_args()
-if sum([args.lifecycle, args.defense, args.jump, args.swing, args.placement, args.wave, args.ability]) > 1:
+if sum([args.lifecycle, args.defense, args.jump, args.swing, args.placement, args.wave, args.ability, args.run]) > 1:
     parser.error('Choose one test mode')
 if args.impaired and args.lifecycle:
     parser.error('Impaired link supports one client')
@@ -39,7 +40,7 @@ with tempfile.TemporaryDirectory(prefix='defenders-network-') as folder:
             log = (temp / f'{role}.log').open('w', encoding='utf-8')
             logs.append(log)
             command = [args.godot, '--headless', '--max-fps', '60', '--path', str(project),
-                       '--script', 'res://tests/shockwave_network_peer.gd' if args.ability else 'res://tests/bean_wave_network_peer.gd' if args.wave else 'res://tests/placement_network_peer.gd' if args.placement else 'res://tests/swing_network_peer.gd' if args.swing else 'res://tests/jump_network_peer.gd' if args.jump else 'res://tests/defense_network_peer.gd' if args.defense else 'res://tests/lifecycle_peer.gd' if args.lifecycle else 'res://tests/network_peer.gd', '--', f'--role={role}',
+                       '--script', 'res://tests/run_network_peer.gd' if args.run else 'res://tests/shockwave_network_peer.gd' if args.ability else 'res://tests/bean_wave_network_peer.gd' if args.wave else 'res://tests/placement_network_peer.gd' if args.placement else 'res://tests/swing_network_peer.gd' if args.swing else 'res://tests/jump_network_peer.gd' if args.jump else 'res://tests/defense_network_peer.gd' if args.defense else 'res://tests/lifecycle_peer.gd' if args.lifecycle else 'res://tests/network_peer.gd', '--', f'--role={role}',
                        f'--port={link.port if link and role != "host" else port}', f'--report={temp / (role + ".json")}']
             processes.append(subprocess.Popen(command, stdout=log, stderr=log,
                              creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0))
@@ -64,7 +65,7 @@ with tempfile.TemporaryDirectory(prefix='defenders-network-') as folder:
                 print(text)
         if failures:
             raise SystemExit('Network tests failed: ' + ', '.join(failures))
-        print('PASS: client shockwave, cast/cooldown replication, single hits and authority' if args.ability else 'PASS: build countdown, 50 beans, placement locks, late join/rejoin, health, wave clear and restart' if args.wave else 'PASS: placement, late join, client requests, ownership, shot/health replication, and restart cleanup' if args.placement else 'PASS: moving client swings, bounded corrections, animation continuity, and no vertical hopping' if args.swing else 'PASS: predicted jumping, host/client replication, landing, and held-input suppression' if args.jump else 'PASS: objective/enemy snapshots, late join, loss, host restart, and clear' if args.defense else 'PASS: late join, four-player limit, host disconnect, and reconnect' if args.lifecycle else
+        print('PASS: five waves, personal card drafts, owner-only upgrades, persistence and restart' if args.run else 'PASS: client shockwave, cast/cooldown replication, single hits and authority' if args.ability else 'PASS: build countdown, 50 beans, placement locks, late join/rejoin, health, wave clear and restart' if args.wave else 'PASS: placement, late join, client requests, ownership, shot/health replication, and restart cleanup' if args.placement else 'PASS: moving client swings, bounded corrections, animation continuity, and no vertical hopping' if args.swing else 'PASS: predicted jumping, host/client replication, landing, and held-input suppression' if args.jump else 'PASS: objective/enemy snapshots, late join, loss, host restart, and clear' if args.defense else 'PASS: late join, four-player limit, host disconnect, and reconnect' if args.lifecycle else
               'PASS: host/client movement, shared combat, disconnect cleanup, and rehosting')
     finally:
         if link: link.close()

@@ -5,6 +5,7 @@ func _run() -> void:
 	Engine.physics_ticks_per_second=360
 	Engine.time_scale=6
 	var main=load("res://scenes/main.tscn").instantiate()
+	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
 	# Use production health for the unattended-lane balance check.
 	main.get_node("Arena").enemy_health=120
 	root.add_child(main)

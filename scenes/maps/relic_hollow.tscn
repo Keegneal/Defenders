@@ -1715,6 +1715,7 @@ shape = SubResource("BoxShape3D_7cmlg")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
 collision_mask = 0
 script = ExtResource("8_2v4x0")
+max_health = 300
 size = Vector3(2.4, 2.4, 2.4)
 color = Color(0.14117648, 0.48235294, 1, 1)
 

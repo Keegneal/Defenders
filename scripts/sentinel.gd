@@ -15,6 +15,8 @@ signal struck_player(actor: CharacterBody3D, amount: int)
 @export var attack_damage := 15
 @export var defense_damage := 30
 @export var attack_interval := 1.25
+@export_range(0.05, 1.0, 0.05) var attack_windup := 0.35
+@export_range(0.0, 1.0, 0.05) var crowd_gap := 0.4
 var health := MAX_HEALTH
 var facing := 0.0
 var spawn_position := Vector3.ZERO
@@ -32,8 +34,19 @@ var _stagger := 0.0
 var _push := Vector3.ZERO
 var _flash := 0.0
 var _overlay: StandardMaterial3D
+var _crowd_query := PhysicsShapeQueryParameters3D.new()
+var _body_radius := 0.5
+var _melee
+var _visible_windup := 0.0
 
 func _ready() -> void:
+	_melee = preload("res://scripts/enemy_melee.gd").new(self)
+	_body_radius = ($Collider.shape as CapsuleShape3D).radius
+	var neighborhood := SphereShape3D.new()
+	neighborhood.radius = _body_radius + 0.65 + crowd_gap
+	_crowd_query.shape = neighborhood
+	_crowd_query.collision_mask = 4
+	_crowd_query.exclude = [get_rid()]
 	body = $VisualRoot
 	title = $Nameplate
 	if display_name == "Bean":
@@ -48,6 +61,8 @@ func _ready() -> void:
 	reset_for_round()
 
 func reset_for_round() -> void:
+	_melee.reset()
+	_visible_windup = 0.0
 	route_points.clear()
 	var route := get_node_or_null(route_path) as Path3D if not route_path.is_empty() else null
 	if route and route.curve:
@@ -76,16 +91,19 @@ func reset_for_round() -> void:
 func _update_collision() -> void:
 	visible = active
 	collision_layer = 4 if active and health > 0 else 0
-	collision_mask = 3 if active and health > 0 else 0
+	collision_mask = 7 if active and health > 0 else 0
 
 func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
 	_overlay.albedo_color.a = minf(0.85, _flash * 8.0)
 	if _remote:
+		_visible_windup = maxf(0.0, _visible_windup - delta)
 		position = position.lerp(_target, 1.0 - exp(-15.0 * delta))
 		facing = lerp_angle(facing, _yaw, 1.0 - exp(-15.0 * delta))
 	body.rotation.y = lerp_angle(body.rotation.y, facing, 1.0 - exp(-15.0 * delta))
-	body.scale.y = lerpf(body.scale.y, 1.0 if health > 0 else 0.12, 1.0 - exp(-10.0 * delta))
+	var winding: bool = (_visible_windup > 0.0 if _remote else _melee.windup_left > 0.0) and health > 0
+	_overlay.albedo_color.a = maxf(_overlay.albedo_color.a, 0.55 if winding else 0.0)
+	body.scale.y = lerpf(body.scale.y, (0.88 if winding else 1.0) if health > 0 else 0.12, 1.0 - exp(-10.0 * delta))
 	title.text = "%s  %d / %d" % [display_name.to_upper(),health,max_health] if health > 0 else "DEFEATED"
 	title.visible = not hide_full_health_label or (health>0 and health<max_health)
 	title.modulate = Color("f2b78b") if health > 0 else Color("a4c8c5")
@@ -94,6 +112,7 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 	_remote = false
 	cooldown = maxf(0.0, cooldown - delta)
 	if health <= 0:
+		_melee.reset()
 		velocity = Vector3.ZERO
 		return
 	if not active:
@@ -102,48 +121,76 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 		_update_collision()
 	_stagger = maxf(0.0, _stagger - delta)
 	if _stagger > 0.0:
+		_melee.cancel_attack()
 		velocity = _push
+		_apply_crowd_spacing()
 		velocity.y = -0.5 if is_on_floor() else maxf(velocity.y - 24.0 * delta, -30.0)
 		_push = _push.move_toward(Vector3.ZERO, delta * 16.0)
 		move_and_slide()
 		return
+	if _melee.tick(delta):
+		velocity = Vector3.ZERO
+		_apply_crowd_spacing()
+		velocity.y = -0.5 if is_on_floor() else -10.0
+		move_and_slide()
+		return
 	var target: CharacterBody3D
-	var nearest := 1.85
+	var nearest := 4.5
 	for actor in actors.values():
 		var distance := global_position.distance_to(actor.global_position)
 		if actor.health > 0 and distance < nearest and _line_clear(actor.global_position + Vector3.UP):
 			target = actor
 			nearest = distance
 	velocity = Vector3.ZERO
-	if target:
-		_face(target.global_position)
-		if cooldown <= 0.0:
-			struck_player.emit(target,player_damage)
-			cooldown = attack_interval
+	var arrival_distance := maxf(0.32, _body_radius + crowd_gap)
+	while waypoint < route_points.size() and _flat_distance(route_points[waypoint]) < arrival_distance:
+		waypoint += 1
+	var route_goal: Vector3 = route_points[waypoint] if waypoint < route_points.size() else objective.global_position
+	var forward := route_goal - global_position
+	forward.y = 0
+	var defense: StaticBody3D
+	if is_instance_valid(_melee.target) and _melee.kind == "defense" and _melee.target.health > 0 and _flat_distance(_melee.target.global_position) < 8.0:
+		defense = _melee.target
 	else:
-		while waypoint < route_points.size() and _flat_distance(route_points[waypoint]) < 0.32:
-			waypoint += 1
-		if waypoint < route_points.size():
-			_walk_toward(route_points[waypoint])
-		elif objective.health > 0:
-			_face(objective.global_position)
-			if _flat_distance(objective.global_position) > 2.85:
-				_walk_toward(objective.global_position)
-			elif cooldown <= 0.0 and _line_clear(objective.global_position, objective):
-				objective.damage(attack_damage)
-				cooldown = attack_interval
-	# A physical defense in the next step becomes the target until destroyed.
-	# Players behind it cannot pull the sentinel through the barricade.
-	if Vector2(velocity.x,velocity.z).length_squared()>0.001:
-		var defense := _blocking_defense(Vector3(velocity.x,0,velocity.z).normalized())
-		if defense:
-			_face(defense.global_position)
-			velocity=Vector3.ZERO
-			if cooldown<=0:
-				defense.receive_damage(defense_damage)
-				cooldown=attack_interval
+		defense = _blocking_defense(forward.normalized())
+	if defense:
+		_melee.set_target(defense, "defense")
+	elif target:
+		_melee.set_target(target, "player")
+	elif objective.health > 0 and _flat_distance(objective.global_position) < 7.5 and waypoint >= maxi(0, route_points.size() - 20) and _line_clear(objective.global_position, objective):
+		_melee.set_target(objective, "core")
+		if _flat_distance(objective.global_position) < 3.5: waypoint = route_points.size()
+	else:
+		_melee.set_target(null, "")
+	if is_instance_valid(_melee.target): _melee.approach()
+	elif waypoint < route_points.size(): _walk_toward(route_goal)
+	_apply_crowd_spacing()
 	velocity.y = -0.5 if is_on_floor() else -10.0
 	move_and_slide()
+
+func _apply_crowd_spacing() -> void:
+	# A bounded physics neighborhood avoids scanning the entire wave for each bean.
+	# Only host simulate() calls this; clients display the resulting snapshots.
+	if crowd_gap <= 0.0: return
+	_crowd_query.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP)
+	var separation := Vector3.ZERO
+	for hit in get_world_3d().direct_space_state.intersect_shape(_crowd_query, 16):
+		var other = hit.collider
+		if not other is CharacterBody3D or other.get_script() != get_script(): continue
+		if not other.active or other.health <= 0: continue
+		var offset: Vector3 = global_position - other.global_position
+		if absf(offset.y) > 1.2: continue
+		offset.y = 0.0
+		var distance := offset.length()
+		var spacing: float = _body_radius + other._body_radius + crowd_gap
+		if distance >= spacing: continue
+		# Resolve even identical spawn positions without random frame-to-frame jitter.
+		var away := offset / distance if distance > 0.001 else (Vector3.RIGHT if str(name) < str(other.name) else Vector3.LEFT)
+		separation += away * ((spacing - distance) / crowd_gap) * maxf(move_speed, 1.0) * 2.0
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	horizontal = (horizontal + separation.limit_length(maxf(move_speed, 1.0) * 2.0)).limit_length(maxf(move_speed, 1.0))
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
 
 func _flat_distance(point: Vector3) -> float:
 	return Vector2(point.x - global_position.x, point.z - global_position.z).length()
@@ -169,11 +216,12 @@ func damage(amount: int) -> void:
 		return
 	health = maxi(0, health - amount)
 	if health == 0:
+		_melee.reset()
 		deaths += 1
 		_update_collision()
 
 func snapshot() -> Dictionary:
-	return {"p": position, "y": facing, "hp": health, "deaths": deaths, "active": active, "waypoint": waypoint}
+	return {"p": position, "y": facing, "hp": health, "deaths": deaths, "active": active, "waypoint": waypoint, "windup": _melee.windup_left}
 
 func apply_snapshot(state: Dictionary) -> void:
 	_remote = true
@@ -183,6 +231,7 @@ func apply_snapshot(state: Dictionary) -> void:
 	deaths = state.deaths
 	active = state.active
 	waypoint = state.waypoint
+	_visible_windup = float(state.get("windup", 0.0))
 	_update_collision()
 
 func reset_interpolation() -> void:
@@ -195,21 +244,27 @@ func reset_interpolation() -> void:
 	_flash = 0.0
 
 func stagger(direction: Vector3) -> void:
+	_melee.cancel_attack()
 	_stagger = 0.18
 	_push = direction * 2.2
+
+func stop_combat() -> void:
+	_melee.reset()
+	_visible_windup = 0.0
+	velocity = Vector3.ZERO
 
 func flash_hit() -> void:
 	_flash = 0.1
 
 func _blocking_defense(direction: Vector3) -> StaticBody3D:
 	var shape:=BoxShape3D.new()
-	shape.size=Vector3(1.3,1.4,1.5)
+	shape.size=Vector3(1.3,1.4,6.0)
 	var query:=PhysicsShapeQueryParameters3D.new()
 	query.shape=shape
 	query.collision_mask=8
-	query.transform=Transform3D(Basis(Vector3.UP,atan2(direction.x,direction.z)),global_position+direction*0.9+Vector3.UP*0.85)
+	query.transform=Transform3D(Basis(Vector3.UP,atan2(direction.x,direction.z)),global_position+direction*3.0+Vector3.UP*0.85)
 	for hit in get_world_3d().direct_space_state.intersect_shape(query,4):
 		var defense=hit.collider
-		if defense.is_in_group("placed_defenses") and defense.health>0:
+		if defense.is_in_group("placed_defenses") and defense.health>0 and _line_clear(defense.global_position + Vector3.UP * 0.5, defense):
 			return defense
 	return null

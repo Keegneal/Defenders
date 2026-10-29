@@ -1,5 +1,7 @@
 # 60-second build phase and one 50-bean wave
 
+This describes the earlier single-wave fixture. The active game now runs five waves with personal card drafts and persistent defenses; see [Run and cards](run-and-cards.md).
+
 **F5 -> Play solo** starts the build phase. In co-op, the host chooses **Begin build phase**.
 
 ## Playtest loop
