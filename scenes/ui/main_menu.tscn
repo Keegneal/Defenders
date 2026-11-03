@@ -35,11 +35,18 @@ mouse_filter = 2
 theme = ExtResource("1_theme")
 
 [node name="HUD" type="Control" parent="Root" unique_id=1298178659 instance=ExtResource("3_m1kxf")]
-anchors_preset = 0
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 theme = ExtResource("1_theme")
+
+[node name="MenuBackdrop" type="ColorRect" parent="Root"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.015, 0.018, 0.035, 0.66)
 
 [node name="MenuCenter" type="CenterContainer" parent="Root" unique_id=1087262916]
 layout_mode = 0
@@ -59,7 +66,7 @@ theme_override_constants/separation = 12
 [node name="Title" type="Label" parent="Root/MenuCenter/Menu/Content" unique_id=882874502]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9098039, 0.77254903, 0.54509807, 1)
-theme_override_font_sizes/font_size = 42
+theme_override_font_sizes/font_size = 34
 text = "DEFENDERS"
 horizontal_alignment = 1
 
@@ -67,11 +74,17 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54901963, 0.67058825, 0.7137255, 1)
 theme_override_font_sizes/font_size = 14
-text = "THE COURTYARD  /  CO-OP DEFENSE"
+text = "1–4 PLAYER RELIC DEFENSE"
 horizontal_alignment = 1
 
 [node name="Divider" type="HSeparator" parent="Root/MenuCenter/Menu/Content" unique_id=1319343965]
 layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="Root/MenuCenter/Menu/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.6, 0.67, 0.75, 1)
+text = "DISPLAY NAME"
 
 [node name="NameInput" type="LineEdit" parent="Root/MenuCenter/Menu/Content" unique_id=2068121403]
 custom_minimum_size = Vector2(0, 44)
@@ -113,6 +126,8 @@ text = "Play solo"
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Local / LAN testing ▾"
+flat = true
+theme_override_font_sizes/font_size = 14
 
 [node name="LocalControls" type="VBoxContainer" parent="Root/MenuCenter/Menu/Content/MainMenu" unique_id=1462809849]
 visible = false
@@ -165,6 +180,14 @@ theme_override_colors/font_color = Color(0.827451, 0.8509804, 0.88235295, 1)
 theme_override_font_sizes/font_size = 18
 text = "•  Defender (host)"
 
+[node name="RunDetails" type="Label" parent="Root/MenuCenter/Menu/Content/Lobby"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.66, 0.72, 0.81, 1)
+text = "YOUR UPGRADES"
+autowrap_mode = 3
+
 [node name="InviteFriends" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=316241718]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
@@ -191,7 +214,7 @@ text = "Return to game"
 visible = false
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "Restart defense"
+text = "Start new run"
 
 [node name="Leave" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1850038420]
 custom_minimum_size = Vector2(0, 44)

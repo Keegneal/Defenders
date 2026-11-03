@@ -38,6 +38,7 @@ func _run() -> void:
 	Engine.time_scale=4
 	var main=load("res://scenes/main.tscn").instantiate()
 	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
+	main.get_node("Arena").scale_with_players = false
 	# Small fixture keeps this focused regression independent of wave pacing.
 	main.get_node("Arena").build_duration = 0.0
 	main.get_node("Arena").wave_size = 3

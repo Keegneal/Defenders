@@ -25,7 +25,7 @@ Animation clips explicitly restore constant bone transforms, so attacks return t
 
 ## Five-wave runs and personal cards
 
-The active game now runs **five waves**, increasing from 30 to 50 beans. Between waves each player picks **one of three random upgrade cards** for their own sword, shockwave or defenses. Cards stack for the run. Surviving defenses and remaining relic health carry forward; players recover for the next 60-second build phase once everyone has chosen. Clear wave five to win. Restart clears cards and defenses and restores the relic. See **docs/run-and-cards.md** for the card pool, pacing, co-op rules and editing controls.
+The active game now runs **five waves**, increasing from 30 to 50 beans solo. Co-op increases enemy numbers and health and shortens batch intervals, based on party size at each build phase; the final wave has 70 / 90 / 110 enemies for 2 / 3 / 4 players. Between waves each player picks **one of three random upgrade cards** for their own sword, shockwave or defenses. Cards stack for the run. Surviving defenses and remaining relic health carry forward; players recover for the next 60-second build phase once everyone has chosen. Clear wave five to win. Restart clears cards and defenses and restores the relic. See **docs/run-and-cards.md** for the card pool, pacing, co-op rules and editing controls.
 
 ## Sword shockwave
 
@@ -38,6 +38,10 @@ Open **scenes/maps/chapel_defense.tscn** and select **Terrain** to sculpt and pa
 See **docs/chapel-defense-greybox.md** for editing and the focused traversal test. The earlier map guide is **docs/relic-hollow-greybox.md**.
 
 ## Edit the project scenes
+
+The HUD now groups relic health at the top, wave/timer information at the top right, player health at the bottom left, build choices in the bottom center and shockwave readiness at the bottom right. Exact target health appears only during nearby combat. Esc opens the run menu with your full upgrade list. Personal upgrades are categorized as Sword, Ability or Defense on the card screen. Menus and drafts scale to fit smaller windows; the HUD hides behind them. Healthy defense labels and your own floating nameplate are hidden to reduce clutter.
+
+Edit layout and bars in **scenes/ui/hud.tscn**, HUD values in **scripts/game_hud.gd**, menus in **scenes/ui/main_menu.tscn**, and cards in **scenes/ui/card_draft.tscn** / **scenes/ui/upgrade_card.tscn**. `tests/ui_cleanup.gd` runs with normal rendering and checks the UI flow, bar updates, build shortcut, selected/waiting cards, return to gameplay, and layouts at 1280×800 and 960×600. Pass `-- --capture-dir=<existing folder>` to save its screen captures.
 
 The project keeps scenes for meaningful objects and screens: Main, Courtyard, Player, Sentinel, Main Menu, HUD, and the Character Preview workbench. `scenes/main.tscn` owns the Arena controller directly and instances the courtyard, creates the bean wave at runtime, and instances `ui/main_menu.tscn`. Session spawns `scenes/actors/player.tscn` for each defender. The player's camera is an ordinary child hierarchy inside Player. Lobby and invite controls are child nodes inside Main Menu; HUD remains its own scene. Session is a script autoload, and floating damage text uses a small Label3D script.
 

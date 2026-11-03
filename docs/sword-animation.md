@@ -6,7 +6,7 @@ The Player scene uses `assets/animations/player_animations.tres` through its exi
 - **One_Hand_Slash**: source frames 22–46, used for the first attack.
 - **One_Hand_Backhand**: source frames 52–76, used for the follow-up attack.
 
-Both gameplay excerpts are retimed to match the existing 0.52-second attack cadence. Active damage windows remain defined in `scripts/combat.gd`; the first swing opens at 0.24 seconds and the follow-up at 0.21 seconds. These windows were checked against the retargeted blade's forward sweep. Damage and movement remain host-authoritative, including for Steam clients. The source's forward travel is not applied to the CharacterBody or camera.
+Both gameplay excerpts now play 30% faster, with a 0.40-second attack cadence (previously 0.52 seconds). `ATTACK_SPEED` in `scripts/combat.gd` scales animation playback, damage windows, and the swing's movement timing together; the first swing opens at about 0.185 seconds and the follow-up at 0.162 seconds. The saved clips and their poses are unchanged, so damage still matches the same retargeted blade sweep. Damage and movement remain host-authoritative, including for Steam clients. The source's forward travel is not applied to the CharacterBody or camera. Both peers need the updated version for multiplayer.
 
 Open `scenes/previews/character_preview.tscn` and press F6. The new full combo is selected initially. Choose the two excerpts to inspect the motions used during gameplay, or choose the original Sword_Attack/Sword_Attack2 for comparison. F5 runs the game with the new attacks.
 

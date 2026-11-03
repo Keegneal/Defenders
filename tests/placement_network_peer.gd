@@ -19,6 +19,7 @@ func _initialize() -> void:
 func _setup() -> void:
 	var main=load("res://scenes/main.tscn").instantiate()
 	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
+	main.get_node("Arena").scale_with_players = false
 	main.get_node("Arena").wave_size=3
 	main.get_node("Arena").enemy_health=180
 	root.add_child(main)

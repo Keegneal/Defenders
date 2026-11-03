@@ -5,6 +5,7 @@ func _initialize() -> void: call_deferred("_run")
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
+	main.get_node("Arena").scale_with_players = false
 	var arena_node = main.get_node("Arena")
 	var original_level = arena_node.get_node("Courtyard")
 	arena_node.remove_child(original_level)

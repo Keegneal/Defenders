@@ -5,6 +5,7 @@ func _initialize() -> void: call_deferred("_run")
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
+	main.get_node("Arena").scale_with_players = false
 	# This retained map check always exercises the original bridge scene.
 	var arena_fixture = main.get_node("Arena")
 	var old_level = arena_fixture.get_node("Courtyard")

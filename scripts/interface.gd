@@ -30,11 +30,14 @@ var controls_hud: Label
 var round_hud: Label
 var restart_button: Button
 var _local_open := false
+var _message_until := 0.0
 
 func _ready() -> void:
 	_bind_scene()
 	Session.changed.connect(_refresh)
-	Session.message_changed.connect(func(text: String): status.text = text)
+	Session.message_changed.connect(func(text: String):
+		status.text = text
+		_message_until = Time.get_ticks_msec() * 0.001 + 3.0)
 	Session.match_started.connect(_refresh)
 	Session.invite_picker_requested.connect(_open_invite_picker)
 	Session.ended.connect(func(): invite_dialog.hide())
@@ -157,6 +160,7 @@ func _refresh() -> void:
 	online_controls.visible = not Session.active and not Session.busy
 	party_controls.visible = Session.active and not Session.players.is_empty()
 	name_input.visible = not Session.active and not Session.busy
+	menu.get_node("Content/NameLabel").visible = name_input.visible
 	local_controls.visible = _local_open
 	var cancel = menu.find_child("CancelConnection", true, false)
 	if cancel:
@@ -176,48 +180,40 @@ func _refresh() -> void:
 
 func _process(_delta: float) -> void:
 	var arena = get_parent().get_node_or_null("Arena")
+	var center := root.get_node("MenuCenter") as Control
+	var minimum: Vector2 = menu.get_combined_minimum_size() + Vector2(40, 40)
+	var available := root.get_viewport_rect().size
+	center.pivot_offset = center.size * 0.5
+	center.scale = Vector2.ONE * minf(1.0, minf(available.x / minimum.x, available.y / minimum.y))
 	menu.visible = (not Session.started or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED) and (not arena or arena.round_state != "drafting")
-	reticle.visible = Session.started and not menu.visible
-	var confirmed_hit: bool = arena != null and arena.hit_marker > 0.0
-	reticle.text = "×" if confirmed_hit else "·"
-	reticle.modulate = Color("ffdc96") if confirmed_hit else Color("d4d8db")
-	if not Session.started or arena == null:
-		hud.text = ""
-		target_hud.text = ""
-		objective_hud.text = ""
-		round_hud.text = ""
-		build_hud.text = ""
+	root.get_node("MenuBackdrop").visible = menu.visible
+	root.get_node("HUD").visible = Session.started and arena != null and not menu.visible and arena.round_state in ["building", "defending"]
+	var column := menu.get_node("Content")
+	var title := column.get_node("Title") as Label
+	var subtitle := column.get_node("Subtitle") as Label
+	var details := party_controls.get_node("RunDetails") as Label
+	details.visible = Session.started
+	title.text = "YOUR PARTY" if Session.active else "DEFENDERS"
+	subtitle.text = "1–4 PLAYER RELIC DEFENSE"
+	if not Session.started or not arena:
 		restart_button.visible = false
 		return
-	build_hud.text = arena.builder.hint() if arena.round_state == "building" else ("Defenses %d / %d  •  Combat phase: building locked"%[arena.builder.placed.size(),arena.builder.LIMIT] if arena.round_state == "defending" else "")
-	controls_hud.text = "WASD Move  •  Mouse Aim  •  Space Jump  •  1 / 2 Choose defense  •  Esc Menu" if arena.round_state=="building" else "WASD Move  •  Mouse Aim  •  Space Jump  •  Click / hold Attack  •  Esc Menu"
-	controls_hud.text += "\n"+arena.abilities.hint()
 	restart_button.visible = arena.is_round_over()
 	restart_button.disabled = not Session.is_host()
 	resume_button.visible = not arena.is_round_over()
-	objective_hud.text = "BLUE CORE  %d / %d" % [arena.objective.health, arena.objective.max_health]
-	objective_hud.modulate = Color.WHITE if arena.objective.health > 0 else Color("ff8877")
-	if arena.round_state == "building":
-		var seconds: int = ceili(arena.build_remaining)
-		round_hud.text = "BUILD PHASE  %02d:%02d  •  Wave %d / %d  •  %d incoming"%[seconds/60,seconds%60,arena.progression.wave,arena.wave_count,arena.progression.enemy_count]
-		status.text = "Place your defenses. The next wave starts when the build timer reaches zero."
-	elif arena.round_state == "lost":
-		round_hud.text = "DEFENSE FAILED"
-		status.text = "The blue core was destroyed. " + ("Restart the defense to try again." if Session.is_host() else "Waiting for the host to restart.")
+	title.text = "RUN MENU"
+	subtitle.text = "WAVE %d / %d  ·  THE DEFENSE CONTINUES" % [arena.progression.wave, arena.wave_count]
+	var upgrades: String = arena.progression.summary(multiplayer.get_unique_id())
+	details.text = "YOUR UPGRADES\n" + (upgrades if not upgrades.is_empty() else "Clear a wave to choose your first upgrade.")
+	var help_text := "The shared world keeps running while this menu is open."
+	if arena.round_state == "lost":
+		title.text = "RELIC LOST"
+		subtitle.text = "REACHED WAVE %d / %d" % [arena.progression.wave, arena.wave_count]
+		help_text = "Start a new run to try again." if Session.is_host() else "Waiting for the host to start a new run."
 	elif arena.round_state == "cleared":
-		round_hud.text = "RUN COMPLETE  •  %d / %d WAVES CLEARED" % [arena.wave_count,arena.wave_count]
-		status.text = "All beans defeated! " + ("Restart to play another round." if Session.is_host() else "Waiting for the host to restart.")
-	elif arena.round_state == "drafting":
-		round_hud.text = "WAVE %d CLEARED  •  Choose your upgrade" % arena.progression.wave
-	else:
-		status.text = Session.message
-		round_hud.text = "WAVE %d / %d  •  %d remaining  •  %d / %d deployed"%[arena.progression.wave,arena.wave_count,arena.living_enemies(),arena.spawned_enemies(),arena.progression.enemy_count]
-	var actor = arena.actors.get(multiplayer.get_unique_id())
-	if actor:
-		hud.text = "%s  /  %s\n%d defenders  •  Health %d / 100" % [arena.level_name().to_upper(), Session.transport, Session.players.size(), actor.health]
-		var upgrades: String = arena.progression.summary(multiplayer.get_unique_id())
-		if not upgrades.is_empty(): hud.text += "\n" + upgrades
-		if actor.health <= 0:
-			hud.text += "\nYou fell. Rejoining the fight shortly…"
-	var target = arena.nearest_enemy(actor.global_position, 6.0) if actor else null
-	target_hud.text = "%s  %d / %d" % [target.display_name,target.health,target.max_health] if target else ("Build defenses with 1 / 2 before the wave starts." if arena.round_state == "building" else "Keep the beans away from the blue core.")
+		title.text = "RUN COMPLETE"
+		subtitle.text = "%d WAVES DEFENDED" % arena.wave_count
+		help_text = "The relic survived. Start a new run for new card choices." if Session.is_host() else "The relic survived. Waiting for the host."
+	elif arena.round_state == "building":
+		help_text = "Build defenses before the timer expires. The shared world keeps running while this menu is open."
+	if Time.get_ticks_msec() * 0.001 >= _message_until: status.text = help_text

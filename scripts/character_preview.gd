@@ -17,7 +17,7 @@ func _ready() -> void:
 	var initial := 0
 	for index in range(_names.size()):
 		clips.add_item(_names[index].split("|")[-1])
-		if str(_names[index]) == "Sword_Cast":
+		if str(_names[index]) == "Jump_Up":
 			initial = index
 	clips.item_selected.connect(_select_clip)
 	play_button.pressed.connect(_toggle_play)

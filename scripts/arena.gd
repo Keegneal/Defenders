@@ -15,6 +15,11 @@ const ATTACK_DAMAGE := Combat.DAMAGE
 @export_range(1,1000,1) var enemy_health := 120
 @export_range(0.0,1.0,0.05) var player_hit_grace := 0.4
 @export var enemy_scene: PackedScene = preload("res://scenes/actors/bean_enemy.tscn")
+@export_group("Co-op scaling")
+@export var scale_with_players := true
+@export_range(0.0,1.0,0.05) var extra_player_enemies := 0.4
+@export_range(0.0,1.0,0.05) var extra_player_health := 0.1
+@export_range(0.0,0.15,0.01) var extra_player_spawn_reduction := 0.08
 
 @onready var builder = $DefenseBuilder
 var abilities: Node3D
@@ -78,7 +83,9 @@ func _prepare_wave() -> void:
 	# All peers create the same stable nodes; only the host simulates them.
 	var lanes: Array[Node] = $Courtyard/Routes.get_children()
 	var batch_size: int = clampi(spawn_batch_size,1,8)
-	for i in range(clampi(wave_size,1,100)):
+	var reserve_multiplier := 1.0 + extra_player_enemies * (Session.MAX_PLAYERS - 1) if scale_with_players else 1.0
+	var pool_size := maxi(1, roundi(clampi(wave_size,1,100) * reserve_multiplier))
+	for i in range(pool_size):
 		var lane: int = i % lanes.size()
 		var row: int = i / lanes.size()
 		var batch: int = row / batch_size
@@ -621,7 +628,7 @@ func _confirm_hit(attacker: int, enemy_id: String, contact: Vector3, damage: int
 func _receive_snapshot(tick: int, payload: PackedByteArray) -> void:
 	if not Session.started or tick <= _received_tick:
 		return
-	var decoded = bytes_to_var(payload.decompress_dynamic(65536, FileAccess.COMPRESSION_DEFLATE))
+	var decoded = bytes_to_var(payload.decompress_dynamic(262144, FileAccess.COMPRESSION_DEFLATE))
 	if not decoded is Dictionary or not decoded.get("states") is Dictionary or not decoded.get("world") is Dictionary:
 		return
 	_received_tick = tick

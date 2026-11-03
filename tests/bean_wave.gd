@@ -6,6 +6,7 @@ func _run() -> void:
 	Engine.time_scale=6
 	var main=load("res://scenes/main.tscn").instantiate()
 	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
+	main.get_node("Arena").scale_with_players = false
 	root.add_child(main)
 	current_scene=main
 	var arena=main.get_node("Arena")

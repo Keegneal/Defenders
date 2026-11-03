@@ -133,6 +133,7 @@ func _process(delta: float) -> void:
 	_flash=maxf(0,_flash-delta)
 	_overlay.albedo_color.a=minf(0.7,_flash*5)
 	$Nameplate.text=("BARRICADE" if kind=="barricade" else "BALLISTA")+"  %d / %d"%[health,max_health]
+	$Nameplate.visible = health < max_health and health > 0
 	if kind=="ballista":
 		$Weapon.rotation.y=lerp_angle($Weapon.rotation.y,wrapf(aim-rotation.y,-PI,PI),1-exp(-14*delta))
 	if _remote and _bolt_active:

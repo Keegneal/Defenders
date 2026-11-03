@@ -1,90 +1,530 @@
 [gd_scene format=3]
 
-[ext_resource type="Theme" path="res://themes/defenders.tres" id="1_theme"]
+[ext_resource type="Theme" path="res://themes/defenders.tres" id="1"]
+[ext_resource type="Script" path="res://scripts/game_hud.gd" id="2"]
 
-[node name="HUD" type="Control" unique_id=1298178659]
-theme = ExtResource("1_theme")
-anchors_preset = 0
+[sub_resource type="StyleBoxFlat" id="Panel"]
+bg_color = Color(0.035, 0.045, 0.07, 0.93)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.26, 0.28, 0.35, 0.8)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Slot"]
+bg_color = Color(0.08, 0.095, 0.13, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.33, 0.38, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+bg_color = Color(0.12, 0.14, 0.19, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Health"]
+bg_color = Color(0.43, 0.72, 0.57, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Relic"]
+bg_color = Color(0.31, 0.68, 0.86, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Target"]
+bg_color = Color(0.83, 0.63, 0.34, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Ability"]
+bg_color = Color(0.61, 0.49, 0.79, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[node name="HUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+theme = ExtResource("1")
+script = ExtResource("2")
 
-[node name="Reticle" type="Label" parent="." unique_id=1790929646]
-mouse_filter = 2
-layout_mode = 0
+[node name="Reticle" type="Label" parent="."]
 anchor_left = 0.5
-anchor_top = 0.5
 anchor_right = 0.5
+anchor_top = 0.5
 anchor_bottom = 0.5
 offset_left = -12.0
-offset_top = -20.0
 offset_right = 12.0
+offset_top = -20.0
 offset_bottom = 20.0
-theme_override_colors/font_color = Color(0.83137256, 0.84705883, 0.85882354, 1)
+mouse_filter = 2
 theme_override_font_sizes/font_size = 30
 text = "·"
 horizontal_alignment = 1
 
-[node name="Margin" type="MarginContainer" parent="." unique_id=1281207149]
-layout_mode = 0
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 28
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_bottom = 24
 
-[node name="Content" type="VBoxContainer" parent="Margin" unique_id=1517367523]
+[node name="Content" type="Control" parent="Margin"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="PlayerStatus" type="Label" parent="Margin/Content" unique_id=1631354191]
+[node name="RelicPanel" type="Panel" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0
+anchor_bottom = 0
+offset_left = -150.0
+offset_top = 0.0
+offset_right = 150.0
+offset_bottom = 68.0
 mouse_filter = 2
-layout_mode = 2
-theme_override_colors/font_color = Color(0.827451, 0.8509804, 0.88235295, 1)
-theme_override_font_sizes/font_size = 20
-text = "COURTYARD
-Health 100 / 100"
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="WavePanel" type="Panel" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 0
+anchor_bottom = 0
+offset_left = -260.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 112.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="PlayerPanel" type="Panel" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0
+anchor_right = 0
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 0.0
+offset_top = -106.0
+offset_right = 248.0
+offset_bottom = -22.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="AbilityPanel" type="Panel" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -212.0
+offset_top = -106.0
+offset_right = 0.0
+offset_bottom = -22.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="BuildPanel" type="Panel" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -185.0
+offset_top = -118.0
+offset_right = 185.0
+offset_bottom = -22.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="TargetPanel" type="Panel" parent="Margin/Content"]
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -136.0
+offset_top = -90.0
+offset_right = 136.0
+offset_bottom = -22.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Slot1" type="Panel" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -173.0
+offset_top = -106.0
+offset_right = -6.0
+offset_bottom = -76.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Slot")
+
+[node name="Slot2" type="Panel" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 6.0
+offset_top = -106.0
+offset_right = 173.0
+offset_bottom = -76.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Slot")
+
+[node name="Text" type="Label" parent="Margin/Content/Slot1"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+text = "1   BARRICADE"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 15
+
+[node name="Text" type="Label" parent="Margin/Content/Slot2"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+text = "2   BALLISTA"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 15
+
+[node name="Context" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0
+anchor_right = 0
+anchor_top = 0
+anchor_bottom = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 240.0
+offset_bottom = 26.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.85,0.88,0.93,1)
+text = "CHAPEL'S END"
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Party" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0
+anchor_right = 0
+anchor_top = 0
+anchor_bottom = 0
+offset_left = 0.0
+offset_top = 28.0
+offset_right = 240.0
+offset_bottom = 49.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.57,0.64,0.73,1)
+text = "Solo · 1 defender"
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
 
 [node name="ObjectiveHealth" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0
+anchor_bottom = 0
+offset_left = -134.0
+offset_top = 10.0
+offset_right = 134.0
+offset_bottom = 35.0
 mouse_filter = 2
-layout_mode = 2
-theme_override_colors/font_color = Color(0.38, 0.73, 1, 1)
-theme_override_font_sizes/font_size = 20
-text = "BLUE CORE  300 / 300"
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.66,0.86,0.95,1)
+text = "RELIC   900 / 900"
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="RelicBar" type="ProgressBar" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0
+anchor_bottom = 0
+offset_left = -132.0
+offset_top = 44.0
+offset_right = 132.0
+offset_bottom = 51.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Relic")
+max_value = 900.0
+value = 900.0
+show_percentage = false
 
 [node name="RoundStatus" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 0
+anchor_bottom = 0
+offset_left = -244.0
+offset_top = 9.0
+offset_right = -16.0
+offset_bottom = 32.0
 mouse_filter = 2
-layout_mode = 2
-theme_override_font_sizes/font_size = 21
-text = "Build defenses, then protect the blue core"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.88,0.74,0.49,1)
+text = "BUILD · WAVE 1 / 5"
+horizontal_alignment = 2
+vertical_alignment = 1
+text_overrun_behavior = 3
 
-[node name="Spacer" type="Control" parent="Margin/Content" unique_id=2063492346]
-layout_mode = 2
-size_flags_vertical = 3
+[node name="WaveValue" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 0
+anchor_bottom = 0
+offset_left = -244.0
+offset_top = 33.0
+offset_right = -16.0
+offset_bottom = 70.0
 mouse_filter = 2
+theme_override_font_sizes/font_size = 29
+theme_override_colors/font_color = Color(0.96,0.95,0.9,1)
+text = "01:00"
+horizontal_alignment = 2
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="WaveDetails" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 0
+anchor_bottom = 0
+offset_left = -244.0
+offset_top = 78.0
+offset_right = -16.0
+offset_bottom = 98.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.62,0.68,0.76,1)
+text = "30 incoming · 1-player wave"
+horizontal_alignment = 2
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="PlayerStatus" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0
+anchor_right = 0
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 14.0
+offset_top = -97.0
+offset_right = 234.0
+offset_bottom = -73.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.85,0.88,0.93,1)
+text = "HEALTH   100 / 100"
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="PlayerBar" type="ProgressBar" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0
+anchor_right = 0
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 14.0
+offset_top = -65.0
+offset_right = 234.0
+offset_bottom = -57.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Health")
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="UpgradeCount" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0
+anchor_right = 0
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 14.0
+offset_top = -48.0
+offset_right = 234.0
+offset_bottom = -30.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.62,0.68,0.76,1)
+text = "0 upgrades · Esc to review"
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="AbilityTitle" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -198.0
+offset_top = -97.0
+offset_right = -14.0
+offset_bottom = -73.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.85,0.88,0.93,1)
+text = "Q   SHOCKWAVE"
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="AbilityStatus" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -198.0
+offset_top = -70.0
+offset_right = -14.0
+offset_bottom = -49.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.55,0.84,0.72,1)
+text = "Ready"
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="AbilityBar" type="ProgressBar" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -198.0
+offset_top = -41.0
+offset_right = -14.0
+offset_bottom = -36.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Ability")
+max_value = 1.0
+value = 1.0
+show_percentage = false
 
 [node name="BuildStatus" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -173.0
+offset_top = -73.0
+offset_right = 173.0
+offset_bottom = -29.0
 mouse_filter = 2
-layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.9, 0.85, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.7,0.75,0.8,1)
+text = "0 / 12 defenses · X reclaim yours"
 horizontal_alignment = 1
-text = "1 Barricade  •  2 Ballista"
+vertical_alignment = 1
+text_overrun_behavior = 3
 
-[node name="TargetStatus" type="Label" parent="Margin/Content" unique_id=397970017]
+[node name="TargetStatus" type="Label" parent="Margin/Content"]
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -122.0
+offset_top = -81.0
+offset_right = 122.0
+offset_bottom = -56.0
 mouse_filter = 2
-layout_mode = 2
-theme_override_colors/font_color = Color(0.91764706, 0.77254903, 0.5686275, 1)
-theme_override_font_sizes/font_size = 19
-text = "Sentinel  180 / 180"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.89,0.75,0.52,1)
+text = "BEAN   120 / 120"
 horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
 
-[node name="ControlsHint" type="Label" parent="Margin/Content" unique_id=147600519]
+[node name="TargetBar" type="ProgressBar" parent="Margin/Content"]
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -120.0
+offset_top = -44.0
+offset_right = 120.0
+offset_bottom = -39.0
 mouse_filter = 2
-layout_mode = 2
-theme_override_colors/font_color = Color(0.827451, 0.8509804, 0.88235295, 1)
-theme_override_font_sizes/font_size = 16
-text = "WASD  Move     •     Mouse  Aim     •     Space  Jump     •     Click / hold  Attack     •     Esc  Menu"
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Target")
+max_value = 120.0
+value = 120.0
+show_percentage = false
+
+[node name="ControlsHint" type="Label" parent="Margin/Content"]
+theme_override_colors/font_outline_color = Color(0.02, 0.025, 0.035, 0.9)
+theme_override_constants/outline_size = 2
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -280.0
+offset_top = -13.0
+offset_right = 280.0
+offset_bottom = 7.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.66,0.69,0.75,0.8)
+text = "WASD move · Space jump · LMB attack · Esc menu"
 horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3

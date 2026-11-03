@@ -17,32 +17,37 @@ corner_radius_bottom_left = 8
 corner_radius_bottom_right = 8
 
 [node name="UpgradeCard" type="PanelContainer"]
-custom_minimum_size = Vector2(280, 320)
+custom_minimum_size = Vector2(280, 300)
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("CardStyle")
 
 [node name="Column" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 14
+
+[node name="Category" type="Label" parent="Column"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "SWORD"
 
 [node name="Title" type="Label" parent="Column"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.79, 0.48, 1)
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 23
 text = "Tempered Edge"
 autowrap_mode = 3
 
 [node name="Description" type="Label" parent="Column"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
 text = "+20% sword damage."
 autowrap_mode = 3
 
 [node name="Stacks" type="Label" parent="Column"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.63, 0.73, 0.81, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 13
 text = "Owned: 0 → 1"
 
 [node name="Choose" type="Button" parent="Column"]

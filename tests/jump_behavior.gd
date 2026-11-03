@@ -18,7 +18,14 @@ func _settle() -> void:
 
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
+	# Keep the floor-level jump scenarios independent of the active test map.
+	var arena_node: Node = main.get_node("Arena")
+	arena_node.get_node("Courtyard").free()
+	var courtyard = load("res://scenes/courtyard.tscn").instantiate()
+	courtyard.name = "Courtyard"
+	arena_node.add_child(courtyard)
 	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
+	main.get_node("Arena").scale_with_players = false
 	# Small fixture keeps this focused regression independent of wave pacing.
 	main.get_node("Arena").build_duration = 0.0
 	main.get_node("Arena").wave_size = 3
@@ -41,9 +48,10 @@ func _run() -> void:
 	checks.jump_launches = own.velocity.y > 4.0 and own.position.y > floor_y + 0.3 and not own.grounded
 	await _wait(0.26)
 	checks.jump_height_is_bounded = own.position.y > floor_y + 1.1 and own.position.y < floor_y + 1.6
-	checks.air_uses_armed_pose = str(own.animation.current_animation) == "Idle_Weapon"
+	checks.air_uses_downloaded_jump = str(own.animation.assigned_animation) == "Jump_Up"
 	await _wait(0.65)
 	checks.lands_on_floor = own.grounded and absf(own.position.y - floor_y) < 0.03
+	checks.landing_restores_idle = str(own.animation.current_animation) == "Idle_Weapon"
 	await _wait(0.2)
 	checks.holding_space_does_not_repeat = own.grounded and own.velocity.y <= 0.0
 	command.jump = false

@@ -83,6 +83,7 @@ func configure(id: int, display_name: String) -> void:
 		_update_title()
 
 func _update_title() -> void:
+	title.visible = peer_id != multiplayer.get_unique_id()
 	title.text = "%s  •  %d" % [_display_name, health]
 	title.modulate = Color("f0d5a5") if peer_id == 1 else Color("a1e9e2")
 
@@ -105,14 +106,14 @@ func simulate(motion: Vector2, yaw: float, delta: float, jump: bool = false) -> 
 	attack_remaining = maxf(0.0, attack_remaining - delta)
 	if swinging:
 		yaw = attack_yaw
-		motion *= 0.25 if attack_remaining > 0.13 else 0.65
+		motion *= 0.25 if attack_remaining > 0.13 / Combat.ATTACK_SPEED else 0.65
 	elif motion.dot(Vector2(sin(yaw), cos(yaw))) < -0.1:
 		motion *= 0.65
 	facing = yaw
 	velocity.x = motion.x * SPEED
 	velocity.z = motion.y * SPEED
 	# A small collision-aware step gives the swing weight without skating at run speed.
-	if swinging and phase >= 0.07 and phase < 0.19:
+	if swinging and phase >= 0.07 / Combat.ATTACK_SPEED and phase < 0.19 / Combat.ATTACK_SPEED:
 		var step: Vector3 = Combat.forward(attack_yaw) * 1.5
 		velocity.x += step.x
 		velocity.z += step.z
@@ -173,8 +174,7 @@ func _process(delta: float) -> void:
 	elif _action_time <= 0.0:
 		var moving := Vector2(velocity.x, velocity.z)
 		if not grounded:
-			# The pack has no jump clip; keep the armed pose instead of running in midair.
-			_play("Idle_Weapon", 0.08)
+			_play_jump()
 		elif moving.length() <= 0.25:
 			_play("Idle_Weapon")
 		elif moving.dot(Vector2(sin(facing), cos(facing))) < -0.1:
@@ -188,6 +188,19 @@ func _play(clip: String, blend: float = 0.15, speed: float = 1.0) -> void:
 	var key: String = str(_clips.get(clip, _clips.get("Idle", "")))
 	if not key.is_empty() and str(animation.current_animation) != key:
 		animation.play(key, blend, speed)
+
+func _play_jump() -> void:
+	if not _clips.has("Jump_Up"):
+		_play("Idle_Weapon", 0.08)
+		return
+	var key: String = str(_clips["Jump_Up"])
+	# Non-looping clips clear current_animation when finished, but keep their pose.
+	if str(animation.assigned_animation) == key: return
+	_play("Jump_Up", 0.06)
+	# Enter at the current flight phase after attacks or a remote snapshot.
+	# Falling off a ledge uses the tucked pose without replaying a takeoff.
+	var age := maxf(0.0, (jump_speed - velocity.y) / GRAVITY)
+	animation.seek(minf(age, animation.get_animation(key).length), true)
 
 func predict_attack(request: int, step: int, yaw: float) -> void:
 	if health <= 0 or cast_remaining>0:

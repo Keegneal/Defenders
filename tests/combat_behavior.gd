@@ -42,7 +42,14 @@ func _fresh() -> void:
 
 func _run() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
+	# Combat scenarios below use floor-level coordinates and the original editable walls.
+	var arena_node := main.get_node("Arena")
+	arena_node.get_node("Courtyard").free()
+	var courtyard = load("res://scenes/courtyard.tscn").instantiate()
+	courtyard.name = "Courtyard"
+	arena_node.add_child(courtyard)
 	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
+	main.get_node("Arena").scale_with_players = false
 	# Small fixture keeps this focused regression independent of wave pacing.
 	main.get_node("Arena").build_duration = 0.0
 	main.get_node("Arena").wave_size = 3

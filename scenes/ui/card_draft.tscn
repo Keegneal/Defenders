@@ -52,13 +52,13 @@ theme_override_constants/margin_bottom = 28
 
 [node name="Column" type="VBoxContainer" parent="Center/Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="Center/Panel/Margin/Column"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.79, 0.48, 1)
 theme_override_font_sizes/font_size = 30
-text = "Wave cleared — choose your upgrade"
+text = "Choose your upgrade"
 
 [node name="Subtitle" type="Label" parent="Center/Panel/Margin/Column"]
 layout_mode = 2

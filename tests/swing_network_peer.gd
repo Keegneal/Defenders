@@ -29,6 +29,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
+	main.get_node("Arena").scale_with_players = false
 	# Small fixture keeps this focused regression independent of wave pacing.
 	main.get_node("Arena").build_duration = 0.0
 	main.get_node("Arena").wave_size = 3
@@ -77,7 +78,7 @@ func _process(delta: float) -> bool:
 		var own = arena.actors.get(session.multiplayer.get_unique_id())
 		if own:
 			if running>1.2: maximum_height = maxf(maximum_height, _floor_clearance(own))
-			if running > 1.2 and running < 9.5 and running-last_attack > 0.56:
+			if running > 1.2 and running < 9.5 and running-last_attack > arena.Combat.DURATION + 0.04:
 				arena.attack_local()
 				last_attack = running
 				attacks += 1
@@ -89,7 +90,7 @@ func _process(delta: float) -> bool:
 			last_clip_time = clip_time
 			last_request = arena._local_attack_request
 			if running > 10.5:
-				checks.repeated_swings = attacks >= 12 and own.attack_serial >= 12
+				checks.repeated_swings = attacks >= 18 and own.attack_serial >= 18
 				checks.bounded_prediction_corrections = maximum_correction < 0.12 and samples > 60
 				checks.no_render_hop_on_correction = maximum_render_error < 0.0001
 				checks.no_animation_restarts = animation_restarts == 0
@@ -98,7 +99,7 @@ func _process(delta: float) -> bool:
 	elif running > 10.0:
 		for id in arena.actors:
 			if id != 1:
-				checks.client_attacks_authoritative = arena.actors[id].attack_serial >= 12
+				checks.client_attacks_authoritative = arena.actors[id].attack_serial >= 18
 				checks.host_sees_no_vertical_hops = _floor_clearance(arena.actors[id]) < 0.11
 		if running > 12.0: _finish(true)
 	return false

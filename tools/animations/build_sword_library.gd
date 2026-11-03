@@ -2,6 +2,7 @@ extends SceneTree
 const OUTPUT := "res://assets/animations/player_animations.tres"
 var source: Dictionary
 var casting := false
+var jumping := false
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -18,20 +19,22 @@ func _matrix(values: Array) -> Transform3D:
 
 func _run() -> void:
 	casting = "--casting" in OS.get_cmdline_user_args()
-	source = JSON.parse_string(FileAccess.get_file_as_string("res://assets/animations/source/sword_cast.json" if casting else "res://assets/animations/source/one_hand_sword_combo.json"))
+	jumping = "--jumping" in OS.get_cmdline_user_args()
+	var source_file := "jumping_up.json" if jumping else "sword_cast.json" if casting else "one_hand_sword_combo.json"
+	source = JSON.parse_string(FileAccess.get_file_as_string("res://assets/animations/source/" + source_file))
 	var model = load("res://assets/characters/warrior.gltf").instantiate()
 	root.add_child(model)
 	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var animator: AnimationPlayer = model.get_node("AnimationPlayer")
 	animator.stop()
-	var library := load(OUTPUT).duplicate(true) as AnimationLibrary if casting else AnimationLibrary.new()
-	for clip in ([] if casting else animator.get_animation_list()):
+	var library := load(OUTPUT).duplicate(true) as AnimationLibrary if casting or jumping else AnimationLibrary.new()
+	for clip in ([] if casting or jumping else animator.get_animation_list()):
 		var animation: Animation = animator.get_animation(clip).duplicate(true)
 		_complete_pose_tracks(animation, model, skeleton)
 		library.add_animation(clip, animation)
-	if not casting and FileAccess.file_exists(OUTPUT):
+	if not casting and not jumping and FileAccess.file_exists(OUTPUT):
 		var previous := load(OUTPUT) as AnimationLibrary
-		for name in ["Sword_Cast","Sword_Cast_Source"]:
+		for name in ["Sword_Cast","Sword_Cast_Source","Jump_Up","Jump_Up_Source"]:
 			if previous.has_animation(name): library.add_animation(name,previous.get_animation(name).duplicate(true))
 	var clip := Animation.new()
 	clip.length = source.length
@@ -77,7 +80,12 @@ func _run() -> void:
 			clip.position_track_insert_key(tracks[bone][0], frame.time, local_pose.origin)
 			clip.rotation_track_insert_key(tracks[bone][1], frame.time, local_pose.basis.get_rotation_quaternion().normalized())
 			clip.scale_track_insert_key(tracks[bone][2], frame.time, Vector3.ONE)
-	if casting:
+	if jumping:
+		for name in ["Jump_Up", "Jump_Up_Source"]:
+			if library.has_animation(name): library.remove_animation(name)
+		library.add_animation("Jump_Up_Source", clip)
+		library.add_animation("Jump_Up", _jump_gameplay(clip, skeleton))
+	elif casting:
 		for name in ["Sword_Cast","Sword_Cast_Source"]:
 			if library.has_animation(name): library.remove_animation(name)
 		library.add_animation("Sword_Cast_Source",clip)
@@ -145,3 +153,60 @@ func _cast_gameplay(full: Animation) -> Animation:
 				Animation.TYPE_ROTATION_3D: clip.track_set_key_value(track,key,full.rotation_track_interpolate(track,contact).slerp(full.rotation_track_interpolate(track,recovery),weight))
 				Animation.TYPE_SCALE_3D: clip.track_set_key_value(track,key,Vector3.ONE)
 	return clip
+
+func _jump_gameplay(full: Animation, skeleton: Skeleton3D) -> Animation:
+	# Physics launches immediately. Skip the grounded crouch, and remove root
+	# displacement and rotation: physics owns height and Facing owns direction.
+	var root_rotation := skeleton.get_bone_rest(skeleton.find_bone("Root")).basis.get_rotation_quaternion()
+	var start := 16.0 / float(source.fps)
+	var clip := Animation.new()
+	clip.length = full.length - start
+	clip.step = 1.0 / float(source.fps)
+	for track in range(full.get_track_count()):
+		var type := full.track_get_type(track)
+		var path := full.track_get_path(track)
+		var added := clip.add_track(type)
+		clip.track_set_path(added, path)
+		for frame in range(16, source.frames.size()):
+			var sample := float(frame) / float(source.fps)
+			var time := sample - start
+			match type:
+				Animation.TYPE_POSITION_3D:
+					var value := full.position_track_interpolate(track, sample)
+					if str(path.get_subname(0)) == "Root": value = Vector3.ZERO
+					clip.position_track_insert_key(added, time, value)
+				Animation.TYPE_ROTATION_3D:
+					var value := full.rotation_track_interpolate(track, sample)
+					if str(path.get_subname(0)) == "Root": value = root_rotation
+					clip.rotation_track_insert_key(added, time, value)
+				Animation.TYPE_SCALE_3D: clip.scale_track_insert_key(added, time, Vector3.ONE)
+	_stabilize_jump_gaze(clip, skeleton)
+	return clip
+
+func _stabilize_jump_gaze(clip: Animation, skeleton: Skeleton3D) -> void:
+	# The source folds the upper body almost face-down at the held apex pose.
+	# Soften that curl and compensate at the neck so the character looks ahead.
+	for frame in range(10):
+		var time := float(frame) / float(source.fps)
+		var globals: Array[Transform3D] = []
+		for bone in range(skeleton.get_bone_count()):
+			var name := skeleton.get_bone_name(bone)
+			var path := NodePath("CharacterArmature/Skeleton3D:" + name)
+			var position_track := clip.find_track(path, Animation.TYPE_POSITION_3D)
+			var rotation_track := clip.find_track(path, Animation.TYPE_ROTATION_3D)
+			var rotation := clip.rotation_track_interpolate(rotation_track, time)
+			var parent := skeleton.get_bone_parent(bone)
+			var parent_pose := globals[parent] if parent >= 0 else Transform3D.IDENTITY
+			if name == "Torso":
+				var angles := (parent_pose.basis * Basis(rotation)).get_euler()
+				angles.x = clampf(angles.x, deg_to_rad(-10), deg_to_rad(30))
+				angles.y = clampf(angles.y, deg_to_rad(-10), deg_to_rad(10))
+				angles.z = clampf(angles.z, deg_to_rad(-8), deg_to_rad(8))
+				rotation = parent_pose.basis.get_rotation_quaternion().inverse() * Basis.from_euler(angles).get_rotation_quaternion()
+			elif name == "Neck":
+				var head_track := clip.find_track("CharacterArmature/Skeleton3D:Head", Animation.TYPE_ROTATION_3D)
+				var head_rotation := clip.rotation_track_interpolate(head_track, time)
+				var gaze := Basis.from_euler(Vector3(deg_to_rad(10), 0, 0)).get_rotation_quaternion()
+				rotation = parent_pose.basis.get_rotation_quaternion().inverse() * gaze * head_rotation.inverse()
+			clip.track_set_key_value(rotation_track, frame, rotation.normalized())
+			globals.append(parent_pose * Transform3D(Basis(rotation), clip.position_track_interpolate(position_track, time)))

@@ -4,13 +4,16 @@ const CARDS := {
 	"edge": {"title": "Tempered Edge", "text": "+20% sword damage."},
 	"cleave": {"title": "Sweeping Blows", "text": "Sword swings hit one additional enemy."},
 	"echo": {"title": "Resonant Shockwave", "text": "+25% shockwave damage."},
-	"focus": {"title": "Quickening", "text": "Shockwave cooldown reduced by 15% of its base duration."},
-	"bolts": {"title": "Heavy Bolts", "text": "+20% damage for your ballistas, including ones already placed."},
-	"masonry": {"title": "Reinforced Frames", "text": "+25% base maximum health for your defenses. Existing defenses gain the added health."},
+	"focus": {"title": "Quickening", "text": "−15% base shockwave cooldown."},
+	"bolts": {"title": "Heavy Bolts", "text": "+20% ballista damage.\nApplies to defenses you own."},
+	"masonry": {"title": "Reinforced Frames", "text": "+25% defense maximum health.\nAdds the extra health to your existing defenses."},
 }
 var serial := 0
 var wave := 1
 var enemy_count := 0
+var party_size := 1
+var scaled_health := 120
+var batch_interval := 5.6
 var picks: Dictionary = {}
 var offers: Dictionary = {}
 var chosen: Dictionary = {}
@@ -33,20 +36,29 @@ func clear() -> void:
 	serial = 0
 	wave = 1
 	enemy_count = 0
+	party_size = 1
+	scaled_health = arena.enemy_health
+	batch_interval = arena.spawn_batch_interval
 	picks.clear()
 	offers.clear()
 	chosen.clear()
 	_advance_queued = false
 
 func configure_wave() -> void:
+	# Sample once at build start. Roster changes affect the following wave.
+	party_size = clampi(Session.players.size(), 1, Session.MAX_PLAYERS) if arena.scale_with_players else 1
+	var extra := party_size - 1
 	var fraction := 1.0 if arena.wave_count == 1 else lerpf(0.6, 1.0, float(wave - 1) / maxf(1.0, arena.wave_count - 1))
-	enemy_count = clampi(ceili(arena.enemies.size() * fraction), 1, arena.enemies.size())
+	var solo_count := ceili(clampi(arena.wave_size, 1, 100) * fraction)
+	enemy_count = clampi(roundi(solo_count * (1.0 + arena.extra_player_enemies * extra)), 1, arena.enemies.size())
+	scaled_health = roundi((arena.enemy_health + (wave - 1) * 10) * (1.0 + arena.extra_player_health * extra))
+	batch_interval = maxf(2.8, arena.spawn_batch_interval - 0.4 * (wave - 1)) * (1.0 - arena.extra_player_spawn_reduction * extra)
 	var index := 0
 	var lane_count: int = arena.get_node("Courtyard/Routes").get_child_count()
 	for enemy in arena.enemies.values():
-		enemy.max_health = arena.enemy_health + (wave - 1) * 10
+		enemy.max_health = scaled_health
 		enemy.move_speed = arena.enemy_speed
-		enemy.start_delay = (index / lane_count / clampi(arena.spawn_batch_size, 1, 8)) * maxf(2.8, arena.spawn_batch_interval - 0.4 * (wave - 1))
+		enemy.start_delay = (index / lane_count / clampi(arena.spawn_batch_size, 1, 8)) * batch_interval
 		enemy.reset_for_round()
 		if index >= enemy_count:
 			enemy.health = 0
@@ -135,15 +147,18 @@ func summary(peer: int) -> String:
 	return " • ".join(names)
 
 func snapshot() -> Dictionary:
-	return {"serial": serial, "wave": wave, "total": arena.wave_count, "count": enemy_count, "picks": picks.duplicate(true), "offers": offers.duplicate(true), "chosen": chosen.duplicate(true)}
+	return {"serial": serial, "wave": wave, "total": arena.wave_count, "count": enemy_count, "players": party_size, "enemy_hp": scaled_health, "batch_interval": batch_interval, "picks": picks.duplicate(true), "offers": offers.duplicate(true), "chosen": chosen.duplicate(true)}
 
 func apply_snapshot(state: Dictionary) -> void:
 	serial = int(state.get("serial", 0))
 	wave = int(state.get("wave", 1))
 	arena.wave_count = int(state.get("total", arena.wave_count))
 	enemy_count = int(state.get("count", arena.enemies.size()))
+	party_size = int(state.get("players", 1))
+	scaled_health = int(state.get("enemy_hp", arena.enemy_health + (wave - 1) * 10))
+	batch_interval = float(state.get("batch_interval", arena.spawn_batch_interval))
 	picks = state.get("picks", {}).duplicate(true)
 	offers = state.get("offers", {}).duplicate(true)
 	chosen = state.get("chosen", {}).duplicate(true)
-	for enemy in arena.enemies.values(): enemy.max_health = arena.enemy_health + (wave - 1) * 10
+	for enemy in arena.enemies.values(): enemy.max_health = scaled_health
 	apply_upgrades()

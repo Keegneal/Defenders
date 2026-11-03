@@ -27,7 +27,7 @@ func apply_health(value: int) -> void:
 
 func _update_title() -> void:
 	var label := get_node_or_null("Nameplate") as Label3D
-	if label: label.text = "BLUE CORE  %d / %d" % [health, max_health] if health > 0 else "CORE DESTROYED"
+	if label: label.text = "RELIC" if health > 0 else "RELIC DESTROYED"
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint(): return
