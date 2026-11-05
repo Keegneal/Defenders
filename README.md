@@ -2,6 +2,8 @@
 
 Open this project in **Godot 4.6.3** and press **F5**. The included GodotSteam 4.23.2 GDExtension supplies both the `Steam` singleton and `SteamMultiplayerPeer`; use a normal Godot editor and normal export templates. Restart the editor once if it was already open when the extension was installed.
 
+The agreed build direction is **Character → Relic → Awakenings**, with defenses central to each build. See [the design decision](docs/character-relic-awakenings.md) for the roles of each layer and the details still to be designed. The current personal card draft is the starting point for future Awakenings.
+
 ## Blank terrain workspace
 
 Terrain3D 1.0.2 is installed and enabled. Restart Godot once, open **scenes/maps/blank_terrain.tscn**, and select **Terrain** to sculpt/paint a flat 256 × 256 m starting area. Ground and Path materials are ready to paint. Press **F6** for the character walk/jump preview. F5 continues to run the existing co-op game. See **docs/blank-terrain.md** for the short editing guide.
