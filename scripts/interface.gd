@@ -185,9 +185,9 @@ func _process(_delta: float) -> void:
 	var available := root.get_viewport_rect().size
 	center.pivot_offset = center.size * 0.5
 	center.scale = Vector2.ONE * minf(1.0, minf(available.x / minimum.x, available.y / minimum.y))
-	menu.visible = (not Session.started or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED) and (not arena or arena.round_state != "drafting")
+	menu.visible = (not Session.started or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED) and (not arena or arena.round_state != RoundState.DRAFTING)
 	root.get_node("MenuBackdrop").visible = menu.visible
-	root.get_node("HUD").visible = Session.started and arena != null and not menu.visible and arena.round_state in ["building", "defending"]
+	root.get_node("HUD").visible = Session.started and arena != null and not menu.visible and arena.round_state in [RoundState.BUILDING, RoundState.DEFENDING]
 	var column := menu.get_node("Content")
 	var title := column.get_node("Title") as Label
 	var subtitle := column.get_node("Subtitle") as Label
@@ -206,14 +206,14 @@ func _process(_delta: float) -> void:
 	var upgrades: String = arena.progression.summary(multiplayer.get_unique_id())
 	details.text = "YOUR AWAKENINGS\n" + (upgrades if not upgrades.is_empty() else "Clear a wave to choose your first Awakening.")
 	var help_text := "The shared world keeps running while this menu is open."
-	if arena.round_state == "lost":
+	if arena.round_state == RoundState.LOST:
 		title.text = "RELIC LOST"
 		subtitle.text = "REACHED WAVE %d / %d" % [arena.progression.wave, arena.wave_count]
 		help_text = "Start a new run to try again." if Session.is_host() else "Waiting for the host to start a new run."
-	elif arena.round_state == "cleared":
+	elif arena.round_state == RoundState.CLEARED:
 		title.text = "RUN COMPLETE"
 		subtitle.text = "%d WAVES DEFENDED" % arena.wave_count
 		help_text = "The relic survived. Start a new run for new card choices." if Session.is_host() else "The relic survived. Waiting for the host."
-	elif arena.round_state == "building":
+	elif arena.round_state == RoundState.BUILDING:
 		help_text = "Build defenses before the timer expires. The shared world keeps running while this menu is open."
 	if Time.get_ticks_msec() * 0.001 >= _message_until: status.text = help_text

@@ -47,7 +47,7 @@ func clear() -> void:
 	_message_left=0
 
 func select(kind: String) -> void:
-	if not SCENES.has(kind) or not Session.started or arena.round_state!="building":return
+	if not SCENES.has(kind) or not Session.started or arena.round_state!=RoundState.BUILDING:return
 	if selected==kind:
 		cancel()
 		return
@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 		if _wait_left<=0:_waiting=false
 	if not is_building():return
 	var own=arena.actors.get(multiplayer.get_unique_id())
-	if not Session.started or arena.round_state!="building" or not own or own.health<=0:
+	if not Session.started or arena.round_state!=RoundState.BUILDING or not own or own.health<=0:
 		cancel()
 		return
 	preview.visible=Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and not Session.overlay_active
@@ -165,7 +165,7 @@ func validate(peer: int,kind: String,p: Vector3,yaw: float) -> Dictionary:
 	p.y=height
 	result.position=p
 	var own=arena.actors.get(peer)
-	if not Session.started or arena.round_state!="building" or not own or own.health<=0:
+	if not Session.started or arena.round_state!=RoundState.BUILDING or not own or own.health<=0:
 		result.reason="Build during the build phase while alive"
 		return result
 	if own.global_position.distance_to(p)>REACH:
@@ -282,7 +282,7 @@ func _request_remove(id: String,epoch: int) -> void:
 	if Session.is_host():_remove_owned(multiplayer.get_remote_sender_id(),id,epoch)
 
 func _remove_owned(peer: int,id: String,epoch: int) -> void:
-	if not Session.started or arena.round_state!="building" or epoch!=arena.round_serial or not placed.has(id) or not arena.actors.has(peer):return
+	if not Session.started or arena.round_state!=RoundState.BUILDING or epoch!=arena.round_serial or not placed.has(id) or not arena.actors.has(peer):return
 	var defense=placed[id]
 	var own=arena.actors[peer]
 	if defense.owner_peer!=peer or own.health<=0 or own.global_position.distance_to(defense.global_position)>REACH:

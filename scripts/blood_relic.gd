@@ -14,7 +14,7 @@ func ballista_bonus(peer: int) -> float:
 	return BALLISTA_BONUS + 0.15 * arena.progression.stacks(peer, "crimson_bolts")
 
 func apply_bleed(enemy: Node, peer: int, extra_duration: float = 0.0) -> void:
-	if not Session.is_host() or arena.round_state != "defending": return
+	if not Session.is_host() or arena.round_state != RoundState.DEFENDING: return
 	if not arena.actors.has(peer) or not enemy.active or enemy.health <= 0: return
 	var id := str(enemy.name)
 	if not wounds.has(id): wounds[id] = {}
@@ -32,7 +32,7 @@ func on_shockwave_hit(enemy: Node, peer: int) -> void:
 	if count > 0: apply_bleed(enemy, peer, (count - 1) * 1.5)
 
 func simulate(delta: float) -> void:
-	if not Session.is_host() or arena.round_state != "defending": return
+	if not Session.is_host() or arena.round_state != RoundState.DEFENDING: return
 	for id in wounds.keys():
 		var enemy = arena.enemies.get(id)
 		if not is_instance_valid(enemy) or not enemy.active or enemy.health <= 0:

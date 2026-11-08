@@ -23,7 +23,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func cast_local() -> void:
-	if arena.builder.is_building() or not Session.started or arena.round_state!="defending": return
+	if arena.builder.is_building() or not Session.started or arena.round_state!=RoundState.DEFENDING: return
 	if Session.is_host(): accept(multiplayer.get_unique_id(),arena.camera_yaw+PI,arena.round_serial)
 	else: request_cast.rpc_id(1,arena.camera_yaw+PI,arena.round_serial)
 
@@ -32,7 +32,7 @@ func request_cast(yaw: float, epoch: int) -> void:
 	if Session.is_host(): accept(multiplayer.get_remote_sender_id(),yaw,epoch)
 
 func accept(peer: int,yaw: float,epoch: int) -> bool:
-	if not Session.is_host() or not Session.started or arena.round_state!="defending" or epoch!=arena.round_serial or not is_finite(yaw): return false
+	if not Session.is_host() or not Session.started or arena.round_state!=RoundState.DEFENDING or epoch!=arena.round_serial or not is_finite(yaw): return false
 	var actor=arena.actors.get(peer)
 	if not actor or actor.health<=0 or not actor.grounded or actor.attack_remaining>0 or actor.cast_remaining>0 or arena._now<float(ready_at.get(peer,0)): return false
 	serial+=1
@@ -44,7 +44,7 @@ func accept(peer: int,yaw: float,epoch: int) -> bool:
 
 func simulate(delta: float) -> void:
 	if not Session.is_host(): return
-	if arena.round_state!="defending":
+	if arena.round_state!=RoundState.DEFENDING:
 		cancel_active()
 		return
 	for peer in casts.keys():
@@ -120,7 +120,7 @@ func apply_snapshot(state: Dictionary) -> void:
 		if peer==multiplayer.get_unique_id(): client_cooldown=float(cast.cooldown)
 
 func hint() -> String:
-	if arena.round_state!="defending": return "Q  Shockwave • available during combat"
+	if arena.round_state!=RoundState.DEFENDING: return "Q  Shockwave • available during combat"
 	var remaining:float=maxf(0,float(ready_at.get(multiplayer.get_unique_id(),0))-arena._now) if Session.is_host() else client_cooldown
 	return "Q  Shockwave • Ready" if remaining<=0 else "Q  Shockwave • %.1f s"%remaining
 

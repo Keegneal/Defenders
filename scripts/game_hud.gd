@@ -21,7 +21,7 @@ func _process(_delta: float) -> void:
 	if not arena or not is_visible_in_tree(): return
 	var peer := multiplayer.get_unique_id()
 	var actor = arena.actors.get(peer)
-	var building: bool = arena.round_state == "building"
+	var building: bool = arena.round_state == RoundState.BUILDING
 	var alive: bool = actor != null and actor.health > 0
 	content.get_node("Context").text = arena.level_name().split("/")[0].strip_edges().to_upper()
 	content.get_node("Party").text = "%s  ·  %d defender%s" % [Session.transport, Session.players.size(), "" if Session.players.size() == 1 else "s"]

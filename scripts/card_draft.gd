@@ -31,7 +31,7 @@ func _process(_delta: float) -> void:
 	center.pivot_offset = center.size * 0.5
 	center.scale = Vector2.ONE * factor
 	if not arena: return
-	visible = Session.started and arena.round_state == "drafting"
+	visible = Session.started and arena.round_state == RoundState.DRAFTING
 	if not visible:
 		_pending = false
 		return
@@ -72,7 +72,7 @@ func _process(_delta: float) -> void:
 	column.get_node("Owned").text = "Your run: " + (summary if not summary.is_empty() else "No upgrades yet")
 
 func _choose(index: int) -> void:
-	if not arena or arena.round_state != "drafting" or _pending or index >= _offer.size(): return
+	if not arena or arena.round_state != RoundState.DRAFTING or _pending or index >= _offer.size(): return
 	if arena.progression.chosen.has(multiplayer.get_unique_id()): return
 	_pending = true
 	arena.progression.choose_local(str(_offer[index]))

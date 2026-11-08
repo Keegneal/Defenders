@@ -29,7 +29,7 @@ var actors: Dictionary = {}
 var enemies: Dictionary = {}
 var traps: Dictionary = {}
 var objective: StaticBody3D
-var round_state := "ready"
+var round_state := RoundState.READY
 var round_serial := 0
 var round_elapsed := 0.0
 var build_remaining := 0.0
@@ -108,14 +108,14 @@ func _prepare_wave() -> void:
 		enemies[str(enemy.name)] = enemy
 
 func can_move() -> bool:
-	return round_state == "building" or round_state == "defending"
+	return round_state == RoundState.BUILDING or round_state == RoundState.DEFENDING
 
 func spawned_enemies() -> int:
 	return enemies.values().filter(func(enemy): return enemy.active).size()
 
 func _begin_wave() -> void:
-	if not Session.is_host() or round_state != "building": return
-	round_state = "defending"
+	if not Session.is_host() or round_state != RoundState.BUILDING: return
+	round_state = RoundState.DEFENDING
 	build_remaining = 0.0
 	round_elapsed = 0.0
 	_round_started_at = _now
@@ -131,7 +131,7 @@ func _collect_traps() -> void:
 
 func _on_enemy_struck(actor: CharacterBody3D, amount: int) -> void:
 	# Shared per-victim grace prevents a crowd dealing fifty hits in one tick.
-	if not Session.is_host() or round_state != "defending" or actor.health <= 0: return
+	if not Session.is_host() or round_state != RoundState.DEFENDING or actor.health <= 0: return
 	var id: int = actor.peer_id
 	if actors.get(id) != actor or _now < float(_hurt_until.get(id,-1.0)): return
 	_hurt_until[id] = _now + player_hit_grace
@@ -194,7 +194,7 @@ func _begin() -> void:
 	if Session.is_host():
 		_start_round()
 	else:
-		round_state = "building"
+		round_state = RoundState.BUILDING
 		build_remaining = build_duration
 	var own = actors.get(multiplayer.get_unique_id())
 	if own:
@@ -242,7 +242,7 @@ func _reset() -> void:
 	objective.reset()
 	for sentinel in enemies.values(): sentinel.reset_for_round()
 	for trap in traps.values(): trap.reset_for_round()
-	round_state = "ready"
+	round_state = RoundState.READY
 	round_serial = 0
 	round_elapsed = 0.0
 	build_remaining = 0.0
@@ -250,7 +250,7 @@ func _reset() -> void:
 	overview.current = true
 
 func is_round_over() -> bool:
-	return round_state == "lost" or round_state == "cleared"
+	return round_state == RoundState.LOST or round_state == RoundState.CLEARED
 
 func living_enemies() -> int:
 	var count := 0
@@ -311,7 +311,7 @@ func _prepare_wave_phase(new_run: bool) -> void:
 	if new_run: builder.clear()
 	_collect_traps()
 	round_serial += 1
-	round_state = "building"
+	round_state = RoundState.BUILDING
 	build_remaining = build_duration
 	round_elapsed = 0.0
 	_round_started_at = _now
@@ -340,7 +340,7 @@ func _snap_camera() -> void:
 		camera_pivot.global_position = own.visual.global_position + Vector3(0, 1.45, 0)
 
 func _finish_round(result: String) -> void:
-	if result == "cleared" and progression.wave < wave_count: result = "drafting"
+	if result == RoundState.CLEARED and progression.wave < wave_count: result = RoundState.DRAFTING
 	blood.clear()
 	abilities.cancel_active()
 	for enemy in enemies.values(): enemy.stop_combat()
@@ -358,7 +358,7 @@ func _finish_round(result: String) -> void:
 		actor._jump_buffer_left = 0.0
 		actor.animation.speed_scale = 1.0
 	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if result == "drafting": progression.begin_draft()
+	if result == RoundState.DRAFTING: progression.begin_draft()
 
 func world_snapshot() -> Dictionary:
 	var states := {}
@@ -370,7 +370,7 @@ func world_snapshot() -> Dictionary:
 func _unhandled_input(event: InputEvent) -> void:
 	if not Session.started or Session.overlay_active:
 		return
-	if round_state == "drafting": return
+	if round_state == RoundState.DRAFTING: return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
@@ -413,7 +413,7 @@ func _physics_process(delta: float) -> void:
 	if not Session.is_host() and not _latest_snapshot.is_empty():
 		_apply_snapshot(_latest_snapshot.states, _latest_snapshot.world)
 		_latest_snapshot.clear()
-	if round_state == "defending" and _local_buffer_until >= _now and _local_buffer_until > 0.0 and _now >= _local_attack_ready:
+	if round_state == RoundState.DEFENDING and _local_buffer_until >= _now and _local_buffer_until > 0.0 and _now >= _local_attack_ready:
 		_local_buffer_until = 0.0
 		_begin_local_attack()
 	if not builder.is_building() and not Session.overlay_active and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -466,10 +466,10 @@ func _physics_process(delta: float) -> void:
 				actor.set_health(100)
 				actor.reset_jump()
 				_respawns[id] = 0.0
-	if round_state == "building":
+	if round_state == RoundState.BUILDING:
 		build_remaining = maxf(0.0,build_duration-(_now-_round_started_at))
 		if build_remaining <= 0.0: _begin_wave()
-	if round_state == "defending":
+	if round_state == RoundState.DEFENDING:
 		round_elapsed = _now - _round_started_at
 		blood.simulate(delta)
 		abilities.simulate(delta)
@@ -478,9 +478,9 @@ func _physics_process(delta: float) -> void:
 		builder.simulate(delta)
 		_resolve_hits()
 		if objective.health <= 0:
-			_finish_round("lost")
+			_finish_round(RoundState.LOST)
 		elif living_enemies() == 0:
-			_finish_round("cleared")
+			_finish_round(RoundState.CLEARED)
 	_ticks += 1
 	if _ticks % 3 == 0:
 		_snapshot_tick += 1
@@ -531,7 +531,7 @@ func _submit_commands(commands: Array) -> void:
 
 func attack_local() -> void:
 	if builder.is_building(): return
-	if not Session.started or round_state != "defending":
+	if not Session.started or round_state != RoundState.DEFENDING:
 		return
 	var own = actors.get(multiplayer.get_unique_id())
 	if own == null or own.health <= 0 or own.cast_remaining>0:
@@ -563,7 +563,7 @@ func _begin_local_attack() -> void:
 		_outgoing_attack = {"request":_local_attack_request,"step":_local_combo_step,"yaw":desired_yaw,"predicted_yaw":yaw}
 
 func _accept_attack(id: int, yaw: float, request: int) -> void:
-	if not Session.started or round_state != "defending" or not actors.has(id) or not is_finite(yaw):
+	if not Session.started or round_state != RoundState.DEFENDING or not actors.has(id) or not is_finite(yaw):
 		return
 	if request <= int(_last_attack_requests[id]) or request > int(_last_attack_requests[id]) + 1024:
 		return
@@ -659,7 +659,7 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	round_state = world.status
 	build_remaining = float(world.get("build_left",0.0))
-	if previous_state == "building" and round_state != "building": builder.cancel()
+	if previous_state == RoundState.BUILDING and round_state != RoundState.BUILDING: builder.cancel()
 	round_elapsed = world.elapsed
 	builder.apply_snapshot(world.get("defenses",{}))
 	objective.apply_health(world.core_hp)

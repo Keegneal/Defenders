@@ -78,7 +78,7 @@ func sync_roster() -> void:
 	if not Session.is_host(): return
 	for peer in arena.actors:
 		if not picks.has(peer): picks[peer] = []
-		if arena.round_state == "drafting" and not offers.has(peer):
+		if arena.round_state == RoundState.DRAFTING and not offers.has(peer):
 			var pool: Array = CARDS.keys()
 			# Keep each draft relevant to the equipped prototype relic.
 			var blood_card: String = BLOOD_CARDS[_rng.randi_range(0, BLOOD_CARDS.size() - 1)]
@@ -101,7 +101,7 @@ func request_card(card: String, epoch: int) -> void:
 	if Session.is_host(): choose(multiplayer.get_remote_sender_id(), card, epoch)
 
 func choose(peer: int, card: String, epoch: int) -> bool:
-	if not Session.is_host() or not Session.started or arena.round_state != "drafting" or epoch != arena.round_serial: return false
+	if not Session.is_host() or not Session.started or arena.round_state != RoundState.DRAFTING or epoch != arena.round_serial: return false
 	if not arena.actors.has(peer) or not Session.players.has(peer) or chosen.has(peer) or card not in offers.get(peer, []): return false
 	chosen[peer] = card
 	if not picks.has(peer): picks[peer] = []
@@ -111,7 +111,7 @@ func choose(peer: int, card: String, epoch: int) -> bool:
 	return true
 
 func _try_advance() -> void:
-	if arena.round_state != "drafting" or _advance_queued or arena.actors.is_empty(): return
+	if arena.round_state != RoundState.DRAFTING or _advance_queued or arena.actors.is_empty(): return
 	for peer in arena.actors:
 		if not chosen.has(peer): return
 	_advance_queued = true
@@ -119,7 +119,7 @@ func _try_advance() -> void:
 
 func _advance(epoch: int) -> void:
 	_advance_queued = false
-	if arena.round_state != "drafting" or arena.round_serial != epoch: return
+	if arena.round_state != RoundState.DRAFTING or arena.round_serial != epoch: return
 	for peer in arena.actors:
 		if not chosen.has(peer): return
 	wave += 1
