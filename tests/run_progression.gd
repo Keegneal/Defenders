@@ -34,7 +34,7 @@ func run() -> void:
 			break
 		var unique := {}
 		for offered in progression.offers[1]: unique[offered] = true
-		checks["draft_%d" % wave] = arena.round_state == "drafting" and unique.size() == 3 and progression.offers[1].all(func(id): return id in progression.CARDS)
+		checks["draft_%d" % wave] = arena.round_state == "drafting" and unique.size() == 3 and progression.offers[1].all(func(id): return CardCatalog.has(id))
 		var card: String = chosen_cards[wave - 1]
 		progression.offers[1] = [card, "echo", "bolts"]
 		var epoch: int = arena.round_serial
@@ -59,9 +59,9 @@ func run() -> void:
 		targets[i].active = true
 		targets[i].update_collision()
 	for i in range(3): await physics_frame
-	arena._hits = [{"id": 1, "start": arena._now - 0.01, "end": arena._now + 0.1, "serial": actor.attack_serial}]
-	arena._resolve_hits()
-	checks.cleave_and_damage_affect_combat = targets.all(func(e): return e.health == 124) and arena._hits.is_empty()
+	arena.melee._hits = [{"id": 1, "start": arena._now - 0.01, "end": arena._now + 0.1, "serial": actor.attack_serial}]
+	arena.melee.resolve_hits()
+	checks.cleave_and_damage_affect_combat = targets.all(func(e): return e.health == 124) and arena.melee._hits.is_empty()
 	# Future defenses inherit only their owner's upgrades.
 	progression.picks[1].append("bolts")
 	var ballista = arena.builder._spawn("UpgradedBallista", "ballista", Vector3(8, 2, -35), 0, 1)

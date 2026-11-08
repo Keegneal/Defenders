@@ -1,5 +1,4 @@
 extends Control
-const Catalog = preload("res://scripts/run_progression.gd")
 var arena: Node
 var _epoch := -1
 var _pending := false
@@ -49,17 +48,13 @@ func _process(_delta: float) -> void:
 		var card = column.get_node("Cards/Card%d/Column" % (i + 1))
 		var available := i < _offer.size()
 		var id: String = str(_offer[i]) if available else ""
-		var category := "DEFENSE" if id in ["bolts", "masonry"] else ("ABILITY" if id in ["focus", "echo"] else "SWORD")
-		var accent := Color("8bc5be") if category == "DEFENSE" else (Color("bda4e4") if category == "ABILITY" else Color("e5bd79"))
-		if id in Catalog.BLOOD_CARDS:
-			category = "BLOOD · " + ("DEFENSE" if id == "crimson_bolts" else "ABILITY" if id == "blood_tide" else "BLEED")
-			accent = Color("ee8497")
-		card.get_node("Category").text = category if available else "UPGRADE"
+		var accent := CardCatalog.accent(id) if available else Color("e5bd79")
+		card.get_node("Category").text = CardCatalog.label(id) if available else "UPGRADE"
 		card.get_node("Category").modulate = accent
 		_card_styles[i].border_color = accent
 		card.get_parent().modulate = Color(1, 1, 1, 0.45) if picked and progression.chosen[peer] != id else Color.WHITE
-		card.get_node("Title").text = str(Catalog.CARDS[id].title) if available else "Receiving offer…"
-		card.get_node("Description").text = str(Catalog.CARDS[id].text) if available else "Waiting for the host."
+		card.get_node("Title").text = CardCatalog.title(id) if available else "Receiving offer…"
+		card.get_node("Description").text = CardCatalog.text(id) if available else "Waiting for the host."
 		var stacks: int = progression.stacks(peer, id)
 		card.get_node("Stacks").text = ("OWNED ×%d" % stacks if picked and progression.chosen[peer] == id else "STACK %d → %d" % [stacks, stacks + 1]) if available else ""
 		card.get_node("Choose").disabled = not available or picked or _pending

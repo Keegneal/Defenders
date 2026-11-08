@@ -1,17 +1,5 @@
 extends Node
 ## Host owns the run, random personal card drafts and accumulated upgrades.
-const CARDS := {
-	"edge": {"title": "Tempered Edge", "text": "+20% sword damage."},
-	"cleave": {"title": "Sweeping Blows", "text": "Sword swings hit one additional enemy."},
-	"echo": {"title": "Resonant Shockwave", "text": "+25% shockwave damage."},
-	"focus": {"title": "Quickening", "text": "−15% base shockwave cooldown."},
-	"bolts": {"title": "Heavy Bolts", "text": "+20% ballista damage.\nApplies to defenses you own."},
-	"masonry": {"title": "Reinforced Frames", "text": "+25% defense maximum health.\nAdds the extra health to your existing defenses."},
-	"deep_wounds": {"title": "Deep Wounds", "text": "+2 bleed damage per second.\nApplies to wounds you inflict."},
-	"crimson_bolts": {"title": "Crimson Bolts", "text": "+15 percentage points to your ballistas' damage bonus against bleeding enemies."},
-	"blood_tide": {"title": "Blood Tide", "text": "Shockwave also inflicts bleed.\nFurther stacks add 1.5 seconds to its bleed duration."},
-}
-const BLOOD_CARDS := ["deep_wounds", "crimson_bolts", "blood_tide"]
 var serial := 0
 var wave := 1
 var enemy_count := 0
@@ -79,11 +67,12 @@ func sync_roster() -> void:
 	for peer in arena.actors:
 		if not picks.has(peer): picks[peer] = []
 		if arena.round_state == RoundState.DRAFTING and not offers.has(peer):
-			var pool: Array = CARDS.keys()
+			var pool: Array = CardCatalog.CARDS.keys()
 			# Keep each draft relevant to the equipped prototype relic.
-			var blood_card: String = BLOOD_CARDS[_rng.randi_range(0, BLOOD_CARDS.size() - 1)]
-			var offer: Array = [blood_card]
-			pool.erase(blood_card)
+			var relic_pool: Array = CardCatalog.relic_cards("blood")
+			var relic_card: String = relic_pool[_rng.randi_range(0, relic_pool.size() - 1)]
+			var offer: Array = [relic_card]
+			pool.erase(relic_card)
 			for i in range(2):
 				var index := _rng.randi_range(0, pool.size() - 1)
 				offer.append(pool[index])
@@ -149,9 +138,9 @@ func apply_upgrades() -> void:
 
 func summary(peer: int) -> String:
 	var names: Array[String] = []
-	for card in CARDS:
+	for card in CardCatalog.CARDS:
 		var count := stacks(peer, card)
-		if count > 0: names.append(str(CARDS[card].title) + (" ×%d" % count if count > 1 else ""))
+		if count > 0: names.append(CardCatalog.title(card) + (" ×%d" % count if count > 1 else ""))
 	return " • ".join(names)
 
 func snapshot() -> Dictionary:

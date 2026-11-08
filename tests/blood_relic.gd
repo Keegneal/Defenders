@@ -41,8 +41,8 @@ func run() -> void:
 	actor.attack_yaw = 0.0
 	actor.attack_serial += 1
 	for i in range(3): await physics_frame
-	arena._hits = [{"id": 1, "start": arena._now - 0.01, "end": arena._now + 0.1, "serial": actor.attack_serial}]
-	arena._resolve_hits()
+	arena.melee._hits = [{"id": 1, "start": arena._now - 0.01, "end": arena._now + 0.1, "serial": actor.attack_serial}]
+	arena.melee.resolve_hits()
 	checks.real_sword_applies_bleed = enemy.health == 90 and enemy.bleed_remaining > 2.9
 	arena.blood.simulate(0.49)
 	checks.no_early_bleed_tick = enemy.health == 90
@@ -116,7 +116,7 @@ func run() -> void:
 	for i in range(12):
 		arena.progression.begin_draft()
 		var offer: Array = arena.progression.offers[1]
-		checks["relic_offer_%d" % i] = offer.size() == 3 and offer[0] != offer[1] and offer[1] != offer[2] and offer[0] != offer[2] and offer.any(func(id): return id in arena.progression.BLOOD_CARDS)
+		checks["relic_offer_%d" % i] = offer.size() == 3 and offer[0] != offer[1] and offer[1] != offer[2] and offer[0] != offer[2] and offer.any(func(id): return id in CardCatalog.relic_cards("blood"))
 	arena._finish_round("lost")
 	arena.restart_round()
 	checks.restart_resets_blood_upgrades = arena.progression.picks[1].is_empty() and arena.blood.wounds.is_empty() and arena.builder.placed.is_empty()
