@@ -2,8 +2,6 @@ extends Node3D
 ## Fixed-rate host simulation with sequenced input, client replay, and snapshots.
 const PLAYER_SCENE = preload("res://scenes/actors/player.tscn")
 const DamageNumber = preload("res://scripts/damage_number.gd")
-const Combat = preload("res://scripts/combat.gd")
-const ATTACK_DAMAGE := Combat.DAMAGE
 @export_group("Wave test")
 @export_range(1,8,1) var wave_count := 5
 @export_range(0.0,120.0,1.0) var build_duration := 60.0
@@ -303,7 +301,7 @@ func _physics_process(delta: float) -> void:
 				_respawns[id] = _now + 4.0
 			elif _now >= float(_respawns[id]):
 				actor.position = _spawn_position(actor.spawn_slot)
-				actor.set_health(100)
+				actor.set_health(actor.stats.max_health)
 				actor.reset_jump()
 				_respawns[id] = 0.0
 	if round_state == RoundState.BUILDING:

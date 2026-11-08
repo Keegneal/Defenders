@@ -99,7 +99,7 @@ func _process(delta: float) -> bool:
 				var n: int = progression.wave - 1
 				checks["personal_cards_%d" % n] = progression.picks[client] == CLIENT_CARDS.slice(0, n) and progression.picks[1].size() == n
 				checks["defenses_persist_%d" % n] = defense.get_instance_id() == first_defense_id and defense.max_health == 600 + 150 * n and defense.health == defense.max_health - 100 and arena.objective.health == 850
-				checks["owner_stats_%d" % n] = arena.builder.placed.ClientDefense.shot_damage == (48 if n >= 2 else 40) and arena.builder.placed.ClientDefense.max_health == 400 and arena.actors[client].melee_damage == 36
+				checks["owner_stats_%d" % n] = arena.builder.placed.ClientDefense.shot_damage == (48 if n >= 2 else 40) and arena.builder.placed.ClientDefense.max_health == 400 and arena.actors[client].stats.melee_damage == 36
 				checks["wave_stats_%d" % n] = arena.enemies.values()[0].max_health == roundi((120 + 10 * n) * 1.1) and progression.enemy_count == 42 + 7 * n and progression.party_size == 2
 		if arena.round_state == "drafting" and not selected.has(arena.round_serial) and progression.offers.has(client):
 			selected[arena.round_serial] = true
@@ -111,11 +111,11 @@ func _process(delta: float) -> bool:
 			progression.request_card.rpc_id(1, "masonry", arena.round_serial - 1)
 		if progression.serial == 1 and arena.round_state == "cleared" and not sent_win:
 			sent_win = true
-			checks.client_victory = progression.wave == 5 and progression.picks[client] == CLIENT_CARDS and arena.actors[client].cleave_targets == 2 and is_equal_approx(progression.shockwave_cooldown(client), 10.2)
+			checks.client_victory = progression.wave == 5 and progression.picks[client] == CLIENT_CARDS and arena.actors[client].stats.cleave_targets == 2 and is_equal_approx(progression.stats_for(client).shockwave_cooldown, 10.2)
 			handshake.confirm_win.rpc_id(1)
 		if progression.serial == 2 and not sent_reset:
 			sent_reset = true
-			checks.client_restart = progression.wave == 1 and progression.picks[client].is_empty() and arena.builder.placed.is_empty() and arena.objective.health == 900 and arena.actors[client].melee_damage == 30
+			checks.client_restart = progression.wave == 1 and progression.picks[client].is_empty() and arena.builder.placed.is_empty() and arena.objective.health == 900 and arena.actors[client].stats.melee_damage == 30
 			handshake.confirm_reset.rpc_id(1)
 		if sent_reset:
 			reset_wait += delta

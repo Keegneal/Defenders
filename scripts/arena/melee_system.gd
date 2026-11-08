@@ -187,12 +187,12 @@ func resolve_hits() -> void:
 			if direction.length() > Combat.REACH or Combat.forward(actor.attack_yaw).dot(direction.normalized()) < cos(deg_to_rad(Combat.HALF_ARC)): continue
 			var ray := PhysicsRayQueryParameters3D.create(actor.global_position + Vector3.UP, sentinel.global_position + Vector3.UP, 1)
 			if not actor.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): continue
-			var damage: int = actor.melee_damage
+			var damage: int = actor.stats.melee_damage
 			sentinel.damage(damage)
 			strike.emit(sentinel, hit.id)
 			sentinel.stagger(direction.normalized())
 			hit_count += 1
 			var contact: Vector3 = sentinel.global_position + Vector3.UP * 1.3 - direction.normalized() * 0.45
 			arena.report_hit(hit.id, sentinel, contact, damage)
-			if hit_count >= actor.cleave_targets: break
+			if hit_count >= actor.stats.cleave_targets: break
 		if hit_count > 0: _hits.remove_at(index)

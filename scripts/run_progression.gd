@@ -121,21 +121,23 @@ func _advance(epoch: int) -> void:
 func stacks(peer: int, card: String) -> int:
 	return picks.get(peer, []).count(card)
 
-func shockwave_damage(peer: int) -> int:
-	return roundi(arena.abilities.DAMAGE * (1.0 + 0.25 * stacks(peer, "echo")))
-
-func shockwave_cooldown(peer: int) -> float:
-	return arena.abilities.COOLDOWN * maxf(0.4, 1.0 - 0.15 * stacks(peer, "focus"))
+func stats_for(peer: int) -> PlayerStats:
+	var actor = arena.actors.get(peer)
+	if actor: return actor.stats
+	# Defenses and in-flight abilities can outlast a player's connection.
+	var stats := PlayerStats.new()
+	stats.apply_awakenings(picks.get(peer, []))
+	return stats
 
 func configure_defense(defense: Node) -> void:
-	defense.set_upgrade_stats(1.0 + 0.2 * stacks(defense.owner_peer, "bolts"), 1.0 + 0.25 * stacks(defense.owner_peer, "masonry"))
+	var stats := stats_for(defense.owner_peer)
+	defense.set_upgrade_stats(stats.ballista_damage_mult, stats.defense_health_mult)
 	defense.relic = arena.relic_for(defense.owner_peer)
 	defense.relic_damage_bonus = defense.relic.defense_damage_bonus(defense.owner_peer)
 
 func apply_upgrades() -> void:
 	for peer in arena.actors:
-		arena.actors[peer].melee_damage = roundi(arena.ATTACK_DAMAGE * (1.0 + 0.2 * stacks(peer, "edge")))
-		arena.actors[peer].cleave_targets = 1 + stacks(peer, "cleave")
+		arena.actors[peer].stats.apply_awakenings(picks.get(peer, []))
 	if Session.is_host():
 		for defense in arena.builder.placed.values(): configure_defense(defense)
 

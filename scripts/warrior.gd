@@ -14,9 +14,8 @@ var _jump_buffer_left := 0.0
 
 var peer_id := 0
 var spawn_slot := 0
-var health := 100
-var melee_damage := 30
-var cleave_targets := 1
+var stats := PlayerStats.new()
+var health := PlayerStats.KNIGHT_HEALTH
 var facing := 0.0
 var respawn_position := Vector3(0, 0.1, 6)
 var cast_serial := 0
@@ -283,7 +282,7 @@ func show_hit_stop() -> void:
 
 func set_health(value: int) -> void:
 	var before := health
-	health = clampi(value, 0, 100)
+	health = clampi(value, 0, stats.max_health)
 	if title:
 		_update_title()
 	if health < before and health > 0 and _action_time <= 0.0:
@@ -324,7 +323,7 @@ func reset_for_round(spawn: Vector3) -> void:
 	visual.position = Vector3.ZERO
 	pivot.rotation.y = facing
 	animation.speed_scale = 1.0
-	set_health(100)
+	set_health(stats.max_health)
 	_play("Idle_Weapon", 0.1)
 	_reset_render_history()
 

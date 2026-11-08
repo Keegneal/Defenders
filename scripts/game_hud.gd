@@ -38,7 +38,7 @@ func _process(_delta: float) -> void:
 	else:
 		content.get_node("WaveValue").text = "%d remaining" % arena.enemy_wave.living_enemies()
 		content.get_node("WaveDetails").text = "%d / %d deployed  ·  %d-player wave" % [arena.enemy_wave.spawned_enemies(), arena.progression.enemy_count, arena.progression.party_size]
-	content.get_node("PlayerStatus").text = "HEALTH   %d / 100" % actor.health if alive else "DEFEATED"
+	content.get_node("PlayerStatus").text = "HEALTH   %d / %d" % [actor.health, actor.stats.max_health] if alive else "DEFEATED"
 	content.get_node("PlayerStatus").modulate = Color.WHITE if alive and actor.health >= 25 else Color("f08e81")
 	content.get_node("PlayerBar").value = actor.health if actor else 0
 	var count: int = arena.progression.picks.get(peer, []).size()
@@ -64,7 +64,7 @@ func _process(_delta: float) -> void:
 		content.get_node("TargetBar").max_value = target.max_health
 		content.get_node("TargetBar").value = target.health
 	var remaining: float = maxf(0.0, float(arena.abilities.ready_at.get(peer, 0)) - arena.now()) if Session.is_host() else arena.abilities.client_cooldown
-	var total: float = arena.progression.shockwave_cooldown(peer)
+	var total: float = arena.progression.stats_for(peer).shockwave_cooldown
 	content.get_node("AbilityStatus").text = "Unavailable" if not alive else ("Combat only" if building else ("Ready" if remaining <= 0 else "%.1f s" % remaining))
 	content.get_node("AbilityStatus").modulate = Color("8ed7bb") if not building and remaining <= 0 else Color("b5a8cf")
 	content.get_node("AbilityBar").value = 0.0 if building or not alive else clampf(1.0 - remaining / total, 0.0, 1.0)

@@ -1,7 +1,5 @@
 extends Node3D
 ## Q sword cast. Host owns cooldowns, cast impacts and travelling wave hits.
-const DAMAGE := 30
-const COOLDOWN := 12.0
 const ANIMATION_SPEED := 1.4
 const CAST_TIME := 2.9666667 / ANIMATION_SPEED
 const IMPACT_TIME := (50.0 / 30.0) / ANIMATION_SPEED
@@ -36,7 +34,7 @@ func accept(peer: int,yaw: float,epoch: int) -> bool:
 	var actor=arena.actors.get(peer)
 	if not actor or actor.health<=0 or not actor.grounded or actor.attack_remaining>0 or actor.cast_remaining>0 or arena.now()<float(ready_at.get(peer,0)): return false
 	serial+=1
-	ready_at[peer]=arena.now()+arena.progression.shockwave_cooldown(peer)
+	ready_at[peer]=arena.now()+arena.progression.stats_for(peer).shockwave_cooldown
 	casts[peer]={"start":arena.now(),"yaw":wrapf(yaw,-PI,PI),"serial":serial,"fired":false}
 	arena.cancel_buffered_attack(peer)
 	actor.show_cast(serial,wrapf(yaw,-PI,PI),CAST_TIME)
@@ -76,7 +74,7 @@ func simulate(delta: float) -> void:
 			var query:=PhysicsRayQueryParameters3D.create(wave.origin+Vector3.UP,enemy.global_position+Vector3.UP,1)
 			if not get_world_3d().direct_space_state.intersect_ray(query).is_empty(): continue
 			wave.hits[str(enemy.name)]=true
-			var damage: int = arena.progression.shockwave_damage(wave.peer)
+			var damage: int = arena.progression.stats_for(wave.peer).shockwave_damage
 			enemy.damage(damage)
 			arena.relic_for(wave.peer).on_shockwave_hit(enemy, wave.peer)
 			enemy.knockback(flat / distance, 0.45, 3.0)
