@@ -16,7 +16,7 @@ func _run() -> void:
 	var enemies: Array = arena.enemies.values()
 	for enemy in enemies:
 		enemy.active = true
-		enemy._update_collision()
+		enemy.update_collision()
 	enemies[0].global_position = trap.to_global(Vector3(-1,0,0))
 	enemies[1].global_position = trap.to_global(Vector3(1,0,0))
 	enemies[2].global_position = trap.to_global(Vector3(20,0,0))

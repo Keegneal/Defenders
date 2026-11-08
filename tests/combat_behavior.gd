@@ -24,13 +24,13 @@ func _fresh() -> void:
 	for sentinel in arena.enemies.values():
 		sentinel.start_delay = 1000.0
 		sentinel.active = false
-		sentinel._update_collision()
+		sentinel.update_collision()
 	enemy = arena.enemies["SentinelWest"]
 	enemy.route_points.clear()
 	enemy.waypoint = 0
 	enemy.active = true
 	enemy.start_delay = 0.0
-	enemy._update_collision()
+	enemy.update_collision()
 	arena.camera_yaw = 0.0
 	arena.input_source = func(): return arena._movement_command(Vector2.ZERO)
 	var own = arena.actors[1]
@@ -126,13 +126,13 @@ func _run() -> void:
 	second.route_points.clear()
 	second.position = Vector3(0.7, 0, -2.2)
 	second.cooldown = 100.0
-	second._update_collision()
+	second.update_collision()
 	await physics_frame
 	arena.attack_local()
 	await _wait(0.4)
 	_check("nearest_of_multiple_enemies_hit_once", enemy.health == 150 and second.health == 180)
 	enemy.health = 0
-	enemy._update_collision()
+	enemy.update_collision()
 	second.position = Vector3(0, 0, -2.1)
 	await _wait(0.2)
 	arena.attack_local()
@@ -140,7 +140,7 @@ func _run() -> void:
 	_check("dead_enemy_does_not_capture_next_attack", second.health == 150)
 	second.active = false
 	second.start_delay = 1000.0
-	second._update_collision()
+	second.update_collision()
 	await _wait(0.2)
 	arena.attack_local()
 	await _wait(0.4)

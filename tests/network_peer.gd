@@ -100,7 +100,7 @@ func _process(delta: float) -> bool:
 		attacker.move_speed = 0.0
 		attacker.start_delay = 0.0
 		attacker.active = true
-		attacker._update_collision()
+		attacker.update_collision()
 		phase = 1
 		phase_time = 0
 	if session.started:

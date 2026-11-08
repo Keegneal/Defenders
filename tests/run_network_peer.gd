@@ -79,7 +79,7 @@ func _process(delta: float) -> bool:
 		if progression.serial == 1 and arena.round_state == "defending" and phase_time > 0.65:
 			for enemy in arena.enemies.values():
 				enemy.health = 0
-				enemy._update_collision()
+				enemy.update_collision()
 			arena._finish_round("cleared")
 			if arena.round_state == "drafting":
 				progression.offers[1] = ["masonry", "echo", "focus"]

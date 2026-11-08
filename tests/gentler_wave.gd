@@ -70,7 +70,7 @@ func _run() -> void:
 	target.position=Vector3(8,2.05,-30.4)
 	target.active=true
 	target.health=60 # Separate two-hit sword mechanics fixture.
-	target._update_collision()
+	target.update_collision()
 	for i in range(3):await physics_frame
 	for hit in range(2):
 		actor.attack_serial+=1

@@ -127,7 +127,7 @@ func _collect_traps() -> void:
 	for trap in get_tree().get_nodes_in_group("defense_traps"):
 		if $Courtyard.is_ancestor_of(trap):
 			traps[str($Courtyard.get_path_to(trap))] = trap
-			if not trap.struck.is_connected(_on_trap_struck): trap.struck.connect(_on_trap_struck)
+			if not trap.struck.is_connected(report_trap_hit): trap.struck.connect(report_trap_hit)
 
 func _on_enemy_struck(actor: CharacterBody3D, amount: int) -> void:
 	# Shared per-victim grace prevents a crowd dealing fifty hits in one tick.
@@ -137,12 +137,21 @@ func _on_enemy_struck(actor: CharacterBody3D, amount: int) -> void:
 	_hurt_until[id] = _now + player_hit_grace
 	actor.set_health(actor.health-maxi(0,amount))
 
-func _on_trap_struck(enemy: Node3D, amount: int) -> void:
-	var contact := enemy.global_position + Vector3.UP*1.3
-	if Session.transport=="Solo":
-		_confirm_hit(0,str(enemy.name),contact,amount,round_serial)
+func now() -> float:
+	return _now
+
+func report_hit(attacker: int, enemy: Node3D, contact: Vector3, damage: int) -> void:
+	var enemy_id := str(enemy.name)
+	if Session.transport == "Solo":
+		_confirm_hit(attacker, enemy_id, contact, damage, round_serial)
 	else:
-		_confirm_hit.rpc(0,str(enemy.name),contact,amount,round_serial)
+		_confirm_hit.rpc(attacker, enemy_id, contact, damage, round_serial)
+
+func report_trap_hit(enemy: Node3D, amount: int) -> void:
+	report_hit(0, enemy, enemy.global_position + Vector3.UP * 1.3, amount)
+
+func cancel_buffered_attack(peer: int) -> void:
+	_attack_buffers.erase(peer)
 
 func _sync_roster() -> void:
 	for id in actors.keys():
@@ -304,6 +313,9 @@ func _start_round() -> void:
 	progression.reset_run()
 	_prepare_wave_phase(true)
 
+func advance_to_next_wave() -> void:
+	_prepare_wave_phase(false)
+
 func _prepare_wave_phase(new_run: bool) -> void:
 	blood.clear()
 	abilities.reset()
@@ -351,12 +363,7 @@ func _finish_round(result: String) -> void:
 	_hits.clear()
 	_attack_buffers.clear()
 	_outgoing_attack.clear()
-	for actor in actors.values():
-		actor.attack_remaining = 0.0
-		actor._action_time = 0.0
-		actor._hit_pause = 0.0
-		actor._jump_buffer_left = 0.0
-		actor.animation.speed_scale = 1.0
+	for actor in actors.values(): actor.stop_actions()
 	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if result == RoundState.DRAFTING: progression.begin_draft()
 
@@ -451,7 +458,7 @@ func _physics_process(delta: float) -> void:
 				actor.simulate(command.motion if can_move() else Vector2.ZERO, command.yaw, delta, can_move() and command.get("jump", false))
 				_last_input[id] = command.seq
 			else:
-				actor.simulate(Vector2.ZERO, actor.facing, delta, actor._jump_held)
+				actor.simulate(Vector2.ZERO, actor.facing, delta, actor.jump_held())
 		_cooldowns[id] = maxf(0.0, float(_cooldowns[id]) - delta)
 		if float(_cooldowns[id]) <= 0.0 and _attack_buffers.has(id):
 			var buffered: Dictionary = _attack_buffers[id]
@@ -615,10 +622,7 @@ func _resolve_hits() -> void:
 			sentinel.stagger(direction.normalized())
 			hit_count += 1
 			var contact: Vector3 = sentinel.global_position + Vector3.UP * 1.3 - direction.normalized() * 0.45
-			if Session.transport == "Solo":
-				_confirm_hit(hit.id, str(sentinel.name), contact, damage, round_serial)
-			else:
-				_confirm_hit.rpc(hit.id, str(sentinel.name), contact, damage, round_serial)
+			report_hit(hit.id, sentinel, contact, damage)
 			if hit_count >= actor.cleave_targets: break
 		if hit_count > 0: _hits.remove_at(index)
 

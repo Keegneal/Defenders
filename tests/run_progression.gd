@@ -26,7 +26,7 @@ func run() -> void:
 		checks["wave_%d_health" % wave] = arena.enemies.values()[0].max_health == 120 + (wave - 1) * 10
 		for enemy in arena.enemies.values():
 			enemy.health = 0
-			enemy._update_collision()
+			enemy.update_collision()
 		# Exercise the actual victory gate, not a separate test-only transition.
 		arena._physics_process(1.0 / 60.0)
 		if wave == 5:
@@ -57,7 +57,7 @@ func run() -> void:
 		targets[i].position = Vector3(7.4 + i * 1.2, 2.05, -30.4)
 		targets[i].health = 160
 		targets[i].active = true
-		targets[i]._update_collision()
+		targets[i].update_collision()
 	for i in range(3): await physics_frame
 	arena._hits = [{"id": 1, "start": arena._now - 0.01, "end": arena._now + 0.1, "serial": actor.attack_serial}]
 	arena._resolve_hits()

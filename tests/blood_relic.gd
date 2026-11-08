@@ -11,7 +11,7 @@ func prime() -> void:
 	enemy.health = 120
 	enemy.active = true
 	enemy.position = Vector3(0, 0, 2)
-	enemy._update_collision()
+	enemy.update_collision()
 
 func run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
@@ -33,7 +33,7 @@ func run() -> void:
 	for bean in arena.enemies.values():
 		bean.active = false
 		bean.start_delay = 1000.0
-		bean._update_collision()
+		bean.update_collision()
 	enemy = arena.enemies.values()[0]
 	prime()
 	var actor = arena.actors[1]

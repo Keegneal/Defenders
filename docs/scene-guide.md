@@ -15,7 +15,7 @@ Scenes represent reusable game objects, the level, and meaningful screens. Small
 | `maps/relic_hollow.tscn` | Earlier three-route greybox: village, mill crossing, cemetery terraces, relic courtyard and chapel access |
 | `maps/conwy_village.tscn` | Previous village with edited houses and the spike trap, retained |
 | `maps/relic_hall.tscn` | Earlier bridge and relic hall, retained as a reference |
-| `courtyard.tscn` | Original courtyard, retained as a reference |
+| `courtyard.tscn` | Original courtyard, used by the `tests/defense_behavior.gd` fixture |
 | `../assets/greybox/greybox_tiles_source.tscn` | Source meshes for the shared 2 m GridMap tile palette |
 | `buildings/house_small.tscn` | Drag-and-drop cottage prefab with ground-level origin and editable size/roof/colors |
 | `buildings/house_tall.tscn` | Tall house variant |

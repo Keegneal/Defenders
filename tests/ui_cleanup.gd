@@ -58,7 +58,7 @@ func run() -> void:
 	target.active = true
 	target.health = 90
 	arena.blood.apply_bleed(target, 1)
-	target._update_collision()
+	target.update_collision()
 	arena.abilities.ready_at[1] = arena._now + 6.0
 	arena.progression.picks[1] = ["edge", "edge", "focus"]
 	arena.progression.apply_upgrades()

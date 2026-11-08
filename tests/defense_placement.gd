@@ -60,7 +60,7 @@ func _run() -> void:
 	# An enemy that reaches the barrier attacks it, destroys it, then advances.
 	var enemy=arena.enemies["SentinelWest"]
 	enemy.active=true
-	enemy._update_collision()
+	enemy.update_collision()
 	enemy.global_position=Vector3(-32,0.05,22)
 	enemy.route_points=PackedVector3Array([Vector3(-32,0,14)])
 	enemy.waypoint=0
@@ -77,7 +77,7 @@ func _run() -> void:
 	checks.destroyed_barrier_removed=builder.placed.is_empty()
 	checks.enemy_continues_after_break=enemy.position.z<18
 	enemy.active=false
-	enemy._update_collision()
+	enemy.update_collision()
 	# This focused interaction fixture controls phases directly; bean_wave.gd
 	# verifies the real timed transition and full wave.
 	arena.round_state="building"
@@ -95,7 +95,7 @@ func _run() -> void:
 		enemy.health=enemy.max_health
 		enemy.cooldown=0
 		enemy.active=true
-		enemy._update_collision()
+		enemy.update_collision()
 		enemy.global_position=Vector3(-32,0.05,24)
 		enemy.route_points=PackedVector3Array([Vector3(-32,0,12)])
 		enemy.waypoint=0
@@ -112,7 +112,7 @@ func _run() -> void:
 		# Rear arc and world obstruction must prevent fire.
 		enemy.health=enemy.max_health
 		enemy.active=true
-		enemy._update_collision()
+		enemy.update_collision()
 		enemy.position=ballista.position-Vector3(0,0,5)
 		ballista._cooldown=0
 		ballista._bolt_active=false

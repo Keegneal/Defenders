@@ -36,16 +36,16 @@ func _key(index: int) -> String:
 
 func _count() -> int:
 	if kind == "defense":
-		return maxi(1, int((target.footprint(target.kind).x - actor._body_radius * 2.0) / 1.3) + 1)
+		return maxi(1, int((target.footprint(target.kind).x - actor.body_radius * 2.0) / 1.3) + 1)
 	return 6 if kind == "player" else 12
 
 func _point(index: int) -> Vector3:
 	var point: Vector3
 	if kind == "defense":
 		var footprint: Vector2 = target.footprint(target.kind)
-		var width: float = maxf(0.0, footprint.x - actor._body_radius * 2.0 - 0.2)
+		var width: float = maxf(0.0, footprint.x - actor.body_radius * 2.0 - 0.2)
 		var x := lerpf(-width * 0.5, width * 0.5, float(index) / maxf(1.0, _count() - 1.0)) if _count() > 1 else 0.0
-		point = target.to_global(Vector3(x, 0, side * (footprint.y * 0.5 + actor._body_radius + 0.15)))
+		point = target.to_global(Vector3(x, 0, side * (footprint.y * 0.5 + actor.body_radius + 0.15)))
 	else:
 		var angle := TAU * index / _count()
 		point = target.global_position + Vector3(sin(angle), 0, cos(angle)) * (1.3 if kind == "player" else 2.65)
@@ -93,10 +93,10 @@ func approach() -> void:
 		away.y = 0
 		if away.length_squared() < 0.01: away = Vector3.FORWARD
 		goal = target.global_position + away.normalized() * (2.6 if kind == "player" else 4.0)
-	actor._walk_toward(goal)
-	if actor._flat_distance(goal) < (0.75 if slot >= 0 else 0.25) and (slot < 0 or can_hit()):
+	actor.walk_toward(goal)
+	if actor.flat_distance(goal) < (0.75 if slot >= 0 else 0.25) and (slot < 0 or can_hit()):
 		actor.velocity = Vector3.ZERO
-		actor._face(target.global_position)
+		actor.face(target.global_position)
 		if slot >= 0 and actor.cooldown <= 0.0 and can_hit():
 			windup_left = maxf(0.01, actor.attack_windup)
 
@@ -105,10 +105,10 @@ func can_hit() -> bool:
 	if kind == "defense":
 		var local: Vector3 = target.to_local(actor.global_position)
 		var footprint: Vector2 = target.footprint(target.kind)
-		if local.z * side < 0 or absf(local.x) > footprint.x * 0.5 + 0.1 or absf(local.z) > footprint.y * 0.5 + actor._body_radius + 0.5: return false
-	elif actor._flat_distance(target.global_position) > (1.85 if kind == "player" else 2.85):
+		if local.z * side < 0 or absf(local.x) > footprint.x * 0.5 + 0.1 or absf(local.z) > footprint.y * 0.5 + actor.body_radius + 0.5: return false
+	elif actor.flat_distance(target.global_position) > (1.85 if kind == "player" else 2.85):
 		return false
-	return actor._line_clear(target.global_position + Vector3.UP * (1.0 if kind == "player" else 0.5), target)
+	return actor.line_clear(target.global_position + Vector3.UP * (1.0 if kind == "player" else 0.5), target)
 
 func tick(delta: float) -> bool:
 	if windup_left <= 0.0: return false
@@ -116,7 +116,7 @@ func tick(delta: float) -> bool:
 		cancel_attack()
 		actor.cooldown = maxf(actor.cooldown, 0.2)
 		return false
-	actor._face(target.global_position)
+	actor.face(target.global_position)
 	windup_left = maxf(0.0, windup_left - delta)
 	if windup_left <= 0.0:
 		if kind == "player": actor.struck_player.emit(target, actor.player_damage)

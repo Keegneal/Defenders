@@ -63,7 +63,7 @@ func _process(_delta: float) -> void:
 		if target.bleed_remaining > 0.0: content.get_node("TargetStatus").text += " · BLEED"
 		content.get_node("TargetBar").max_value = target.max_health
 		content.get_node("TargetBar").value = target.health
-	var remaining: float = maxf(0.0, float(arena.abilities.ready_at.get(peer, 0)) - arena._now) if Session.is_host() else arena.abilities.client_cooldown
+	var remaining: float = maxf(0.0, float(arena.abilities.ready_at.get(peer, 0)) - arena.now()) if Session.is_host() else arena.abilities.client_cooldown
 	var total: float = arena.progression.shockwave_cooldown(peer)
 	content.get_node("AbilityStatus").text = "Unavailable" if not alive else ("Combat only" if building else ("Ready" if remaining <= 0 else "%.1f s" % remaining))
 	content.get_node("AbilityStatus").modulate = Color("8ed7bb") if not building and remaining <= 0 else Color("b5a8cf")

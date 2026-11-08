@@ -62,7 +62,7 @@ func _run() -> void:
 				traversed[str(enemy.name)]=true
 				# Clear attackers after contact so the next bodies can reach the core.
 				# A separated crowd cannot fit all fifty into the same arrival point.
-				if enemy.health>0 and enemy.cooldown>0 and enemy._flat_distance(arena.objective.global_position)<2.9 and traversed.size()<50:
+				if enemy.health>0 and enemy.cooldown>0 and enemy.flat_distance(arena.objective.global_position)<2.9 and traversed.size()<50:
 					enemy.damage(enemy.max_health)
 		if traversed.size()==50:break
 	checks.all_routes_traversable=traversed.size()==50

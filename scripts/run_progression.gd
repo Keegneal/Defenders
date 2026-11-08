@@ -66,7 +66,7 @@ func configure_wave() -> void:
 		enemy.reset_for_round()
 		if index >= enemy_count:
 			enemy.health = 0
-			enemy._update_collision()
+			enemy.update_collision()
 		index += 1
 
 func begin_draft() -> void:
@@ -125,7 +125,7 @@ func _advance(epoch: int) -> void:
 	wave += 1
 	offers.clear()
 	chosen.clear()
-	arena._prepare_wave_phase(false)
+	arena.advance_to_next_wave()
 
 func stacks(peer: int, card: String) -> int:
 	return picks.get(peer, []).count(card)

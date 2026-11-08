@@ -34,11 +34,11 @@ func request_cast(yaw: float, epoch: int) -> void:
 func accept(peer: int,yaw: float,epoch: int) -> bool:
 	if not Session.is_host() or not Session.started or arena.round_state!=RoundState.DEFENDING or epoch!=arena.round_serial or not is_finite(yaw): return false
 	var actor=arena.actors.get(peer)
-	if not actor or actor.health<=0 or not actor.grounded or actor.attack_remaining>0 or actor.cast_remaining>0 or arena._now<float(ready_at.get(peer,0)): return false
+	if not actor or actor.health<=0 or not actor.grounded or actor.attack_remaining>0 or actor.cast_remaining>0 or arena.now()<float(ready_at.get(peer,0)): return false
 	serial+=1
-	ready_at[peer]=arena._now+arena.progression.shockwave_cooldown(peer)
-	casts[peer]={"start":arena._now,"yaw":wrapf(yaw,-PI,PI),"serial":serial,"fired":false}
-	arena._attack_buffers.erase(peer)
+	ready_at[peer]=arena.now()+arena.progression.shockwave_cooldown(peer)
+	casts[peer]={"start":arena.now(),"yaw":wrapf(yaw,-PI,PI),"serial":serial,"fired":false}
+	arena.cancel_buffered_attack(peer)
 	actor.show_cast(serial,wrapf(yaw,-PI,PI),CAST_TIME)
 	return true
 
@@ -54,7 +54,7 @@ func simulate(delta: float) -> void:
 			casts.erase(peer)
 			if actor: actor.cast_remaining=0
 			continue
-		var age:float=arena._now-float(cast.start)
+		var age:float=arena.now()-float(cast.start)
 		if not cast.fired and age>=IMPACT_TIME:
 			cast.fired=true
 			var origin:Vector3=actor.global_position
@@ -79,11 +79,8 @@ func simulate(delta: float) -> void:
 			var damage: int = arena.progression.shockwave_damage(wave.peer)
 			enemy.damage(damage)
 			arena.blood.on_shockwave_hit(enemy, wave.peer)
-			enemy.stagger(flat/distance)
-			enemy._stagger=0.45
-			enemy._push=flat/distance*3.0
-			if Session.transport=="Solo": arena._confirm_hit(wave.peer,str(enemy.name),enemy.global_position+Vector3.UP,damage,arena.round_serial)
-			else: arena._confirm_hit.rpc(wave.peer,str(enemy.name),enemy.global_position+Vector3.UP,damage,arena.round_serial)
+			enemy.knockback(flat / distance, 0.45, 3.0)
+			arena.report_hit(wave.peer, enemy, enemy.global_position + Vector3.UP, damage)
 		if float(wave.age)>RANGE/SPEED: waves.erase(key)
 
 func cancel_active() -> void:
@@ -102,7 +99,7 @@ func snapshot() -> Dictionary:
 	var players:Dictionary={}
 	for peer in arena.actors:
 		var actor=arena.actors[peer]
-		players[peer]={"serial":actor.cast_serial,"left":actor.cast_remaining,"yaw":actor.cast_yaw,"cooldown":maxf(0,float(ready_at.get(peer,0))-arena._now)}
+		players[peer]={"serial":actor.cast_serial,"left":actor.cast_remaining,"yaw":actor.cast_yaw,"cooldown":maxf(0,float(ready_at.get(peer,0))-arena.now())}
 	var visible_waves:Dictionary={}
 	for key in waves:
 		var wave:Dictionary=waves[key]
@@ -121,7 +118,7 @@ func apply_snapshot(state: Dictionary) -> void:
 
 func hint() -> String:
 	if arena.round_state!=RoundState.DEFENDING: return "Q  Shockwave • available during combat"
-	var remaining:float=maxf(0,float(ready_at.get(multiplayer.get_unique_id(),0))-arena._now) if Session.is_host() else client_cooldown
+	var remaining:float=maxf(0,float(ready_at.get(multiplayer.get_unique_id(),0))-arena.now()) if Session.is_host() else client_cooldown
 	return "Q  Shockwave • Ready" if remaining<=0 else "Q  Shockwave • %.1f s"%remaining
 
 func _process(delta: float) -> void:

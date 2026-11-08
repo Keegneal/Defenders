@@ -94,7 +94,7 @@ func _process(delta: float) -> bool:
 				checks.bounded_prediction_corrections = maximum_correction < 0.12 and samples > 60
 				checks.no_render_hop_on_correction = maximum_render_error < 0.0001
 				checks.no_animation_restarts = animation_restarts == 0
-				checks.swings_do_not_trigger_jump = maximum_height < 0.11 and not own._jump_held
+				checks.swings_do_not_trigger_jump = maximum_height < 0.11 and not own.jump_held()
 				_finish(true)
 	elif running > 10.0:
 		for id in arena.actors:

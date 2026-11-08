@@ -79,7 +79,7 @@ func _process(delta: float) -> bool:
 			enemy.move_speed=0
 			enemy.active=true
 			enemy.start_delay=0
-			enemy._update_collision()
+			enemy.update_collision()
 			advance(3)
 		elif phase==3 and builder.placed.size()==3:
 			checks.client_reclaim_authoritative=true

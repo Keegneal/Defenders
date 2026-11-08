@@ -123,7 +123,7 @@ func _run() -> void:
 	await _wait(0.15)
 	checks.round_over_cannot_jump = own.velocity.y <= 0.0 and own.grounded
 	arena.restart_round()
-	checks.restart_clears_jump_state = not own._jump_held and own._jump_buffer_left == 0.0 and own.velocity.y == 0.0
+	checks.restart_clears_jump_state = not own.jump_held() and own._jump_buffer_left == 0.0 and own.velocity.y == 0.0
 	var passed := true
 	for result in checks.values(): passed = passed and bool(result)
 	print("JUMP_TEST ", JSON.stringify({"passed": passed, "checks": checks}))

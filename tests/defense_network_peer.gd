@@ -53,7 +53,7 @@ func _process(delta: float) -> bool:
 				sentinel.start_delay = 0.0
 				sentinel.move_speed = 8.0
 				sentinel.active = true
-				sentinel._update_collision()
+				sentinel.update_collision()
 			arena.enemies["SentinelWest"].damage(30)
 			arena.objective.damage(60)
 			phase = 1

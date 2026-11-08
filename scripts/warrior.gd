@@ -44,6 +44,16 @@ var _previous_position := Vector3.ZERO
 var _current_position := Vector3.ZERO
 var _prediction_offset := Vector3.ZERO
 
+func stop_actions() -> void:
+	attack_remaining = 0.0
+	_action_time = 0.0
+	_hit_pause = 0.0
+	_jump_buffer_left = 0.0
+	animation.speed_scale = 1.0
+
+func jump_held() -> bool:
+	return _jump_held
+
 func _ready() -> void:
 	visual = $VisualRoot
 	pivot = $VisualRoot/Facing

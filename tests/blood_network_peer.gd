@@ -64,12 +64,12 @@ func _process(delta: float) -> bool:
 				bean.start_delay = 1000.0
 				bean.move_speed = 0.0
 				bean.route_points.clear()
-				bean._update_collision()
+				bean.update_collision()
 			arena.actors[1].position = Vector3(12, 2.05, -32)
 			arena.actors[peer].position = Vector3(8, 2.05, -32)
 			enemy.position = Vector3(8, 2.05, -30)
 			enemy.active = true
-			enemy._update_collision()
+			enemy.update_collision()
 			var defense = arena.builder._spawn("ClientBloodBallista", "ballista", Vector3(8, 2, -36), 0, peer)
 			defense._cooldown = 1000.0
 			defense.struck.connect(func(_target: Node3D, amount: int): damage_values.append(amount))

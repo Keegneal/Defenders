@@ -29,7 +29,7 @@ func run() -> void:
 	for i in range(4):
 		targets[i].position=locations[i]
 		targets[i].active=true
-		targets[i]._update_collision()
+		targets[i].update_collision()
 	for i in range(3): await physics_frame
 	checks.clip_available=actor.animation.has_animation("Sword_Cast") and actor.animation.get_animation("Sword_Cast").get_track_count()==96
 	checks.cast_accepted=ability.accept(1,0,arena.round_serial)

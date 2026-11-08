@@ -226,8 +226,8 @@ func _accept(peer: int,kind: String,p: Vector3,yaw: float,epoch: int,request: in
 	if epoch!=arena.round_serial or request<=int(_last_request.get(peer,0)):return
 	_last_request[peer]=request
 	var reason:=""
-	if arena._now-float(_last_time.get(peer,-10))<0.15:reason="Place one at a time"
-	_last_time[peer]=arena._now
+	if arena.now()-float(_last_time.get(peer,-10))<0.15:reason="Place one at a time"
+	_last_time[peer]=arena.now()
 	var result:=validate(peer,kind,p,yaw)
 	if reason.is_empty():reason=result.reason
 	if reason.is_empty():
@@ -245,7 +245,7 @@ func _spawn(id: String,kind: String,p: Vector3,yaw: float,peer: int) -> StaticBo
 	defense.global_position=p
 	defense.global_rotation.y=yaw
 	defense.aim=yaw
-	defense.struck.connect(arena._on_trap_struck)
+	defense.struck.connect(arena.report_trap_hit)
 	placed[id]=defense
 	return defense
 

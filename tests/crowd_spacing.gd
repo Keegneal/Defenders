@@ -91,7 +91,7 @@ func run() -> void:
 			bean.simulate({}, 1.0 / 60.0, core, tick / 60.0)
 			if bean._melee.windup_left > 0: swarm_attackers[str(bean.name)] = true
 		await physics_frame
-	checks.single_file_becomes_swarm = swarm_attackers.size() == 8 and beans.all(func(b): return b._flat_distance(core.global_position) < 3.0)
+	checks.single_file_becomes_swarm = swarm_attackers.size() == 8 and beans.all(func(b): return b.flat_distance(core.global_position) < 3.0)
 	checks.swarm_uses_sides_and_rear = beans.any(func(b): return b.position.z > 0.5) and beans.any(func(b): return absf(b.position.x) > 2.0)
 	checks.swarm_bodies_separate = closest_pair(beans) >= 0.97
 	# Wind-up protects against immediate contact damage and can be interrupted.
