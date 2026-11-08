@@ -51,8 +51,8 @@ func _run() -> void:
 	arena.command_buffer.input_source=func():return {"motion":Vector2.ZERO,"yaw":0.0}
 	for tick in range(1500):
 		await physics_frame
-		if arena.spawned_enemies()==50:break
-	checks.all_fifty_deployed=arena.spawned_enemies()==50
+		if arena.enemy_wave.spawned_enemies()==50:break
+	checks.all_fifty_deployed=arena.enemy_wave.spawned_enemies()==50
 	for enemy in arena.enemies.values():enemy.move_speed=10
 	var traversed := {}
 	for tick in range(2400):
@@ -73,7 +73,7 @@ func _run() -> void:
 	checks.core_takes_damage=arena.objective.health<arena.objective.max_health
 	for enemy in arena.enemies.values():enemy.damage(enemy.MAX_HEALTH)
 	for i in range(4):await physics_frame
-	checks.clear_after_all_fifty=arena.round_state=="cleared" and arena.living_enemies()==0
+	checks.clear_after_all_fifty=arena.round_state=="cleared" and arena.enemy_wave.living_enemies()==0
 	arena.restart_round()
 	checks.restart_restores_build=arena.round_state=="building" and arena.build_remaining==60 and arena.builder.placed.is_empty()
 	checks.restart_resets_fifty=arena.enemies.size()==50 and arena.enemies.values().all(func(e):return e.health==e.max_health and not e.active)

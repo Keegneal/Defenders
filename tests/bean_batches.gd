@@ -34,7 +34,7 @@ func _run() -> void:
 		for enemy in arena.enemies.values():enemy.reset_for_round()
 		for i in range(2):await physics_frame
 		for enemy in arena.enemies.values():enemy.simulate({},1.0/60,arena.objective,sample[0])
-		var active:int=arena.spawned_enemies()
+		var active:int=arena.enemy_wave.spawned_enemies()
 		observed.append({"seconds":sample[0],"active":active})
 		checks["count_at_%s"%str(sample[0])]=active==sample[1]
 	var ballista=load("res://scenes/defenses/ballista.tscn").instantiate()

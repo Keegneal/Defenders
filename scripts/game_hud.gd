@@ -36,8 +36,8 @@ func _process(_delta: float) -> void:
 		content.get_node("WaveValue").text = "%02d:%02d" % [seconds / 60, seconds % 60]
 		content.get_node("WaveDetails").text = "%d incoming  ·  %d-player wave" % [arena.progression.enemy_count, arena.progression.party_size]
 	else:
-		content.get_node("WaveValue").text = "%d remaining" % arena.living_enemies()
-		content.get_node("WaveDetails").text = "%d / %d deployed  ·  %d-player wave" % [arena.spawned_enemies(), arena.progression.enemy_count, arena.progression.party_size]
+		content.get_node("WaveValue").text = "%d remaining" % arena.enemy_wave.living_enemies()
+		content.get_node("WaveDetails").text = "%d / %d deployed  ·  %d-player wave" % [arena.enemy_wave.spawned_enemies(), arena.progression.enemy_count, arena.progression.party_size]
 	content.get_node("PlayerStatus").text = "HEALTH   %d / 100" % actor.health if alive else "DEFEATED"
 	content.get_node("PlayerStatus").modulate = Color.WHITE if alive and actor.health >= 25 else Color("f08e81")
 	content.get_node("PlayerBar").value = actor.health if actor else 0
@@ -56,7 +56,7 @@ func _process(_delta: float) -> void:
 		build_text = arena.builder.message
 	content.get_node("BuildStatus").text = build_text
 	content.get_node("BuildStatus").modulate = Color("f08e81") if invalid else Color("b3becb")
-	var target = arena.nearest_enemy(actor.global_position, 6.0) if alive and not building else null
+	var target = arena.enemy_wave.nearest_enemy(actor.global_position, 6.0) if alive and not building else null
 	for name in ["TargetPanel", "TargetStatus", "TargetBar"]: content.get_node(name).visible = target != null
 	if target:
 		content.get_node("TargetStatus").text = "%s   %d / %d" % [target.display_name.to_upper(), target.health, target.max_health]

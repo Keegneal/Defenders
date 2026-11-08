@@ -26,7 +26,9 @@ var progression: Node
 var blood: Node
 var melee: MeleeSystem
 var actors: Dictionary = {}
-var enemies: Dictionary = {}
+var enemy_wave: EnemyWave
+var enemies: Dictionary:
+	get: return enemy_wave.enemies
 var traps: Dictionary = {}
 var objective: StaticBody3D
 var round_state := RoundState.READY
@@ -69,41 +71,18 @@ func _ready() -> void:
 	add_child(melee)
 	overview = get_node("Courtyard/Overview")
 	objective = $Courtyard/DefenseCore
-	_prepare_wave()
+	enemy_wave = EnemyWave.new()
+	enemy_wave.name = "EnemyWave"
+	enemy_wave.arena = self
+	add_child(enemy_wave)
+	enemy_wave.prepare($Courtyard/Routes.get_children(), $Enemies, _on_enemy_struck)
 	_collect_traps()
 	Session.changed.connect(_sync_roster)
 	Session.match_started.connect(_begin)
 	Session.ended.connect(_reset)
 
-func _prepare_wave() -> void:
-	# All peers create the same stable nodes; only the host simulates them.
-	var lanes: Array[Node] = $Courtyard/Routes.get_children()
-	var batch_size: int = clampi(spawn_batch_size,1,8)
-	var reserve_multiplier := 1.0 + extra_player_enemies * (Session.MAX_PLAYERS - 1) if scale_with_players else 1.0
-	var pool_size := maxi(1, roundi(clampi(wave_size,1,100) * reserve_multiplier))
-	for i in range(pool_size):
-		var lane: int = i % lanes.size()
-		var row: int = i / lanes.size()
-		var batch: int = row / batch_size
-		var slot: int = row % batch_size
-		var enemy = enemy_scene.instantiate()
-		enemy.name = ["SentinelWest","SentinelCenter","SentinelEast"][i] if i<3 else "Bean%03d"%(i+1)
-		enemy.route_path = NodePath("../../Courtyard/Routes/"+str(lanes[lane].name))
-		enemy.start_delay = batch*spawn_batch_interval
-		enemy.move_speed = enemy_speed
-		enemy.max_health = enemy_health
-		enemy.struck_player.connect(_on_enemy_struck)
-		enemy.lane_offset = ([-0.7,0.7][slot%2] if batch_size>1 else 0.0)
-		enemy.spawn_back_offset = (slot/2)*1.35
-		enemy.body_color = [Color("779d97"),Color("b09070"),Color("9681b1")][lane]
-		$Enemies.add_child(enemy)
-		enemies[str(enemy.name)] = enemy
-
 func can_move() -> bool:
 	return round_state == RoundState.BUILDING or round_state == RoundState.DEFENDING
-
-func spawned_enemies() -> int:
-	return enemies.values().filter(func(enemy): return enemy.active).size()
 
 func _begin_wave() -> void:
 	if not Session.is_host() or round_state != RoundState.BUILDING: return
@@ -210,7 +189,7 @@ func _reset() -> void:
 	_ticks = 0
 	_now = 0.0
 	objective.reset()
-	for sentinel in enemies.values(): sentinel.reset_for_round()
+	enemy_wave.reset()
 	for trap in traps.values(): trap.reset_for_round()
 	round_state = RoundState.READY
 	round_serial = 0
@@ -222,28 +201,8 @@ func _reset() -> void:
 func is_round_over() -> bool:
 	return round_state == RoundState.LOST or round_state == RoundState.CLEARED
 
-func living_enemies() -> int:
-	var count := 0
-	for sentinel in enemies.values():
-		if sentinel.health > 0: count += 1
-	return count
-
 func level_name() -> String:
 	return str(objective.get_parent().get_meta("display_name", "Courtyard"))
-
-func first_deployment_time() -> float:
-	var earliest := INF
-	for sentinel in enemies.values(): earliest = minf(earliest, sentinel.start_delay)
-	return earliest if is_finite(earliest) else 0.0
-
-func nearest_enemy(origin: Vector3, maximum: float = INF) -> CharacterBody3D:
-	var target: CharacterBody3D
-	for sentinel in enemies.values():
-		var distance := origin.distance_to(sentinel.global_position)
-		if sentinel.active and sentinel.health > 0 and distance < maximum:
-			target = sentinel
-			maximum = distance
-	return target
 
 func restart_round() -> void:
 	if Session.is_host() and Session.started and is_round_over():
@@ -285,7 +244,7 @@ func _finish_round(result: String) -> void:
 	if result == RoundState.CLEARED and progression.wave < wave_count: result = RoundState.DRAFTING
 	blood.clear()
 	abilities.cancel_active()
-	for enemy in enemies.values(): enemy.stop_combat()
+	enemy_wave.stop_combat()
 	for defense in builder.placed.values(): defense.stop_attack()
 	builder.cancel()
 	round_state = result
@@ -296,11 +255,9 @@ func _finish_round(result: String) -> void:
 	if result == RoundState.DRAFTING: progression.begin_draft()
 
 func world_snapshot() -> Dictionary:
-	var states := {}
-	for id in enemies: states[id] = enemies[id].snapshot()
 	var trap_states := {}
 	for id in traps: trap_states[id] = traps[id].snapshot()
-	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "build_left": build_remaining, "wave_total": progression.enemy_count, "core_hp": objective.health, "enemies": states, "traps": trap_states, "defenses": builder.snapshot(), "abilities": abilities.snapshot(), "run": progression.snapshot()}
+	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "build_left": build_remaining, "wave_total": progression.enemy_count, "core_hp": objective.health, "enemies": enemy_wave.snapshot(), "traps": trap_states, "defenses": builder.snapshot(), "abilities": abilities.snapshot(), "run": progression.snapshot()}
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not Session.started or Session.overlay_active:
@@ -350,13 +307,13 @@ func _physics_process(delta: float) -> void:
 		round_elapsed = _now - _round_started_at
 		blood.simulate(delta)
 		abilities.simulate(delta)
-		for sentinel in enemies.values(): sentinel.simulate(actors, delta, objective, round_elapsed)
+		enemy_wave.simulate(actors, delta, objective, round_elapsed)
 		for trap in traps.values(): trap.simulate(enemies,delta)
 		builder.simulate(delta)
 		melee.resolve_hits()
 		if objective.health <= 0:
 			_finish_round(RoundState.LOST)
-		elif living_enemies() == 0:
+		elif enemy_wave.living_enemies() == 0:
 			_finish_round(RoundState.CLEARED)
 	_ticks += 1
 	if _ticks % 3 == 0:
@@ -417,8 +374,7 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 	round_elapsed = world.elapsed
 	builder.apply_snapshot(world.get("defenses",{}))
 	objective.apply_health(world.core_hp)
-	for id in world.enemies:
-		if enemies.has(id): enemies[id].apply_snapshot(world.enemies[id])
+	enemy_wave.apply_snapshot(world.enemies)
 	for id in world.get("traps",{}):
 		if traps.has(id): traps[id].apply_snapshot(world.traps[id])
 	if round_state != previous_state and is_round_over():

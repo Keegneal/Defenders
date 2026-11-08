@@ -51,7 +51,7 @@ func _process(delta: float) -> bool:
 	elapsed+=delta
 	phase_time+=delta
 	if elapsed>40:
-		_finish(false,"Timeout phase %d state %s spawned %d"%[phase,arena.round_state,arena.spawned_enemies()])
+		_finish(false,"Timeout phase %d state %s spawned %d"%[phase,arena.round_state,arena.enemy_wave.spawned_enemies()])
 		return false
 	if not session:return false
 	if role=="client" and phase==5 and phase_time>0.5 and not session.active and not session.busy:
@@ -76,7 +76,7 @@ func _process(delta: float) -> bool:
 		elif phase==2 and arena.enemies["SentinelWest"].active:
 			arena.enemies["SentinelWest"].damage(30)
 			advance(3)
-		elif phase==3 and arena.spawned_enemies()==50 and session.players.size()==1:
+		elif phase==3 and arena.enemy_wave.spawned_enemies()==50 and session.players.size()==1:
 			checks.fifty_deployed=true
 			checks.host_crowd_separate=_crowd_separate()
 			advance(4)
@@ -99,7 +99,7 @@ func _process(delta: float) -> bool:
 		var own=arena.actors.get(session.multiplayer.get_unique_id())
 		if not own:return false
 		if phase==0 and arena._received_tick>0 and arena.round_state=="building":
-			checks.late_join_build_phase=arena.enemies.size()==50 and arena.spawned_enemies()==0 and arena.build_remaining>0 and arena.build_remaining<8
+			checks.late_join_build_phase=arena.enemies.size()==50 and arena.enemy_wave.spawned_enemies()==0 and arena.build_remaining>0 and arena.build_remaining<8
 			_first_position=own.position
 			arena._begin_wave()
 			checks.client_cannot_skip_build=arena.round_state=="building"
@@ -122,7 +122,7 @@ func _process(delta: float) -> bool:
 			checks.preview_cancelled=not builder.is_building()
 			builder._request_place.rpc_id(1,"ballista",Vector3(4,2,-35),0.0,arena.round_serial,builder._request+1)
 			advance(4)
-		elif phase==4 and arena.spawned_enemies()==50 and arena.enemies["SentinelWest"].health==arena.enemies["SentinelWest"].max_health-30:
+		elif phase==4 and arena.enemy_wave.spawned_enemies()==50 and arena.enemies["SentinelWest"].health==arena.enemies["SentinelWest"].max_health-30:
 			checks.fifty_replicated=arena.enemies.size()==50
 			checks.client_crowd_separate=_crowd_separate()
 			checks.individual_health_replicated=true
@@ -131,14 +131,14 @@ func _process(delta: float) -> bool:
 			session.leave("Reconnect during the wave")
 			checks.disconnect_cleans=builder.placed.is_empty()
 			advance(5)
-		elif phase==6 and arena._received_tick>0 and arena.round_state=="defending" and arena.spawned_enemies()==50:
+		elif phase==6 and arena._received_tick>0 and arena.round_state=="defending" and arena.enemy_wave.spawned_enemies()==50:
 			checks.late_join_wave_state=arena.enemies.size()==50 and arena.enemies["SentinelWest"].health==arena.enemies["SentinelWest"].max_health-30 and builder.placed.size()==2
 			advance(7)
 		elif phase==7 and arena.round_state=="cleared":
-			checks.wave_clear_replicated=arena.living_enemies()==0
+			checks.wave_clear_replicated=arena.enemy_wave.living_enemies()==0
 			advance(8)
 		elif phase==8 and arena.round_serial==2 and arena.round_state=="building":
-			checks.restart_replicated=arena.build_remaining>0 and arena.spawned_enemies()==0 and arena.enemies.size()==50 and builder.placed.is_empty()
+			checks.restart_replicated=arena.build_remaining>0 and arena.enemy_wave.spawned_enemies()==0 and arena.enemies.size()==50 and builder.placed.is_empty()
 			_finish(true)
 	return false
 
