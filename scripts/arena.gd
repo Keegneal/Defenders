@@ -117,7 +117,7 @@ func now() -> float:
 
 func report_hit(attacker: int, enemy: Node3D, contact: Vector3, damage: int) -> void:
 	var enemy_id := str(enemy.name)
-	if Session.transport == "Solo":
+	if Session.is_solo():
 		_confirm_hit(attacker, enemy_id, contact, damage, round_serial)
 	else:
 		_confirm_hit.rpc(attacker, enemy_id, contact, damage, round_serial)
@@ -326,7 +326,7 @@ func _physics_process(delta: float) -> void:
 		for id in actors:
 			var actor = actors[id]
 			states[id] = {"p": actor.position, "v": actor.velocity, "y": actor.facing, "hp": actor.health, "ack": command_buffer.last_sequence(id), "jump": actor.jump_state(), "attack": actor.attack_serial, "attack_step": actor.attack_step, "attack_yaw": actor.attack_yaw, "attack_left": actor.attack_remaining, "attack_request": actor.attack_request}
-		if Session.transport != "Solo":
+		if not Session.is_solo():
 			_receive_snapshot.rpc(_snapshot_tick, _snapshot_payload(states, world_snapshot()))
 
 func _snapshot_payload(states: Dictionary, world: Dictionary) -> PackedByteArray:

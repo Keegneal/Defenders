@@ -58,6 +58,9 @@ func _process(_delta: float) -> void:
 func is_host() -> bool:
 	return active and multiplayer.is_server()
 
+func is_solo() -> bool:
+	return transport == "Solo"
+
 func set_message(text: String) -> void:
 	message = text
 	message_changed.emit(text)
@@ -294,7 +297,7 @@ func _is_lobby_member(id: int) -> bool:
 	return false
 
 func _broadcast_lobby() -> void:
-	if transport != "Solo":
+	if not is_solo():
 		_sync_lobby.rpc(players, started)
 	changed.emit()
 
