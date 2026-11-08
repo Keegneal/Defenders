@@ -12,7 +12,8 @@ var health := 600
 var _base_max_health := 600
 var _base_shot_damage := 40
 var owner_peer := 0
-var blood_bonus := 0.0
+var relic: Relic
+var relic_damage_bonus := 0.0
 var ghost := false
 var shot_serial := 0
 var aim := 0.0
@@ -123,7 +124,8 @@ func _step_bolt(enemies: Dictionary,delta: float) -> void:
 		_bolt_p=hit.position
 		_bolt_active=false
 		if hit.collider in enemies.values() and hit.collider.health>0:
-			var damage := roundi(shot_damage * (1.0 + blood_bonus)) if hit.collider.bleed_remaining > 0.0 else shot_damage
+			var multiplier := relic.defense_damage_multiplier(self, hit.collider) if relic else 1.0
+			var damage := roundi(shot_damage * multiplier)
 			hit.collider.damage(damage)
 			struck.emit(hit.collider,damage)
 	else:
@@ -148,7 +150,7 @@ func _process(delta: float) -> void:
 		$Bolt.look_at(_bolt_p+_bolt_v,Vector3.UP,true)
 
 func snapshot() -> Dictionary:
-	return {"k":kind,"p":position,"y":rotation.y,"hp":health,"mh":max_health,"sd":shot_damage,"blood_bonus":blood_bonus,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
+	return {"k":kind,"p":position,"y":rotation.y,"hp":health,"mh":max_health,"sd":shot_damage,"blood_bonus":relic_damage_bonus,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
 
 func apply_snapshot(state: Dictionary) -> void:
 	_remote=true
@@ -156,7 +158,7 @@ func apply_snapshot(state: Dictionary) -> void:
 	health=int(state.hp)
 	max_health=int(state.get("mh",max_health))
 	shot_damage=int(state.get("sd",shot_damage))
-	blood_bonus=float(state.get("blood_bonus",0.0))
+	relic_damage_bonus=float(state.get("blood_bonus",0.0))
 	owner_peer=int(state.owner)
 	aim=float(state.aim)
 	shot_serial=int(state.shot)

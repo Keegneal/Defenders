@@ -43,7 +43,7 @@ func _process(_delta: float) -> void:
 	_offer = progression.offers.get(peer, [])
 	var picked: bool = progression.chosen.has(peer)
 	column.get_node("Title").text = "Awakening chosen" if picked else "Choose an Awakening"
-	column.get_node("Subtitle").text = "BLOOD RELIC  ·  WAVE %d CLEARED  ·  NEXT %d / %d  ·  Lasts this run" % [progression.wave, progression.wave + 1, arena.wave_count]
+	column.get_node("Subtitle").text = "%s RELIC  ·  WAVE %d CLEARED  ·  NEXT %d / %d  ·  Lasts this run" % [arena.relic_for(peer).display_name().to_upper(), progression.wave, progression.wave + 1, arena.wave_count]
 	for i in range(3):
 		var card = column.get_node("Cards/Card%d/Column" % (i + 1))
 		var available := i < _offer.size()

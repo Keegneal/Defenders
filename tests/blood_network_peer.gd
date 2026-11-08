@@ -77,7 +77,7 @@ func _process(delta: float) -> bool:
 			var defense = arena.builder.placed.ClientBloodBallista
 			if enemy.bleed_remaining > 0.0 and not armed:
 				armed = true
-				checks.client_sword_marks_on_host = arena.blood.wounds.get(str(enemy.name), {}).has(peer)
+				checks.client_sword_marks_on_host = arena.relic_for(peer).wounds.get(str(enemy.name), {}).has(peer)
 				defense._cooldown = 0.0
 			if defense.shot_serial > 0: defense._cooldown = 1000.0
 			if damage_values.size() > 0 and elapsed > 4.0:
@@ -104,7 +104,7 @@ func _process(delta: float) -> bool:
 			confirmed = true
 			checks.replicated_bleed_and_damage = saw_bleed
 			checks.personal_blood_awakening = arena.progression.picks[peer] == ["crimson_bolts"] and arena.progression.picks[1] == ["deep_wounds"]
-			checks.owned_defense_bonus_replicated = is_equal_approx(arena.builder.placed.ClientBloodBallista.blood_bonus, 0.4)
+			checks.owned_defense_bonus_replicated = is_equal_approx(arena.builder.placed.ClientBloodBallista.relic_damage_bonus, 0.4)
 			checks.new_wave_clears_bleed = arena.enemies.values().all(func(bean): return bean.bleed_remaining == 0.0)
 			handshake.done.rpc_id(1)
 		if confirmed:

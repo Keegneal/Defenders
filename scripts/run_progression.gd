@@ -69,11 +69,13 @@ func sync_roster() -> void:
 		if arena.round_state == RoundState.DRAFTING and not offers.has(peer):
 			var pool: Array = CardCatalog.CARDS.keys()
 			# Keep each draft relevant to the equipped prototype relic.
-			var relic_pool: Array = CardCatalog.relic_cards("blood")
-			var relic_card: String = relic_pool[_rng.randi_range(0, relic_pool.size() - 1)]
-			var offer: Array = [relic_card]
-			pool.erase(relic_card)
-			for i in range(2):
+			var relic_pool: Array = arena.relic_for(peer).card_ids()
+			var offer: Array = []
+			if not relic_pool.is_empty():
+				var relic_card: String = relic_pool[_rng.randi_range(0, relic_pool.size() - 1)]
+				offer.append(relic_card)
+				pool.erase(relic_card)
+			for i in range(3 - offer.size()):
 				var index := _rng.randi_range(0, pool.size() - 1)
 				offer.append(pool[index])
 				pool.remove_at(index)
@@ -127,7 +129,8 @@ func shockwave_cooldown(peer: int) -> float:
 
 func configure_defense(defense: Node) -> void:
 	defense.set_upgrade_stats(1.0 + 0.2 * stacks(defense.owner_peer, "bolts"), 1.0 + 0.25 * stacks(defense.owner_peer, "masonry"))
-	defense.blood_bonus = arena.blood.ballista_bonus(defense.owner_peer)
+	defense.relic = arena.relic_for(defense.owner_peer)
+	defense.relic_damage_bonus = defense.relic.defense_damage_bonus(defense.owner_peer)
 
 func apply_upgrades() -> void:
 	for peer in arena.actors:

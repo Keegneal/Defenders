@@ -23,7 +23,7 @@ const ATTACK_DAMAGE := Combat.DAMAGE
 @onready var builder = $DefenseBuilder
 var abilities: Node3D
 var progression: Node
-var blood: Node
+var _equipped_relic: Relic
 var melee: MeleeSystem
 var actors: Dictionary = {}
 var enemy_wave: EnemyWave
@@ -61,13 +61,13 @@ func _ready() -> void:
 	progression = preload("res://scripts/run_progression.gd").new()
 	progression.name = "RunProgression"
 	add_child(progression)
-	blood = preload("res://scripts/blood_relic.gd").new()
-	blood.name = "BloodRelic"
-	add_child(blood)
+	_equipped_relic = preload("res://scripts/relics/blood_relic.gd").new()
+	_equipped_relic.name = "BloodRelic"
+	add_child(_equipped_relic)
 	melee = MeleeSystem.new()
 	melee.name = "MeleeSystem"
 	melee.arena = self
-	melee.strike.connect(blood.apply_bleed)
+	melee.strike.connect(_on_melee_hit)
 	add_child(melee)
 	overview = get_node("Courtyard/Overview")
 	objective = $Courtyard/DefenseCore
@@ -107,6 +107,12 @@ func _on_enemy_struck(actor: CharacterBody3D, amount: int) -> void:
 	if actors.get(id) != actor or _now < float(_hurt_until.get(id,-1.0)): return
 	_hurt_until[id] = _now + player_hit_grace
 	actor.set_health(actor.health-maxi(0,amount))
+
+func relic_for(_peer: int) -> Relic:
+	return _equipped_relic
+
+func _on_melee_hit(enemy: Node, peer: int) -> void:
+	relic_for(peer).on_melee_hit(enemy, peer)
 
 func now() -> float:
 	return _now
@@ -171,7 +177,7 @@ func _begin() -> void:
 	player_camera.capture()
 
 func _reset() -> void:
-	blood.clear()
+	_equipped_relic.clear()
 	progression.clear()
 	abilities.reset()
 	builder.clear()
@@ -217,7 +223,7 @@ func advance_to_next_wave() -> void:
 	_prepare_wave_phase(false)
 
 func _prepare_wave_phase(new_run: bool) -> void:
-	blood.clear()
+	_equipped_relic.clear()
 	abilities.reset()
 	_hurt_until.clear()
 	if new_run: builder.clear()
@@ -242,7 +248,7 @@ func _prepare_wave_phase(new_run: bool) -> void:
 
 func _finish_round(result: String) -> void:
 	if result == RoundState.CLEARED and progression.wave < wave_count: result = RoundState.DRAFTING
-	blood.clear()
+	_equipped_relic.clear()
 	abilities.cancel_active()
 	enemy_wave.stop_combat()
 	for defense in builder.placed.values(): defense.stop_attack()
@@ -305,7 +311,7 @@ func _physics_process(delta: float) -> void:
 		if build_remaining <= 0.0: _begin_wave()
 	if round_state == RoundState.DEFENDING:
 		round_elapsed = _now - _round_started_at
-		blood.simulate(delta)
+		_equipped_relic.simulate(delta)
 		abilities.simulate(delta)
 		enemy_wave.simulate(actors, delta, objective, round_elapsed)
 		for trap in traps.values(): trap.simulate(enemies,delta)

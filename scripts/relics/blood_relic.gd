@@ -1,17 +1,30 @@
-extends Node
+extends Relic
 ## First relic prototype. Only the host applies and ticks wounds.
 const BLEED_DPS := 4
 const BLEED_DURATION := 3.0
 const TICK_INTERVAL := 0.5
 const BALLISTA_BONUS := 0.25
 var wounds: Dictionary = {}
-@onready var arena = get_parent()
+func id() -> String:
+	return "blood"
+
+func display_name() -> String:
+	return "Blood"
+
+func hud_status(peer: int) -> String:
+	return "%s  ·  Bleed %d/s  ·  Ballistas +%d%%" % [display_name().to_upper(), bleed_damage(peer), roundi(defense_damage_bonus(peer) * 100)]
 
 func bleed_damage(peer: int) -> int:
 	return BLEED_DPS + 2 * arena.progression.stacks(peer, "deep_wounds")
 
-func ballista_bonus(peer: int) -> float:
+func defense_damage_bonus(peer: int) -> float:
 	return BALLISTA_BONUS + 0.15 * arena.progression.stacks(peer, "crimson_bolts")
+
+func defense_damage_multiplier(defense: Node, enemy: Node) -> float:
+	return 1.0 + defense.relic_damage_bonus if enemy.bleed_remaining > 0.0 else 1.0
+
+func on_melee_hit(enemy: Node, peer: int) -> void:
+	apply_bleed(enemy, peer)
 
 func apply_bleed(enemy: Node, peer: int, extra_duration: float = 0.0) -> void:
 	if not Session.is_host() or arena.round_state != RoundState.DEFENDING: return

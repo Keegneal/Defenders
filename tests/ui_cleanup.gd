@@ -57,7 +57,7 @@ func run() -> void:
 	target.position = actor.position + Vector3(0, 0, 3)
 	target.active = true
 	target.health = 90
-	arena.blood.apply_bleed(target, 1)
+	arena.relic_for(1).apply_bleed(target, 1)
 	target.update_collision()
 	arena.abilities.ready_at[1] = arena._now + 6.0
 	arena.progression.picks[1] = ["edge", "edge", "focus"]

@@ -25,7 +25,7 @@ func _process(_delta: float) -> void:
 	var alive: bool = actor != null and actor.health > 0
 	content.get_node("Context").text = arena.level_name().split("/")[0].strip_edges().to_upper()
 	content.get_node("Party").text = "%s  ·  %d defender%s" % [Session.transport, Session.players.size(), "" if Session.players.size() == 1 else "s"]
-	content.get_node("RelicStatus").text = "BLOOD  ·  Bleed %d/s  ·  Ballistas +%d%%" % [arena.blood.bleed_damage(peer), roundi(arena.blood.ballista_bonus(peer) * 100)]
+	content.get_node("RelicStatus").text = arena.relic_for(peer).hud_status(peer)
 	content.get_node("ObjectiveHealth").text = "RELIC   %d / %d" % [arena.objective.health, arena.objective.max_health]
 	content.get_node("RelicBar").max_value = arena.objective.max_health
 	content.get_node("RelicBar").value = arena.objective.health

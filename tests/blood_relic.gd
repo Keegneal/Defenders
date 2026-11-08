@@ -7,7 +7,7 @@ var checks := {}
 func _initialize() -> void: call_deferred("run")
 
 func prime() -> void:
-	arena.blood.clear()
+	arena.relic_for(1).clear()
 	enemy.health = 120
 	enemy.active = true
 	enemy.position = Vector3(0, 0, 2)
@@ -44,18 +44,18 @@ func run() -> void:
 	arena.melee._hits = [{"id": 1, "start": arena._now - 0.01, "end": arena._now + 0.1, "serial": actor.attack_serial}]
 	arena.melee.resolve_hits()
 	checks.real_sword_applies_bleed = enemy.health == 90 and enemy.bleed_remaining > 2.9
-	arena.blood.simulate(0.49)
+	arena.relic_for(1).simulate(0.49)
 	checks.no_early_bleed_tick = enemy.health == 90
-	arena.blood.simulate(0.01)
+	arena.relic_for(1).simulate(0.01)
 	checks.bleed_ticks_on_host = enemy.health == 88
-	arena.blood.apply_bleed(enemy, 1)
-	checks.repeated_hits_refresh_one_wound = arena.blood.wounds[str(enemy.name)].size() == 1
-	arena.blood.simulate(0.5)
+	arena.relic_for(1).apply_bleed(enemy, 1)
+	checks.repeated_hits_refresh_one_wound = arena.relic_for(1).wounds[str(enemy.name)].size() == 1
+	arena.relic_for(1).simulate(0.5)
 	checks.refresh_keeps_tick_cadence = enemy.health == 86
-	arena.blood.simulate(2.5)
+	arena.relic_for(1).simulate(2.5)
 	var expired_health: int = enemy.health
-	arena.blood.simulate(1.0)
-	checks.bleed_expires = enemy.bleed_remaining == 0.0 and arena.blood.wounds.is_empty() and enemy.health == expired_health
+	arena.relic_for(1).simulate(1.0)
+	checks.bleed_expires = enemy.bleed_remaining == 0.0 and arena.relic_for(1).wounds.is_empty() and enemy.health == expired_health
 
 	# A second player contributes a separate wound, while one player cannot stack copies.
 	var other = arena.PLAYER_SCENE.instantiate()
@@ -65,17 +65,17 @@ func run() -> void:
 	other.position = Vector3(10, 0, 0)
 	arena.progression.picks[1] = ["deep_wounds"]
 	prime()
-	arena.blood.apply_bleed(enemy, 1)
-	arena.blood.apply_bleed(enemy, 1)
-	arena.blood.apply_bleed(enemy, 2)
-	arena.blood.simulate(0.5)
-	checks.personal_bleed_upgrades = enemy.health == 115 and arena.blood.wounds[str(enemy.name)].size() == 2
+	arena.relic_for(1).apply_bleed(enemy, 1)
+	arena.relic_for(1).apply_bleed(enemy, 1)
+	arena.relic_for(1).apply_bleed(enemy, 2)
+	arena.relic_for(1).simulate(0.5)
+	checks.personal_bleed_upgrades = enemy.health == 115 and arena.relic_for(1).wounds[str(enemy.name)].size() == 2
 
 	# Real collision-tested bolts distinguish wounded targets and owner upgrades.
 	arena.progression.picks[1] = ["crimson_bolts"]
 	var upgraded = arena.builder._spawn("BloodBallista", "ballista", Vector3(-5, 0, -4), 0, 1)
 	var basic = arena.builder._spawn("OtherBallista", "ballista", Vector3(5, 0, -4), 0, 2)
-	checks.defense_bonus_is_personal = is_equal_approx(upgraded.blood_bonus, 0.4) and is_equal_approx(basic.blood_bonus, 0.25)
+	checks.defense_bonus_is_personal = is_equal_approx(upgraded.relic_damage_bonus, 0.4) and is_equal_approx(basic.relic_damage_bonus, 0.25)
 	prime()
 	for i in range(3): await physics_frame
 	var damage_values: Array = []
@@ -83,7 +83,7 @@ func run() -> void:
 		defense.struck.connect(func(_target: Node3D, amount: int): damage_values.append(amount))
 		for bleeding in [false, true]:
 			prime()
-			if bleeding: arena.blood.apply_bleed(enemy, 1)
+			if bleeding: arena.relic_for(1).apply_bleed(enemy, 1)
 			defense._bolt_active = true
 			defense._bolt_p = enemy.global_position + Vector3(0, 1, -2)
 			defense._bolt_v = Vector3(0, 0, 32)
@@ -92,7 +92,7 @@ func run() -> void:
 	checks.ballista_exploits_bleed_at_impact = damage_values == [40, 56, 40, 50]
 
 	prime()
-	arena.blood.on_shockwave_hit(enemy, 1)
+	arena.relic_for(1).on_shockwave_hit(enemy, 1)
 	checks.shockwave_requires_awakening = enemy.bleed_remaining == 0.0
 	arena.progression.picks[1] = ["blood_tide", "blood_tide"]
 	arena.abilities.waves["BloodTest"] = {"origin": Vector3.ZERO, "yaw": 0.0, "age": 0.0, "hits": {}, "peer": 1}
@@ -106,20 +106,20 @@ func run() -> void:
 	remote.queue_free()
 	prime()
 	enemy.health = 1
-	arena.blood.apply_bleed(enemy, 1)
-	arena.blood.simulate(0.5)
-	checks.bleed_death_uses_normal_cleanup = enemy.health == 0 and enemy.collision_layer == 0 and enemy.bleed_remaining == 0 and arena.blood.wounds.is_empty()
+	arena.relic_for(1).apply_bleed(enemy, 1)
+	arena.relic_for(1).simulate(0.5)
+	checks.bleed_death_uses_normal_cleanup = enemy.health == 0 and enemy.collision_layer == 0 and enemy.bleed_remaining == 0 and arena.relic_for(1).wounds.is_empty()
 	prime()
-	arena.blood.apply_bleed(enemy, 1)
+	arena.relic_for(1).apply_bleed(enemy, 1)
 	arena._finish_round("cleared")
-	checks.draft_clears_wounds = arena.blood.wounds.is_empty() and enemy.bleed_remaining == 0.0
+	checks.draft_clears_wounds = arena.relic_for(1).wounds.is_empty() and enemy.bleed_remaining == 0.0
 	for i in range(12):
 		arena.progression.begin_draft()
 		var offer: Array = arena.progression.offers[1]
 		checks["relic_offer_%d" % i] = offer.size() == 3 and offer[0] != offer[1] and offer[1] != offer[2] and offer[0] != offer[2] and offer.any(func(id): return id in CardCatalog.relic_cards("blood"))
 	arena._finish_round("lost")
 	arena.restart_round()
-	checks.restart_resets_blood_upgrades = arena.progression.picks[1].is_empty() and arena.blood.wounds.is_empty() and arena.builder.placed.is_empty()
+	checks.restart_resets_blood_upgrades = arena.progression.picks[1].is_empty() and arena.relic_for(1).wounds.is_empty() and arena.builder.placed.is_empty()
 	session.leave("Blood check complete")
 	var passed: bool = checks.values().all(func(value): return bool(value))
 	print("BLOOD_RELIC_TEST ", JSON.stringify({"passed": passed, "checks": checks}))

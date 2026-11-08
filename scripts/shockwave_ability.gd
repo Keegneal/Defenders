@@ -78,7 +78,7 @@ func simulate(delta: float) -> void:
 			wave.hits[str(enemy.name)]=true
 			var damage: int = arena.progression.shockwave_damage(wave.peer)
 			enemy.damage(damage)
-			arena.blood.on_shockwave_hit(enemy, wave.peer)
+			arena.relic_for(wave.peer).on_shockwave_hit(enemy, wave.peer)
 			enemy.knockback(flat / distance, 0.45, 3.0)
 			arena.report_hit(wave.peer, enemy, enemy.global_position + Vector3.UP, damage)
 		if float(wave.age)>RANGE/SPEED: waves.erase(key)
