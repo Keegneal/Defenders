@@ -40,8 +40,14 @@ Main
 ├── Arena                     arena.gd on a normal Node3D
 │   ├── Courtyard              level instance
 │   ├── DefenseBuilder         placement controller and runtime defenses
-│   ├── Enemies                ordinary Node3D
-│   │   └── [50 bean instances created at runtime]
+│   ├── Enemies                stable bean pool created at runtime
+│   ├── PlayerCameraController runtime camera helper
+│   ├── CommandBuffer          runtime input and replay helper
+│   ├── MeleeSystem            runtime sword combat helper
+│   ├── EnemyWave              runtime enemy pool helper
+│   ├── Abilities              runtime Shockwave node
+│   ├── RunProgression         runtime wave and Awakening controller
+│   ├── BloodRelic             runtime equipped relic
 │   └── [defenders at runtime] player instances named by peer ID
 └── Interface                  Main Menu instance
     └── Root
@@ -50,7 +56,7 @@ Main
         └── InviteFriends      dialog and its row template
 ```
 
-Double-click an instance's scene icon to edit its source. Players appear under Arena in the **Remote** scene tree while running. Arena's gameplay RPC path remains `/root/Main/Arena`.
+Double-click an instance's scene icon to edit its source. Players and Arena helpers appear in the **Remote** scene tree while running. Wave settings are editable on Arena in the saved scene. Arena's gameplay RPC path remains `/root/Main/Arena`.
 
 ## Character and camera
 

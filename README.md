@@ -33,6 +33,12 @@ Animation clips explicitly restore constant bone transforms, so attacks return t
 
 The active game now runs **five waves**, increasing from 30 to 50 beans solo. Co-op increases enemy numbers and health and shortens batch intervals, based on party size at each build phase; the final wave has 70 / 90 / 110 enemies for 2 / 3 / 4 players. Between waves each player picks **one of three random upgrade cards** for their own sword, shockwave or defenses. Cards stack for the run. Surviving defenses and remaining relic health carry forward; players recover for the next 60-second build phase once everyone has chosen. Clear wave five to win. Restart clears cards and defenses and restores the relic. See **docs/run-and-cards.md** for the card pool, pacing, co-op rules and editing controls.
 
+## Place defenses
+
+During the build phase, press **1** for a barricade or **2** for a ballista. Aim the green preview on nearby ground, use **R** to rotate it, and left click to place. Right click cancels and **X** reclaims your own aimed defense within reach. Placement is free, with a shared limit of 12. Enemies attack barricades that block their route. Ballistas fire physical bolts at enemies in range. See [defense placement](docs/defense-placement.md) and [starter balance](docs/starter-balance.md).
+
+Select **Arena → Wave test** in *scenes/main.tscn* to adjust build time, wave size, enemy health, and batch timing. See [bean waves](docs/bean-wave.md) and [batch arrivals](docs/bean-batches.md).
+
 ## Sword shockwave
 
 Press **Q** while grounded during combat: a committed sword cast releases a forward crowd-control wave. It deals 30 damage per enemy, briefly staggers and pushes back, and has a 12-second cooldown shown in the HUD. See **docs/shockwave-ability.md**.
@@ -72,9 +78,18 @@ Install the standard Godot 4.6.3 export templates. The **Windows Desktop** prese
 | File | Responsibility |
 |---|---|
 | `scripts/session.gd` | Steam initialization, lobby metadata, invitations, membership checks, local/solo transport, registration, four-player roster, disconnect cleanup |
-| `scripts/arena.gd` | Host simulation, input validation, sequenced client prediction/replay, 20 Hz world snapshots, defense rounds, melee range/cooldown/damage, respawning, camera |
+| `scripts/arena.gd` | Round transitions, physics tick order, roster, respawns, RPCs and world snapshots |
+| `scripts/arena/player_camera_controller.gd` | Local camera binding, aim, mouse capture and follow |
+| `scripts/arena/melee_system.gd` | Sword cooldowns, buffering, combo prediction and host hit resolution |
+| `scripts/arena/command_buffer.gd` | Sequenced input, remote validation, acknowledgements and prediction replay |
+| `scripts/arena/enemy_wave.gd` | Stable enemy pool, simulation, enemy queries and snapshots |
+| `scripts/run_progression.gd` | Wave scaling, personal draft offers and run resets |
+| `scripts/cards/card_catalog.gd` | Awakening IDs, descriptions, categories and owning relic |
+| `scripts/relics/` | Equipped relic hooks and the Blood implementation |
+| `scripts/player_stats.gd` | Knight base stats and effective stats from run Awakenings |
+| `scripts/defense_builder.gd` | Placement preview and authoritative defense placement, reclaim and simulation |
 | `scripts/combat.gd` | Shared swing cadence, animation rate, input buffer, hit windows and aim assistance |
-| `scenes/maps/relic_hollow.tscn` | Current editable three-route map, terrain, buildings, lighting and spawns |
+| `scenes/maps/chapel_defense.tscn` | Active three-route map, editable terrain, buildings, lighting and spawns |
 | `scripts/greybox_ribbon.gd` | Editable road/bank curves with matching mesh and collision |
 | `scripts/greybox_house.gd` | Keeps house body, roof, and collision in sync when resized |
 | `scripts/spike_trap.gd` | Editor-visible spike trap, host-only bursts, recharge, and shared presentation state |
@@ -118,28 +133,8 @@ This creates and leaves a temporary friends-only Steam lobby. It does not invite
 
 ## Current scope
 
-Implemented: Steam/local/solo sessions, one shared courtyard, animated warriors, third-person movement and camera, two alternating sword animations, authoritative combat, a blue defense core, a 60-second build phase and 50 capsule enemies following editable lane paths, round loss/clear/restart, player respawns, late join, and clean session teardown. Host departure ends the run; host migration is not implemented.
+Chapel's End supports solo and up to four players over Steam or LAN. Each run includes five waves, barricades and ballistas, the Knight's sword and Shockwave, the Blood relic, personal Awakenings, and a shared defense core. The host drives combat, late joins, and run restarts. Host departure ends the run.
 
-Towers, building, currency, additional waves, class selection, upgrades, save data, controller support, rollback/lag compensation, and production matchmaking are future gameplay work. The current melee check uses an active window with a range/cone/obstruction check, rather than precise weapon-shaped hitboxes. Network testing has covered local ENet peers and a real Steam host lobby; remote Steam joining/invites and high-latency behavior still need verification.
+Character and relic selection, persistent progression, currency, controller support, and production matchmaking are future work. Melee hits use an active window with range, facing, and line-of-sight checks. The regression suite covers local ENet sessions, including simulated network impairment. Testing remote Steam joining and invites requires two Steam accounts and machines.
 
 The warrior and animations are from Quaternius' RPG Character Pack (CC0); the original license is included under `assets/characters`. GodotSteam retains its included MIT license. Dependency provenance is recorded in `docs/dependencies.md`.
-
-
-## Defense placement prototype
-
-F5 starts the current map with a 60-second build phase. During that phase press **1** for a barricade or **2** for a ballista, aim a green preview onto nearby ground, **R** to rotate, and **left click** to place. **Right click** cancels back to combat; **X** reclaims your own aimed defense within reach. Placement is free with a shared limit of 12. Enemies attack blocking defenses; ballistas fire real bolts automatically. Placement, health, shots, ownership and late joins are host-authoritative. Both peers need this updated version. See **docs/defense-placement.md**.
-
-
-## 50-bean wave test
-
-Build for 60 seconds, then fight one automatically started wave of 50 capsule enemies across all three lanes. The HUD shows phase time, remaining enemies and deployment progress. Construction/reclaiming is locked during the wave. Select **Arena -> Wave test** in `scenes/main.tscn` to tune timing/count before running. See **docs/bean-wave.md**. Focused checks: `tests/bean_wave.gd` and `tests/run_network_tests.py --godot <Godot executable> --wave --impaired`.
-
-
-## Starter difficulty
-
-The 50-bean wave now uses 120 HP beans (four sword hits), slower 2 m/s travel, and four-bean batches per lane every 5.6 seconds. Barricades have 900 HP; ballistas deal 60 damage every 1.2 seconds at up to 18 m. The core has 900 HP. Crowd contact damage has a host-controlled 0.4-second grace window. See **docs/starter-balance.md** for all values and the basic lane-defense check.
-
-
-## Batch arrival test
-
-Four beans enter together per lane every 5.6 seconds in a separated 2-by-2 formation. Fifty total still deploy in 22.4 seconds after the 60-second build phase. Ballista range is now 18 m; damage/health values are retained. Tune **Spawn Batch Size** and **Spawn Batch Interval** under Arena -> Wave test. See **docs/bean-batches.md**.

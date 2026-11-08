@@ -26,6 +26,6 @@ Wounds clear at wave end, loss, restart, and leaving the session. Deaths use nor
 
 ## Editing and verification
 
-Base bleed damage, duration, and bolt bonus live in `scripts/blood_relic.gd`; Awakening descriptions and offers live in `scripts/run_progression.gd`. These are initial tuning values for playtesting. The protocol is `defenders-blood-1`; all players need the same revision.
+Base bleed damage, duration, and bolt bonus live in `scripts/relics/blood_relic.gd`. Card descriptions live in `scripts/cards/card_catalog.gd`, and `scripts/run_progression.gd` builds the offers. These are initial tuning values for playtesting. The protocol is `defenders-blood-1`; all players need the same revision.
 
 `tests/blood_relic.gd` checks real sword and shockwave application, tick timing, refresh/expiry, personal upgrades, collision-tested ballista hits, status snapshots, deaths, offers, and cleanup. `tests/run_network_tests.py --blood --impaired` checks client attacks, replicated bleed, actual enhanced bolt damage, personal drafting, and next-wave cleanup with latency and packet loss. Existing five-wave and native UI checks cover progression and presentation.
