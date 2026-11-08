@@ -40,7 +40,7 @@ func run() -> void:
 	actor.simulate(Vector2(1,0),PI/2,1.0/60,true)
 	checks.cast_locks_movement=absf(actor.position.x-start.x)<0.01 and actor.facing==0 and actor.velocity.y<=0
 	var before:int=actor.attack_serial
-	arena._start_attack(1,0,1)
+	arena.melee._start_attack(1,0,1)
 	checks.blocks_sword=actor.attack_serial==before
 	arena._now+=0.5
 	ability.simulate(1.0/60)

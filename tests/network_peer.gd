@@ -123,7 +123,7 @@ func _process(delta: float) -> bool:
 		if role == "client" and own and own.health > 0 and arena.enemies["SentinelWest"].health > 0:
 			if own.position.distance_to(arena.enemies["SentinelWest"].position) < 2.5 and running_time - last_attack > 0.95:
 				# Burst requests must still resolve to one cooldown-limited attack.
-				for i in range(5): arena.attack_local()
+				for i in range(5): arena.melee.attack_local()
 				checks.local_swing_predicted_before_host_ack = own._predicted_request > 0 and own._action_time > 0.0
 				attacks += 1
 				last_attack = running_time

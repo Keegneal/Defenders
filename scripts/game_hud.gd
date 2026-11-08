@@ -70,5 +70,5 @@ func _process(_delta: float) -> void:
 	content.get_node("AbilityBar").value = 0.0 if building or not alive else clampf(1.0 - remaining / total, 0.0, 1.0)
 	content.get_node("ControlsHint").text = "WASD move  ·  Space jump  ·  1 / 2 build  ·  Esc menu" if building else "WASD move  ·  Space jump  ·  LMB attack  ·  Esc menu"
 	$Reticle.visible = alive and (not building or arena.builder.is_building())
-	$Reticle.text = "×" if arena.hit_marker > 0 else "·"
-	$Reticle.modulate = Color("ffdc96") if arena.hit_marker > 0 else Color("d5dde7")
+	$Reticle.text = "×" if arena.melee.hit_marker > 0 else "·"
+	$Reticle.modulate = Color("ffdc96") if arena.melee.hit_marker > 0 else Color("d5dde7")

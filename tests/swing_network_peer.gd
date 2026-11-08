@@ -79,16 +79,16 @@ func _process(delta: float) -> bool:
 		if own:
 			if running>1.2: maximum_height = maxf(maximum_height, _floor_clearance(own))
 			if running > 1.2 and running < 9.5 and running-last_attack > arena.Combat.DURATION + 0.04:
-				arena.attack_local()
+				arena.melee.attack_local()
 				last_attack = running
 				attacks += 1
 			var clip: String = own.animation.current_animation
 			var clip_time: float = own.animation.current_animation_position
-			if clip == last_clip and clip.begins_with("One_Hand_") and arena._local_attack_request == last_request and clip_time < last_clip_time - 0.08:
+			if clip == last_clip and clip.begins_with("One_Hand_") and arena.melee._local_attack_request == last_request and clip_time < last_clip_time - 0.08:
 				animation_restarts += 1
 			last_clip = clip
 			last_clip_time = clip_time
-			last_request = arena._local_attack_request
+			last_request = arena.melee._local_attack_request
 			if running > 10.5:
 				checks.repeated_swings = attacks >= 18 and own.attack_serial >= 18
 				checks.bounded_prediction_corrections = maximum_correction < 0.12 and samples > 60

@@ -96,7 +96,7 @@ func _process(delta: float) -> bool:
 			var own = arena.actors.get(peer)
 			if own and own.position.distance_to(Vector3(8, 2.05, -32)) < 0.2:
 				attacked = true
-				arena.attack_local()
+				arena.melee.attack_local()
 		if arena.round_state == "drafting" and not picked and arena.progression.offers.has(peer):
 			picked = true
 			arena.progression.choose_local("crimson_bolts")

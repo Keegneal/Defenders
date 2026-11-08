@@ -3,7 +3,6 @@ extends Node3D
 const PLAYER_SCENE = preload("res://scenes/actors/player.tscn")
 const DamageNumber = preload("res://scripts/damage_number.gd")
 const Combat = preload("res://scripts/combat.gd")
-const ATTACK_COOLDOWN := Combat.DURATION
 const ATTACK_DAMAGE := Combat.DAMAGE
 @export_group("Wave test")
 @export_range(1,8,1) var wave_count := 5
@@ -25,6 +24,7 @@ const ATTACK_DAMAGE := Combat.DAMAGE
 var abilities: Node3D
 var progression: Node
 var blood: Node
+var melee: MeleeSystem
 var actors: Dictionary = {}
 var enemies: Dictionary = {}
 var traps: Dictionary = {}
@@ -41,21 +41,8 @@ var _sequence := -1
 var _pending: Array = []
 var _queues: Dictionary = {}
 var _last_input: Dictionary = {}
-var _cooldowns: Dictionary = {}
 var _hurt_until: Dictionary = {}
 var _respawns: Dictionary = {}
-var _hits: Array = []
-var _attack_buffers: Dictionary = {}
-var _last_attack_requests: Dictionary = {}
-var _combo_steps: Dictionary = {}
-var _last_attacks: Dictionary = {}
-var _local_attack_request := 0
-var _local_attack_ready := 0.0
-var _local_buffer_until := 0.0
-var _local_combo_step := -1
-var _local_last_attack := -10.0
-var _outgoing_attack: Dictionary = {}
-var hit_marker := 0.0
 var _snapshot_tick := 0
 var _received_tick := -1
 var _latest_snapshot: Dictionary = {}
@@ -75,6 +62,12 @@ func _ready() -> void:
 	blood = preload("res://scripts/blood_relic.gd").new()
 	blood.name = "BloodRelic"
 	add_child(blood)
+	melee = MeleeSystem.new()
+	melee.name = "MeleeSystem"
+	melee.arena = self
+	melee.sample_input = _sample_input
+	melee.strike.connect(blood.apply_bleed)
+	add_child(melee)
 	overview = get_node("Courtyard/Overview")
 	objective = $Courtyard/DefenseCore
 	_prepare_wave()
@@ -120,7 +113,7 @@ func _begin_wave() -> void:
 	round_elapsed = 0.0
 	_round_started_at = _now
 	builder.cancel()
-	_reset_local_combat()
+	melee.reset_local()
 
 func _collect_traps() -> void:
 	traps.clear()
@@ -151,7 +144,7 @@ func report_trap_hit(enemy: Node3D, amount: int) -> void:
 	report_hit(0, enemy, enemy.global_position + Vector3.UP * 1.3, amount)
 
 func cancel_buffered_attack(peer: int) -> void:
-	_attack_buffers.erase(peer)
+	melee.cancel_buffer(peer)
 
 func _sync_roster() -> void:
 	for id in actors.keys():
@@ -160,12 +153,8 @@ func _sync_roster() -> void:
 			actors.erase(id)
 			_queues.erase(id)
 			_last_input.erase(id)
-			_cooldowns.erase(id)
+			melee.remove_peer(id)
 			_respawns.erase(id)
-			_attack_buffers.erase(id)
-			_last_attack_requests.erase(id)
-			_combo_steps.erase(id)
-			_last_attacks.erase(id)
 			_hurt_until.erase(id)
 	if not Session.active:
 		return
@@ -187,11 +176,8 @@ func _sync_roster() -> void:
 		actors[id] = actor
 		_queues[id] = []
 		_last_input[id] = -1
-		_cooldowns[id] = 0.0
+		melee.add_peer(id)
 		_respawns[id] = 0.0
-		_last_attack_requests[id] = 0
-		_combo_steps[id] = -1
-		_last_attacks[id] = -10.0
 	if progression: progression.sync_roster()
 
 func _spawn_position(index: int) -> Vector3:
@@ -219,22 +205,10 @@ func _reset() -> void:
 	actors.clear()
 	_queues.clear()
 	_last_input.clear()
-	_cooldowns.clear()
+	melee.reset()
 	_respawns.clear()
 	_pending.clear()
-	_hits.clear()
-	_attack_buffers.clear()
-	_last_attack_requests.clear()
-	_combo_steps.clear()
-	_last_attacks.clear()
 	_hurt_until.clear()
-	_local_attack_request = 0
-	_local_attack_ready = 0.0
-	_local_buffer_until = 0.0
-	_local_combo_step = -1
-	_local_last_attack = -10.0
-	_outgoing_attack.clear()
-	hit_marker = 0.0
 	_sequence = -1
 	_snapshot_tick = 0
 	_received_tick = -1
@@ -277,26 +251,6 @@ func nearest_enemy(origin: Vector3, maximum: float = INF) -> CharacterBody3D:
 			maximum = distance
 	return target
 
-func _aim_yaw(origin: Vector3, desired: float) -> float:
-	var target: CharacterBody3D
-	var nearest := Combat.ASSIST_REACH
-	for sentinel in enemies.values():
-		if not sentinel.active or sentinel.health <= 0: continue
-		var offset: Vector3 = sentinel.global_position - origin
-		offset.y = 0
-		if offset.length() < nearest and offset.length_squared() > 0.001 and Combat.forward(desired).dot(offset.normalized()) >= cos(deg_to_rad(Combat.ASSIST_HALF_ARC)):
-			target = sentinel
-			nearest = offset.length()
-	return Combat.aim_yaw(origin, desired, target.global_position if target else origin, target != null)
-
-func _reset_local_combat() -> void:
-	_local_attack_ready = _now
-	_local_buffer_until = 0.0
-	_local_combo_step = -1
-	_local_last_attack = -10.0
-	_outgoing_attack.clear()
-	hit_marker = 0.0
-
 func restart_round() -> void:
 	if Session.is_host() and Session.started and is_round_over():
 		_start_round()
@@ -323,17 +277,11 @@ func _prepare_wave_phase(new_run: bool) -> void:
 	if new_run: objective.reset()
 	progression.configure_wave()
 	for trap in traps.values(): trap.reset_for_round()
-	_hits.clear()
-	_attack_buffers.clear()
-	_outgoing_attack.clear()
-	_reset_local_combat()
+	melee.reset_wave()
 	for id in actors:
 		actors[id].reset_for_round(_spawn_position(actors[id].spawn_slot))
 		_queues[id] = []
-		_cooldowns[id] = 0.0
 		_respawns[id] = 0.0
-		_combo_steps[id] = -1
-		_last_attacks[id] = -10.0
 	progression.apply_upgrades()
 	player_camera.snap(actors.get(multiplayer.get_unique_id()))
 	if not Session.overlay_active: player_camera.capture()
@@ -348,9 +296,7 @@ func _finish_round(result: String) -> void:
 	builder.cancel()
 	round_state = result
 	for trap in traps.values(): trap.stop()
-	_hits.clear()
-	_attack_buffers.clear()
-	_outgoing_attack.clear()
+	melee.stop_round()
 	for actor in actors.values(): actor.stop_actions()
 	player_camera.release()
 	if result == RoundState.DRAFTING: progression.begin_draft()
@@ -368,10 +314,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if round_state == RoundState.DRAFTING: return
 	player_camera.handle_input(event)
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		attack_local()
+		melee.attack_local()
 
 func _process(delta: float) -> void:
-	hit_marker = maxf(0.0, hit_marker - delta)
+	melee.update_hit_marker(delta)
 	if Session.started:
 		player_camera.follow(actors.get(multiplayer.get_unique_id()), delta)
 
@@ -398,11 +344,7 @@ func _physics_process(delta: float) -> void:
 	if not Session.is_host() and not _latest_snapshot.is_empty():
 		_apply_snapshot(_latest_snapshot.states, _latest_snapshot.world)
 		_latest_snapshot.clear()
-	if round_state == RoundState.DEFENDING and _local_buffer_until >= _now and _local_buffer_until > 0.0 and _now >= _local_attack_ready:
-		_local_buffer_until = 0.0
-		_begin_local_attack()
-	if not builder.is_building() and not Session.overlay_active and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		attack_local()
+	melee.simulate_local()
 	var local_id := multiplayer.get_unique_id()
 	var own = actors.get(local_id)
 	if own:
@@ -410,9 +352,8 @@ func _physics_process(delta: float) -> void:
 		_sequence += 1
 		command.seq = _sequence
 		command.round = round_serial
-		if not _outgoing_attack.is_empty():
-			command.attack = _outgoing_attack.duplicate()
-			_outgoing_attack.clear()
+		var attack := melee.take_outgoing_attack()
+		if not attack.is_empty(): command.attack = attack
 		if Session.is_host():
 			own.simulate(command.motion, command.yaw, delta, command.get("jump", false))
 			_last_input[local_id] = _sequence
@@ -432,17 +373,12 @@ func _physics_process(delta: float) -> void:
 			if not queue.is_empty():
 				var command: Dictionary = queue.pop_front()
 				if not is_round_over() and command.has("attack"):
-					_accept_attack(id, command.attack.yaw, command.attack.request)
+					melee.accept_attack(id, command.attack.yaw, command.attack.request)
 				actor.simulate(command.motion if can_move() else Vector2.ZERO, command.yaw, delta, can_move() and command.get("jump", false))
 				_last_input[id] = command.seq
 			else:
 				actor.simulate(Vector2.ZERO, actor.facing, delta, actor.jump_held())
-		_cooldowns[id] = maxf(0.0, float(_cooldowns[id]) - delta)
-		if float(_cooldowns[id]) <= 0.0 and _attack_buffers.has(id):
-			var buffered: Dictionary = _attack_buffers[id]
-			_attack_buffers.erase(id)
-			if float(buffered.expires) >= _now:
-				_start_attack(id, buffered.yaw, buffered.request)
+		melee.simulate_peer(id, delta)
 		if actor.health <= 0 and not is_round_over():
 			if float(_respawns[id]) <= 0.0:
 				_respawns[id] = _now + 4.0
@@ -461,7 +397,7 @@ func _physics_process(delta: float) -> void:
 		for sentinel in enemies.values(): sentinel.simulate(actors, delta, objective, round_elapsed)
 		for trap in traps.values(): trap.simulate(enemies,delta)
 		builder.simulate(delta)
-		_resolve_hits()
+		melee.resolve_hits()
 		if objective.health <= 0:
 			_finish_round(RoundState.LOST)
 		elif living_enemies() == 0:
@@ -514,102 +450,12 @@ func _submit_commands(commands: Array) -> void:
 		queue.append(accepted)
 	queue.sort_custom(func(a, b): return int(a.seq) < int(b.seq))
 
-func attack_local() -> void:
-	if builder.is_building(): return
-	if not Session.started or round_state != RoundState.DEFENDING:
-		return
-	var own = actors.get(multiplayer.get_unique_id())
-	if own == null or own.health <= 0 or own.cast_remaining>0:
-		return
-	if _now < _local_attack_ready:
-		if _local_attack_ready - _now <= Combat.INPUT_BUFFER:
-			_local_buffer_until = _local_attack_ready + 0.12
-		return
-	_begin_local_attack()
-
-func _begin_local_attack() -> void:
-	var own = actors.get(multiplayer.get_unique_id())
-	if own == null or own.health <= 0 or own.cast_remaining>0:
-		return
-	var command := _sample_input()
-	var desired_yaw: float = command.yaw
-	var yaw := _aim_yaw(own.global_position, desired_yaw)
-	_local_attack_request += 1
-	_local_combo_step = (_local_combo_step + 1) % 2 if _now - _local_last_attack <= Combat.COMBO_RESET else 0
-	_local_last_attack = _now
-	_local_attack_ready = _now + Combat.DURATION
-	_local_buffer_until = 0.0
-	if Session.is_host():
-		_accept_attack(1, desired_yaw, _local_attack_request)
-	else:
-		own.predict_attack(_local_attack_request, _local_combo_step, yaw)
-		# The swing travels with its movement tick, so host simulation and replay
-		# apply its slowdown and step at the same point in the input sequence.
-		_outgoing_attack = {"request":_local_attack_request,"step":_local_combo_step,"yaw":desired_yaw,"predicted_yaw":yaw}
-
-func _accept_attack(id: int, yaw: float, request: int) -> void:
-	if not Session.started or round_state != RoundState.DEFENDING or not actors.has(id) or not is_finite(yaw):
-		return
-	if request <= int(_last_attack_requests[id]) or request > int(_last_attack_requests[id]) + 1024:
-		return
-	_last_attack_requests[id] = request
-	if float(_cooldowns[id]) > 0.0:
-		if float(_cooldowns[id]) <= Combat.INPUT_BUFFER:
-			_attack_buffers[id] = {"yaw": yaw, "request": request, "expires": _now + Combat.INPUT_BUFFER + 0.1}
-		return
-	_start_attack(id, yaw, request)
-
-func _start_attack(id: int, yaw: float, request: int) -> void:
-	var actor = actors[id]
-	if actor.health <= 0 or actor.cast_remaining>0:
-		return
-	var step: int = (int(_combo_steps[id]) + 1) % 2 if _now - float(_last_attacks[id]) <= Combat.COMBO_RESET else 0
-	_combo_steps[id] = step
-	_last_attacks[id] = _now
-	_cooldowns[id] = ATTACK_COOLDOWN
-	actor.attack_yaw = _aim_yaw(actor.global_position, yaw)
-	actor.facing = actor.attack_yaw
-	actor.attack_remaining = Combat.DURATION
-	actor.show_attack(actor.attack_serial + 1, step, request)
-	_hits.append({"id": id, "start": _now + Combat.ACTIVE_START[step], "end": _now + Combat.ACTIVE_END[step], "serial": actor.attack_serial})
-
-func _resolve_hits() -> void:
-	for index in range(_hits.size() - 1, -1, -1):
-		var hit: Dictionary = _hits[index]
-		if _now < float(hit.start): continue
-		if _now > float(hit.end) or not actors.has(hit.id):
-			_hits.remove_at(index)
-			continue
-		var actor = actors[hit.id]
-		if actor.health <= 0 or actor.attack_serial != int(hit.serial):
-			_hits.remove_at(index)
-			continue
-		var candidates: Array = enemies.values()
-		var hit_count := 0
-		candidates.sort_custom(func(a, b): return actor.global_position.distance_squared_to(a.global_position) < actor.global_position.distance_squared_to(b.global_position))
-		for sentinel in candidates:
-			if not sentinel.active or sentinel.health <= 0: continue
-			var direction: Vector3 = sentinel.global_position - actor.global_position
-			direction.y = 0
-			if direction.length() > Combat.REACH or Combat.forward(actor.attack_yaw).dot(direction.normalized()) < cos(deg_to_rad(Combat.HALF_ARC)): continue
-			var ray := PhysicsRayQueryParameters3D.create(actor.global_position + Vector3.UP, sentinel.global_position + Vector3.UP, 1)
-			if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): continue
-			var damage: int = actor.melee_damage
-			sentinel.damage(damage)
-			blood.apply_bleed(sentinel, hit.id)
-			sentinel.stagger(direction.normalized())
-			hit_count += 1
-			var contact: Vector3 = sentinel.global_position + Vector3.UP * 1.3 - direction.normalized() * 0.45
-			report_hit(hit.id, sentinel, contact, damage)
-			if hit_count >= actor.cleave_targets: break
-		if hit_count > 0: _hits.remove_at(index)
-
 @rpc("authority", "call_local", "reliable")
 func _confirm_hit(attacker: int, enemy_id: String, contact: Vector3, damage: int, epoch: int) -> void:
 	if not Session.started or epoch != round_serial or not enemies.has(enemy_id): return
 	enemies[enemy_id].flash_hit()
 	if actors.has(attacker) and actors[attacker].cast_remaining<=0: actors[attacker].show_hit_stop()
-	if attacker == multiplayer.get_unique_id(): hit_marker = 0.14
+	if attacker == multiplayer.get_unique_id(): melee.hit_marker = 0.14
 	var number := DamageNumber.new()
 	number.text = str(damage)
 	number.position = to_local(contact + Vector3.UP * 0.5)
@@ -634,7 +480,7 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 		_pending.clear()
 		if new_run: builder.clear()
 		for trap in traps.values(): trap.reset_for_round()
-		_reset_local_combat()
+		melee.reset_local()
 		for id in states:
 			if actors.has(id): actors[id].reset_for_round(states[id].p)
 		player_camera.snap(actors.get(multiplayer.get_unique_id()))
@@ -660,6 +506,6 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 		var state: Dictionary = states[id]
 		if id == local_id:
 			_pending = _pending.filter(func(command): return int(command.seq) > int(state.ack))
-			actor.correct_prediction(state, _pending, can_move(), _outgoing_attack)
+			actor.correct_prediction(state, _pending, can_move(), melee.outgoing_attack())
 		else:
 			actor.remote_state(state)

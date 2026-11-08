@@ -74,8 +74,8 @@ func _run() -> void:
 	for i in range(3):await physics_frame
 	for hit in range(2):
 		actor.attack_serial+=1
-		arena._hits=[{"id":1,"start":arena._now-0.01,"end":arena._now+0.1,"serial":actor.attack_serial}]
-		arena._resolve_hits()
+		arena.melee._hits=[{"id":1,"start":arena._now-0.01,"end":arena._now+0.1,"serial":actor.attack_serial}]
+		arena.melee.resolve_hits()
 		checks["sword_hit_%d"%(hit+1)]=target.health==(30 if hit==0 else 0)
 	arena._start_round()
 	checks.restart_clears_grace=arena._hurt_until.is_empty() and actor.health==100

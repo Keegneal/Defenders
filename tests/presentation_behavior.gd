@@ -76,7 +76,7 @@ func _run() -> void:
 	recorder.process_priority = 100 # Sample the final transforms used for rendering.
 	recorder.callback = _record
 	root.add_child(recorder)
-	arena.attack_local()
+	arena.melee.attack_local()
 	await create_timer(1.0).timeout
 	var skeleton: Skeleton3D = own.find_children("*", "Skeleton3D", true, false)[0]
 	var root_bone := skeleton.find_bone("Root")

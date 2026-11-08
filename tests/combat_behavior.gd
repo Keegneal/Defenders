@@ -73,7 +73,7 @@ func _run() -> void:
 
 	await _fresh()
 	own = arena.actors[1]
-	arena.attack_local()
+	arena.melee.attack_local()
 	_check("attack_starts_on_click", own.attack_serial == 1 and own._action_time > 0.0)
 	_check("attack_uses_camera_not_last_movement", absf(wrapf(own.attack_yaw - PI, -PI, PI)) < 0.01)
 	await _wait(0.12)
@@ -82,19 +82,19 @@ func _run() -> void:
 	_check("damage_matches_visible_strike", enemy.health == 150)
 	await _wait(0.09)
 	_check("one_hit_per_swing", enemy.health == 150)
-	arena.attack_local() # Pressed during the final 0.2 s; must queue a single follow-up.
+	arena.melee.attack_local() # Pressed during the final 0.2 s; must queue a single follow-up.
 	await _wait(0.20)
 	_check("early_click_buffered", own.attack_serial == 2 and own.attack_step == 1)
 	await _wait(0.27)
 	_check("combo_second_swing_hits_once", enemy.health == 120 - arena.blood.BLEED_DPS / 2) # Two sword hits and one half-second bleed tick.
 	await _wait(1.0)
-	arena.attack_local()
+	arena.melee.attack_local()
 	_check("combo_resets_after_pause", own.attack_step == 0)
 
 	await _fresh()
 	own = arena.actors[1]
 	enemy.position = Vector3(0, 0, 2.0) # Behind the camera aim: no 180-degree target snap.
-	arena.attack_local()
+	arena.melee.attack_local()
 	await _wait(0.40)
 	_check("enemy_behind_is_not_auto_targeted", enemy.health == 180 and absf(wrapf(own.attack_yaw - PI, -PI, PI)) < 0.01)
 
@@ -111,7 +111,7 @@ func _run() -> void:
 	wall.position = Vector3(0, 1.3, -0.9)
 	arena.add_child(wall)
 	await _wait(0.06)
-	arena.attack_local()
+	arena.melee.attack_local()
 	await _wait(0.40)
 	_check("walls_block_melee_damage", enemy.health == 180)
 	wall.queue_free()
@@ -128,26 +128,26 @@ func _run() -> void:
 	second.cooldown = 100.0
 	second.update_collision()
 	await physics_frame
-	arena.attack_local()
+	arena.melee.attack_local()
 	await _wait(0.4)
 	_check("nearest_of_multiple_enemies_hit_once", enemy.health == 150 and second.health == 180)
 	enemy.health = 0
 	enemy.update_collision()
 	second.position = Vector3(0, 0, -2.1)
 	await _wait(0.2)
-	arena.attack_local()
+	arena.melee.attack_local()
 	await _wait(0.4)
 	_check("dead_enemy_does_not_capture_next_attack", second.health == 150)
 	second.active = false
 	second.start_delay = 1000.0
 	second.update_collision()
 	await _wait(0.2)
-	arena.attack_local()
+	arena.melee.attack_local()
 	await _wait(0.4)
 	_check("undeployed_enemy_is_not_targetable", second.health == 150)
 	arena.actors[1].position = Vector3(0, 0.1, 5.3)
 	await _wait(0.2)
-	arena.attack_local()
+	arena.melee.attack_local()
 	await _wait(0.4)
 	_check("player_sword_cannot_damage_core", arena.objective.health == arena.objective.max_health)
 

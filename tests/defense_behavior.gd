@@ -48,7 +48,7 @@ func _run() -> void:
 	checks.core_destruction_ends_round = arena.objective.health == 0 and arena.round_state == "lost"
 	var saved: Dictionary = arena.world_snapshot()
 	var serial: int = arena.actors[1].attack_serial
-	arena.attack_local()
+	arena.melee.attack_local()
 	await _wait(0.2)
 	checks.loss_freezes_enemies_and_attacks = arena.actors[1].attack_serial == serial and arena.world_snapshot().enemies == saved.enemies
 	checks.host_gets_restart_button = main.get_node("Interface").restart_button.visible and not main.get_node("Interface").restart_button.disabled
