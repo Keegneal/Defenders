@@ -7,6 +7,8 @@
   - Asset listing: https://godotengine.org/asset-library/asset/2445
 - Character: Quaternius RPG Character Pack, November 2020, `glTF/Warrior.gltf`, copied from the user's downloaded pack without changing the original. Embedded textures and 13 animation clips. CC0 license copied to `assets/characters/QUATERNIUS-LICENSE.txt`.
   - Source: https://quaternius.com/packs/rpgcharacters.html
+- Enemy: Overaction Game Studio, Animated Low Poly Skeleton Pack 1.0 (`skeleton.fbx` with `LPolyPallete.png`), copied unchanged from the user's downloaded `Animated-Lowpoly-Skeleton-v1.0.zip` into `assets/characters/skeleton/`. Includes the clips attack, idle, pose, run, spawn and taunt. CC0 license copied to `assets/characters/skeleton/OVERACTION-LICENSE.txt` (crediting is optional).
+  - Source: https://overactiongamestudio.com/
 - Additional sword animation: user's downloaded `One Hand Sword Combo.fbx`, animation action `CharacterArmature|mixamo.com|Layer0`. Original preserved under `assets/animations/source/` with an import ignore marker. This additional Mixamo source is separate from the pack's CC0 assets. The animation was baked onto the existing 32-bone warrior, with planar root motion removed; a full take and two combat excerpts are saved in `assets/animations/player_animations.tres`. The build tools are in `tools/animations/`.
 
 Only Windows x86_64 was exercised during implementation. Other extension binaries in the official package were not tested.

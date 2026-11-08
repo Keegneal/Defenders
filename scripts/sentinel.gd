@@ -11,6 +11,8 @@ signal struck_player(actor: CharacterBody3D, amount: int)
 @export var display_name := "Sentinel"
 @export var hide_full_health_label := false
 @export var body_color := Color("80889b")
+## How strongly body_color tints the model's own materials (0 keeps them as authored).
+@export_range(0.0, 1.0, 0.05) var lane_tint := 0.0
 @export var move_speed := 1.65
 @export var attack_damage := 15
 @export var defense_damage := 30
@@ -40,8 +42,16 @@ var _melee
 var _visible_windup := 0.0
 var bleed_remaining := 0.0
 var _bleed_marker: MeshInstance3D
+var _animation: AnimationPlayer
+var _clips: Dictionary = {}
+var _clip_until := 0.0
+var _shown_active := false
+var _shown_dead := false
+var _shown_windup := false
+var _last_render_position := Vector3.ZERO
 static var _bleed_mesh: TorusMesh
 static var _bleed_material: StandardMaterial3D
+static var _tinted_materials: Dictionary = {}
 
 func _ready() -> void:
 	_melee = preload("res://scripts/enemy_melee.gd").new(self)
@@ -53,15 +63,30 @@ func _ready() -> void:
 	_crowd_query.exclude = [get_rid()]
 	body = $VisualRoot
 	title = $Nameplate
-	if display_name == "Bean":
-		var material = $VisualRoot/Torso.material_override.duplicate()
-		material.albedo_color = body_color
-		$VisualRoot/Torso.material_override = material
+	var pieces: Array[Node] = body.find_children("*", "MeshInstance3D", true, false)
 	# Each enemy owns its hit flash; editing the scene's material still sets its appearance.
-	_overlay = ($VisualRoot/Torso.material_overlay as StandardMaterial3D).duplicate()
-	for piece in body.get_children():
-		if piece is MeshInstance3D:
-			piece.material_overlay = _overlay
+	for piece in pieces:
+		if piece.material_overlay is StandardMaterial3D:
+			_overlay = piece.material_overlay.duplicate()
+			break
+	if _overlay == null:
+		_overlay = StandardMaterial3D.new()
+		_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_overlay.albedo_color = Color(1, 0.85, 0.55, 0)
+	for piece in pieces:
+		piece.material_overlay = _overlay
+		if lane_tint > 0.0:
+			var material := piece.get_active_material(0) as StandardMaterial3D
+			if material == null: continue
+			# Share one tinted material per lane colour instead of one per enemy.
+			var key := "%s:%s:%s" % [material.get_instance_id(), body_color.to_html(), lane_tint]
+			if not _tinted_materials.has(key):
+				var tinted := material.duplicate() as StandardMaterial3D
+				tinted.albedo_color = material.albedo_color.lerp(body_color, lane_tint)
+				_tinted_materials[key] = tinted
+			piece.material_override = _tinted_materials[key]
+	_setup_animation()
 	if _bleed_mesh == null:
 		_bleed_mesh = TorusMesh.new()
 		_bleed_mesh.inner_radius = 0.54
@@ -108,6 +133,11 @@ func reset_for_round() -> void:
 	velocity = Vector3.ZERO
 	reset_interpolation()
 	if body: body.scale = Vector3.ONE
+	_shown_active = false
+	_shown_dead = false
+	_shown_windup = false
+	_clip_until = 0.0
+	_last_render_position = position
 	update_collision()
 
 func update_collision() -> void:
@@ -126,7 +156,8 @@ func _process(delta: float) -> void:
 	body.rotation.y = lerp_angle(body.rotation.y, facing, 1.0 - exp(-15.0 * delta))
 	var winding: bool = (_visible_windup > 0.0 if _remote else _melee.windup_left > 0.0) and health > 0
 	_overlay.albedo_color.a = maxf(_overlay.albedo_color.a, 0.55 if winding else 0.0)
-	body.scale.y = lerpf(body.scale.y, (0.88 if winding else 1.0) if health > 0 else 0.12, 1.0 - exp(-10.0 * delta))
+	if _animation: _update_animation(delta, winding)
+	else: body.scale.y = lerpf(body.scale.y, (0.88 if winding else 1.0) if health > 0 else 0.12, 1.0 - exp(-10.0 * delta))
 	title.text = "%s  %d / %d" % [display_name.to_upper(),health,max_health] if health > 0 else "DEFEATED"
 	if bleed_remaining > 0.0 and health > 0: title.text += " · BLEED"
 	_bleed_marker.visible = active and health > 0 and bleed_remaining > 0.0
@@ -287,6 +318,49 @@ func flash_hit() -> void:
 
 func _blocking_defense(direction: Vector3) -> StaticBody3D:
 	var shape:=BoxShape3D.new()
+func _setup_animation() -> void:
+	var players: Array[Node] = body.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty(): return
+	_animation = players[0]
+	# Imported clips are named "<armature>|<clip>"; key them by the short clip name.
+	for clip in _animation.get_animation_list():
+		_clips[str(clip).get_slice("|", str(clip).get_slice_count("|") - 1)] = clip
+	for looping in ["idle", "run"]:
+		if _clips.has(looping): _animation.get_animation(_clips[looping]).loop_mode = Animation.LOOP_LINEAR
+
+func _play_clip(clip: String, blend: float = 0.15, speed: float = 1.0, backwards: bool = false) -> void:
+	if not _clips.has(clip): return
+	var animation: Animation = _animation.get_animation(_clips[clip])
+	if backwards: _animation.play_backwards(_clips[clip], blend)
+	else: _animation.play(_clips[clip], blend, speed)
+	_animation.speed_scale = speed
+	_clip_until = animation.length / maxf(speed, 0.01)
+
+func _update_animation(delta: float, winding: bool) -> void:
+	# Presentation only: works the same on the host and on interpolating clients.
+	var moved := Vector2(position.x - _last_render_position.x, position.z - _last_render_position.z).length()
+	_last_render_position = position
+	var speed := moved / maxf(delta, 0.0001)
+	_clip_until = maxf(0.0, _clip_until - delta)
+	if health <= 0:
+		if not _shown_dead:
+			_shown_dead = true
+			# Crumble back into the ground by reversing the grave-rise clip.
+			_play_clip("spawn", 0.1, 1.6, true)
+		elif _clip_until <= 0.0:
+			body.scale.y = lerpf(body.scale.y, 0.12, 1.0 - exp(-10.0 * delta))
+		return
+	if active and not _shown_active:
+		_shown_active = true
+		_play_clip("spawn", 0.0, 1.6)
+	if winding and not _shown_windup:
+		_play_clip("attack", 0.08, 1.2)
+	_shown_windup = winding
+	if _clip_until > 0.0: return
+	if speed > 0.3: _play_clip("run", 0.2, clampf(speed / maxf(move_speed, 0.5), 0.6, 1.6))
+	else: _play_clip("idle", 0.25)
+	_clip_until = 0.0
+
 	shape.size=Vector3(1.3,1.4,6.0)
 	var query:=PhysicsShapeQueryParameters3D.new()
 	query.shape=shape

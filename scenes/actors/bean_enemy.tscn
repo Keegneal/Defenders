@@ -1,40 +1,19 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/sentinel.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://udow8rhcq23g" path="res://assets/characters/skeleton/skeleton.fbx" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="Collider"]
 radius = 0.5
 height = 2.0
 
-[sub_resource type="CapsuleMesh" id="Bean"]
-radius = 0.5
-height = 2.0
-radial_segments = 12
-rings = 6
-
-[sub_resource type="StandardMaterial3D" id="Body"]
-resource_local_to_scene = true
-albedo_color = Color(0.55, 0.43, 0.62, 1)
-roughness = 0.9
-
-[sub_resource type="StandardMaterial3D" id="Flash"]
-transparency = 1
-shading_mode = 0
-albedo_color = Color(1, 0.85, 0.55, 0)
-
-[sub_resource type="BoxMesh" id="Eye"]
-size = Vector3(0.11, 0.16, 0.07)
-
-[sub_resource type="StandardMaterial3D" id="Eyes"]
-albedo_color = Color(0.08, 0.06, 0.1, 1)
-roughness = 0.9
-
 [node name="BeanEnemy" type="CharacterBody3D"]
 collision_layer = 4
 collision_mask = 7
 script = ExtResource("1")
-display_name = "Bean"
+display_name = "Skeleton"
 hide_full_health_label = true
+lane_tint = 0.3
 move_speed = 2.0
 max_health = 120
 player_damage = 4
@@ -48,27 +27,12 @@ shape = SubResource("Collider")
 
 [node name="VisualRoot" type="Node3D" parent="."]
 
-[node name="Torso" type="MeshInstance3D" parent="VisualRoot"]
-position = Vector3(0, 1, 0)
-mesh = SubResource("Bean")
-material_override = SubResource("Body")
-material_overlay = SubResource("Flash")
-
-[node name="EyeLeft" type="MeshInstance3D" parent="VisualRoot"]
-position = Vector3(-0.17, 1.52, 0.425)
-mesh = SubResource("Eye")
-material_override = SubResource("Eyes")
-material_overlay = SubResource("Flash")
-
-[node name="EyeRight" type="MeshInstance3D" parent="VisualRoot"]
-position = Vector3(0.17, 1.52, 0.425)
-mesh = SubResource("Eye")
-material_override = SubResource("Eyes")
-material_overlay = SubResource("Flash")
+[node name="Model" parent="VisualRoot" instance=ExtResource("2")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
 
 [node name="Nameplate" type="Label3D" parent="."]
 position = Vector3(0, 2.5, 0)
 pixel_size = 0.004
 billboard = 1
-text = "BEAN 120 / 120"
+text = "SKELETON 120 / 120"
 font_size = 28
