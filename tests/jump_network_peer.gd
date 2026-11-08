@@ -29,9 +29,9 @@ func _run() -> void:
 	current_scene = main
 	arena = main.get_node("Arena")
 	session = root.get_node("Session")
-	arena.input_source = func():
+	arena.command_buffer.input_source = func():
 		var start := 0.4 if role == "host" else 2.0
-		return arena._movement_command(Vector2.ZERO, running >= start and running < start + 1.2)
+		return arena.command_buffer.movement_command(Vector2.ZERO, running >= start and running < start + 1.2)
 	if role == "host": session.host_local(port)
 	else: session.join_local("127.0.0.1", port)
 
@@ -60,7 +60,7 @@ func _process(delta: float) -> bool:
 		if running > 4.0: record.landed = actor.grounded and clearance < 0.04
 	if role == "client":
 		var own = arena.actors.get(session.multiplayer.get_unique_id())
-		if own and own.velocity.y > 3.0 and arena._pending.any(func(c): return c.get("jump", false)):
+		if own and own.velocity.y > 3.0 and arena.command_buffer._pending.any(func(c): return c.get("jump", false)):
 			checks.client_predicts_before_ack = true
 	if running > (5.1 if role == "host" else 4.7):
 		checks.both_players_observed = records.size() == 2

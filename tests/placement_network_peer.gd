@@ -28,7 +28,7 @@ func _setup() -> void:
 	builder=arena.builder
 	session=root.get_node("Session")
 	for enemy in arena.enemies.values():enemy.start_delay=1000
-	arena.input_source=_input
+	arena.command_buffer.input_source=_input
 	if role=="host":
 		session.host_local(port)
 		session.start_match()

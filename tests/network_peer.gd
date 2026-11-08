@@ -50,7 +50,7 @@ func _setup() -> void:
 	session = root.get_node("Session")
 	arena = main.get_node("Arena")
 	session.player_name = "Test " + role
-	arena.input_source = _test_input
+	arena.command_buffer.input_source = _test_input
 	if role == "host":
 		session.host_local(port)
 	else:

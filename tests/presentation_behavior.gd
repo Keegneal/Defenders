@@ -71,7 +71,7 @@ func _run() -> void:
 	own.position = Vector3(0, 0.1, 6)
 	for sentinel in arena.enemies.values():
 		sentinel.start_delay = 1000.0
-	arena.input_source = func(): return arena._movement_command(drive)
+	arena.command_buffer.input_source = func(): return arena.command_buffer.movement_command(drive)
 	var recorder := Recorder.new()
 	recorder.process_priority = 100 # Sample the final transforms used for rendering.
 	recorder.callback = _record

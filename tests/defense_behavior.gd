@@ -29,7 +29,7 @@ func _run() -> void:
 	arena.enemies["SentinelWest"].start_delay = 3.0
 	arena.enemies["SentinelCenter"].start_delay = 4.5
 	arena.enemies["SentinelEast"].start_delay = 6.0
-	arena.input_source = func(): return arena._movement_command(Vector2.ZERO)
+	arena.command_buffer.input_source = func(): return arena.command_buffer.movement_command(Vector2.ZERO)
 	checks.objective_is_editable_level_block = arena.objective.owner == arena.get_node("Courtyard") and arena.objective.color.b > 0.9 and arena.objective.get_node("Collision").shape is BoxShape3D
 	checks.three_authored_lanes = arena.get_node("Courtyard/Routes").get_child_count() == 3 and arena.enemies.size() == 3
 	checks.initial_deployment_delay = arena.enemies.values().all(func(s): return not s.active)

@@ -44,7 +44,7 @@ func setup() -> void:
 	root.add_child(main)
 	current_scene = main
 	arena = main.get_node("Arena")
-	arena.input_source = func(): return {"motion": Vector2.ZERO, "yaw": 0.0, "jump": false}
+	arena.command_buffer.input_source = func(): return {"motion": Vector2.ZERO, "yaw": 0.0, "jump": false}
 	handshake = Handshake.new()
 	handshake.name = "RunTestHandshake"
 	main.add_child(handshake)

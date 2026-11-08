@@ -27,7 +27,7 @@ func setup() -> void:
 	root.add_child(main)
 	current_scene=main
 	arena=main.get_node("Arena")
-	arena.input_source=func():return {"motion":Vector2.ZERO,"yaw":0.0,"jump":false}
+	arena.command_buffer.input_source=func():return {"motion":Vector2.ZERO,"yaw":0.0,"jump":false}
 	session=root.get_node("Session")
 	if role=="host": session.host_local(port)
 	else: session.join_local("127.0.0.1",port)

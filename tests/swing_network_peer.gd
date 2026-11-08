@@ -39,7 +39,7 @@ func _run() -> void:
 	current_scene = main
 	arena = main.get_node("Arena")
 	session = root.get_node("Session")
-	arena.input_source = func():
+	arena.command_buffer.input_source = func():
 		var motion := Vector2.ZERO
 		if role == "client" and running > 1.2 and running < 10.0:
 			motion.x = 1.0 if posmod(int((running-1.2)/0.75),2) == 0 else -1.0

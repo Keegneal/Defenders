@@ -36,7 +36,7 @@ func _run() -> void:
 	else:
 		level.get_node("Spawns/Player1").position = Vector3(10,1.8,-52)
 		level.get_node("Spawns/Player2").position = Vector3(12,1.8,-39.5)
-		arena.input_source = func():
+		arena.command_buffer.input_source = func():
 			var own = arena.actors.get(session.multiplayer.get_unique_id())
 			var motion := Vector2.ZERO
 			if own and running>1.2:

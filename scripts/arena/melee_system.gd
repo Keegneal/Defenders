@@ -7,7 +7,6 @@ signal strike(enemy: Node, peer: int)
 const Combat = preload("res://scripts/combat.gd")
 
 var arena: Node
-var sample_input: Callable
 var _cooldowns: Dictionary = {}
 var _hits: Array = []
 var _attack_buffers: Dictionary = {}
@@ -125,7 +124,7 @@ func _begin_local_attack() -> void:
 	var own = arena.actors.get(multiplayer.get_unique_id())
 	if own == null or own.health <= 0 or own.cast_remaining>0:
 		return
-	var command: Dictionary = sample_input.call()
+	var command: Dictionary = arena.command_buffer.sample()
 	var desired_yaw: float = command.yaw
 	var yaw := _aim_yaw(own.global_position, desired_yaw)
 	_local_attack_request += 1

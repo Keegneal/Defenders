@@ -31,7 +31,7 @@ func _setup() -> void:
 	arena=main.get_node("Arena")
 	builder=arena.builder
 	session=root.get_node("Session")
-	arena.input_source=_input
+	arena.command_buffer.input_source=_input
 	if role=="host":
 		session.host_local(port)
 		session.start_match()

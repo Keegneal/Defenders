@@ -39,7 +39,7 @@ func _run() -> void:
 	session.start_match()
 	own = arena.actors[1]
 	for sentinel in arena.enemies.values(): sentinel.start_delay = 1000.0
-	arena.input_source = func(): return command.duplicate()
+	arena.command_buffer.input_source = func(): return command.duplicate()
 	checks.space_bound_to_jump = InputMap.action_get_events("jump").any(func(event): return event is InputEventKey and event.physical_keycode == KEY_SPACE)
 	await _settle()
 	var floor_y: float = own.position.y

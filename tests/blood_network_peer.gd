@@ -36,7 +36,7 @@ func run() -> void:
 	arena.wave_size = 3
 	root.add_child(main)
 	current_scene = main
-	arena.input_source = func(): return {"motion": Vector2.ZERO, "yaw": 0.0, "jump": false}
+	arena.command_buffer.input_source = func(): return {"motion": Vector2.ZERO, "yaw": 0.0, "jump": false}
 	session = root.get_node("Session")
 	handshake = Handshake.new()
 	handshake.name = "BloodHandshake"

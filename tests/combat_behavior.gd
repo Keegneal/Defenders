@@ -32,7 +32,7 @@ func _fresh() -> void:
 	enemy.start_delay = 0.0
 	enemy.update_collision()
 	arena.player_camera.yaw = 0.0
-	arena.input_source = func(): return arena._movement_command(Vector2.ZERO)
+	arena.command_buffer.input_source = func(): return arena.command_buffer.movement_command(Vector2.ZERO)
 	var own = arena.actors[1]
 	own.position = Vector3.ZERO
 	own.facing = 0.0
@@ -62,7 +62,7 @@ func _run() -> void:
 	await _fresh()
 	var own = arena.actors[1]
 	# Real movement command path: S moves back while facing camera aim, at any orbit angle.
-	arena.input_source = func(): return arena._movement_command(Vector2(0, 1))
+	arena.command_buffer.input_source = func(): return arena.command_buffer.movement_command(Vector2(0, 1))
 	await _wait(0.12)
 	_check("s_backpedals_without_180", absf(wrapf(own.facing - PI, -PI, PI)) < 0.01 and own.position.z > 0.15)
 	arena.player_camera.yaw = 0.65

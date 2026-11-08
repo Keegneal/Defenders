@@ -30,7 +30,7 @@ func _setup() -> void:
 	current_scene = main
 	session = root.get_node("Session")
 	arena = main.get_node("Arena")
-	arena.input_source = func(): return {"motion":Vector2.ZERO, "yaw":0.0}
+	arena.command_buffer.input_source = func(): return {"motion":Vector2.ZERO, "yaw":0.0}
 	if role == "host":
 		session.host_local(port)
 		session.start_match()

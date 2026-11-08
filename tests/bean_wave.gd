@@ -23,7 +23,7 @@ func _run() -> void:
 	session.start_match()
 	var actor=arena.actors[1]
 	var start:Vector3=actor.position
-	arena.input_source=func():return {"motion":Vector2(0,1) if arena.build_remaining>arena.build_duration-0.5 else Vector2.ZERO,"yaw":0.0}
+	arena.command_buffer.input_source=func():return {"motion":Vector2(0,1) if arena.build_remaining>arena.build_duration-0.5 else Vector2.ZERO,"yaw":0.0}
 	checks.starts_building=arena.round_state=="building" and arena.build_remaining==60
 	for i in range(5):await physics_frame
 	arena.builder._accept(1,"barricade",Vector3(-7.5,2,-29),0,arena.round_serial,1)
@@ -48,7 +48,7 @@ func _run() -> void:
 	arena.objective.max_health=100000
 	arena.objective.reset()
 	actor.position=Vector3(-20,2.05,-40)
-	arena.input_source=func():return {"motion":Vector2.ZERO,"yaw":0.0}
+	arena.command_buffer.input_source=func():return {"motion":Vector2.ZERO,"yaw":0.0}
 	for tick in range(1500):
 		await physics_frame
 		if arena.spawned_enemies()==50:break
