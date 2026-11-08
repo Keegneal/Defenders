@@ -24,8 +24,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func cast_local() -> void:
 	if arena.builder.is_building() or not Session.started or arena.round_state!=RoundState.DEFENDING: return
-	if Session.is_host(): accept(multiplayer.get_unique_id(),arena.camera_yaw+PI,arena.round_serial)
-	else: request_cast.rpc_id(1,arena.camera_yaw+PI,arena.round_serial)
+	if Session.is_host(): accept(multiplayer.get_unique_id(),arena.player_camera.yaw+PI,arena.round_serial)
+	else: request_cast.rpc_id(1,arena.player_camera.yaw+PI,arena.round_serial)
 
 @rpc("any_peer","call_remote","reliable")
 func request_cast(yaw: float, epoch: int) -> void:

@@ -62,10 +62,10 @@ func _run() -> void:
 		session.host_local(7777, true)
 		session.start_match()
 		var own = arena.actors[1]
-		checks["spawned_player_scene_%d" % cycle] = own.scene_file_path == "res://scenes/actors/player.tscn" and arena.camera_pivot == own.get_node("PlayerCamera") and arena.camera.current
+		checks["spawned_player_scene_%d" % cycle] = own.scene_file_path == "res://scenes/actors/player.tscn" and arena.player_camera.pivot == own.get_node("PlayerCamera") and arena.player_camera.camera.current
 		session.leave("Scene lifecycle check")
 		await process_frame
-		checks["camera_cleanup_%d" % cycle] = arena.camera_pivot == null and arena.camera == null and arena.actors.is_empty() and arena.overview.current
+		checks["camera_cleanup_%d" % cycle] = arena.player_camera.pivot == null and arena.player_camera.camera == null and arena.actors.is_empty() and arena.overview.current
 	main.queue_free()
 	await process_frame
 	var preview = load("res://scenes/previews/character_preview.tscn").instantiate()

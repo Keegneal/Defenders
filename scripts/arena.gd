@@ -35,10 +35,7 @@ var round_elapsed := 0.0
 var build_remaining := 0.0
 var _round_started_at := 0.0
 var overview: Camera3D
-var camera: Camera3D
-var camera_pivot: Node3D
-var camera_yaw := 0.0
-var camera_pitch := -0.4
+var player_camera: PlayerCameraController
 var input_source: Callable # Optional input provider for automated/network tests.
 var _sequence := -1
 var _pending: Array = []
@@ -66,6 +63,9 @@ var _ticks := 0
 var _now := 0.0
 
 func _ready() -> void:
+	player_camera = PlayerCameraController.new()
+	player_camera.name = "PlayerCameraController"
+	add_child(player_camera)
 	abilities=preload("res://scripts/shockwave_ability.gd").new()
 	abilities.name="Abilities"
 	add_child(abilities)
@@ -199,28 +199,21 @@ func _spawn_position(index: int) -> Vector3:
 	return to_local(marker.global_position)
 
 func _begin() -> void:
-	camera_yaw = float(objective.get_parent().get_meta("spawn_camera_yaw", 0.0))
+	player_camera.yaw = float(objective.get_parent().get_meta("spawn_camera_yaw", 0.0))
 	if Session.is_host():
 		_start_round()
 	else:
 		round_state = RoundState.BUILDING
 		build_remaining = build_duration
-	var own = actors.get(multiplayer.get_unique_id())
-	if own:
-		camera_pivot = own.get_node("PlayerCamera")
-		camera = camera_pivot.get_node("SpringArm/Camera")
-		camera_pivot.global_position = own.visual.global_position + Vector3(0, 1.45, 0)
-		camera.current = true
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	player_camera.attach(actors.get(multiplayer.get_unique_id()))
+	player_camera.capture()
 
 func _reset() -> void:
 	blood.clear()
 	progression.clear()
 	abilities.reset()
 	builder.clear()
-	camera = null
-	camera_pivot = null
+	player_camera.detach()
 	for actor in actors.values():
 		actor.queue_free()
 	actors.clear()
@@ -307,7 +300,7 @@ func _reset_local_combat() -> void:
 func restart_round() -> void:
 	if Session.is_host() and Session.started and is_round_over():
 		_start_round()
-		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		player_camera.capture()
 
 func _start_round() -> void:
 	progression.reset_run()
@@ -342,14 +335,9 @@ func _prepare_wave_phase(new_run: bool) -> void:
 		_combo_steps[id] = -1
 		_last_attacks[id] = -10.0
 	progression.apply_upgrades()
-	_snap_camera()
-	if DisplayServer.get_name() != "headless" and not Session.overlay_active: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	player_camera.snap(actors.get(multiplayer.get_unique_id()))
+	if not Session.overlay_active: player_camera.capture()
 	if build_duration <= 0.0: _begin_wave()
-
-func _snap_camera() -> void:
-	var own = actors.get(multiplayer.get_unique_id())
-	if own and camera_pivot:
-		camera_pivot.global_position = own.visual.global_position + Vector3(0, 1.45, 0)
 
 func _finish_round(result: String) -> void:
 	if result == RoundState.CLEARED and progression.wave < wave_count: result = RoundState.DRAFTING
@@ -364,7 +352,7 @@ func _finish_round(result: String) -> void:
 	_attack_buffers.clear()
 	_outgoing_attack.clear()
 	for actor in actors.values(): actor.stop_actions()
-	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	player_camera.release()
 	if result == RoundState.DRAFTING: progression.begin_draft()
 
 func world_snapshot() -> Dictionary:
@@ -378,24 +366,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not Session.started or Session.overlay_active:
 		return
 	if round_state == RoundState.DRAFTING: return
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
-		get_viewport().set_input_as_handled()
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		return
-	if event is InputEventMouseMotion:
-		camera_yaw -= event.relative.x * 0.003
-		camera_pitch = clampf(camera_pitch - event.relative.y * 0.0025, -0.95, -0.12)
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	player_camera.handle_input(event)
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		attack_local()
 
 func _process(delta: float) -> void:
 	hit_marker = maxf(0.0, hit_marker - delta)
-	if Session.started and camera_pivot:
-		var own = actors.get(multiplayer.get_unique_id())
-		if own:
-			camera_pivot.global_position = camera_pivot.global_position.lerp(own.visual.global_position + Vector3(0, 1.45, 0), 1.0 - exp(-16.0 * delta))
-		camera_pivot.rotation = Vector3(camera_pitch, camera_yaw, 0)
+	if Session.started:
+		player_camera.follow(actors.get(multiplayer.get_unique_id()), delta)
 
 func _sample_input() -> Dictionary:
 	if not can_move(): return _movement_command(Vector2.ZERO)
@@ -409,9 +387,9 @@ func _sample_input() -> Dictionary:
 	return _movement_command(axis, jump)
 
 func _movement_command(axis: Vector2, jump: bool = false) -> Dictionary:
-	var world := Basis(Vector3.UP, camera_yaw) * Vector3(axis.x, 0, axis.y)
+	var world := Basis(Vector3.UP, player_camera.yaw) * Vector3(axis.x, 0, axis.y)
 	# Armed locomotion faces the camera aim. S backpedals; A/D strafe.
-	return {"motion": Vector2(world.x, world.z), "yaw": wrapf(camera_yaw + PI, -PI, PI), "jump": jump}
+	return {"motion": Vector2(world.x, world.z), "yaw": wrapf(player_camera.yaw + PI, -PI, PI), "jump": jump}
 
 func _physics_process(delta: float) -> void:
 	if not Session.active or not Session.started:
@@ -659,8 +637,8 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 		_reset_local_combat()
 		for id in states:
 			if actors.has(id): actors[id].reset_for_round(states[id].p)
-		_snap_camera()
-		if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		player_camera.snap(actors.get(multiplayer.get_unique_id()))
+		player_camera.capture()
 	round_state = world.status
 	build_remaining = float(world.get("build_left",0.0))
 	if previous_state == RoundState.BUILDING and round_state != RoundState.BUILDING: builder.cancel()
@@ -671,8 +649,8 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 		if enemies.has(id): enemies[id].apply_snapshot(world.enemies[id])
 	for id in world.get("traps",{}):
 		if traps.has(id): traps[id].apply_snapshot(world.traps[id])
-	if round_state != previous_state and is_round_over() and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if round_state != previous_state and is_round_over():
+		player_camera.release()
 	var local_id := multiplayer.get_unique_id()
 	abilities.apply_snapshot(world.get("abilities",{}))
 	for id in states:

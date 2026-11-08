@@ -31,7 +31,7 @@ func _fresh() -> void:
 	enemy.active = true
 	enemy.start_delay = 0.0
 	enemy.update_collision()
-	arena.camera_yaw = 0.0
+	arena.player_camera.yaw = 0.0
 	arena.input_source = func(): return arena._movement_command(Vector2.ZERO)
 	var own = arena.actors[1]
 	own.position = Vector3.ZERO
@@ -65,7 +65,7 @@ func _run() -> void:
 	arena.input_source = func(): return arena._movement_command(Vector2(0, 1))
 	await _wait(0.12)
 	_check("s_backpedals_without_180", absf(wrapf(own.facing - PI, -PI, PI)) < 0.01 and own.position.z > 0.15)
-	arena.camera_yaw = 0.65
+	arena.player_camera.yaw = 0.65
 	var before: Vector3 = own.position
 	await _wait(0.12)
 	var backward := Basis(Vector3.UP, 0.65) * Vector3.BACK

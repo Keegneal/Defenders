@@ -82,7 +82,7 @@ func _run() -> void:
 	var root_bone := skeleton.find_bone("Root")
 	checks.gameplay_attack_restores_root = skeleton.get_bone_pose(root_bone).is_equal_approx(skeleton.get_bone_rest(root_bone))
 	for angle in [0.0, 0.65]:
-		arena.camera_yaw = angle
+		arena.player_camera.yaw = angle
 		for side in [1.0, -1.0, 1.0]:
 			direction = side
 			drive = Vector2(side, 0)
@@ -108,7 +108,7 @@ func _record(delta: float) -> void:
 	if not recording: return
 	sample_time += delta
 	samples += 1
-	var screen: Vector2 = arena.camera.unproject_position(own.visual.global_position + Vector3.UP)
+	var screen: Vector2 = arena.player_camera.camera.unproject_position(own.visual.global_position + Vector3.UP)
 	if sample_time > 0.35:
 		var step := screen.x - last_screen_x
 		maximum_step = maxf(maximum_step, absf(step))

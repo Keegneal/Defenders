@@ -95,17 +95,17 @@ func _process(delta: float) -> void:
 		return
 	preview.visible=Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and not Session.overlay_active
 	if range_preview:range_preview.visible=preview.visible
-	if not preview.visible or not arena.camera:return
-	var origin:Vector3=arena.camera.global_position
-	var direction:Vector3=-arena.camera.global_basis.z
+	if not preview.visible or not arena.player_camera.camera:return
+	var origin:Vector3=arena.player_camera.camera.global_position
+	var direction:Vector3=-arena.player_camera.camera.global_basis.z
 	var query:=PhysicsRayQueryParameters3D.create(origin,origin+direction*40,1)
 	var hit:=get_world_3d().direct_space_state.intersect_ray(query)
-	var desired:Vector3=hit.position if not hit.is_empty() else own.global_position+Vector3(sin(arena.camera_yaw+PI),0,cos(arena.camera_yaw+PI))*5
+	var desired:Vector3=hit.position if not hit.is_empty() else own.global_position+Vector3(sin(arena.player_camera.yaw+PI),0,cos(arena.player_camera.yaw+PI))*5
 	var flat:=Vector2(desired.x-own.global_position.x,desired.z-own.global_position.z)
 	if flat.length()>6.5:
 		flat=flat.normalized()*6.5
 		desired=own.global_position+Vector3(flat.x,0,flat.y)
-	candidate_yaw=wrapf(arena.camera_yaw+PI+rotation_offset,-PI,PI)
+	candidate_yaw=wrapf(arena.player_camera.yaw+PI+rotation_offset,-PI,PI)
 	var result:=validate(multiplayer.get_unique_id(),selected,desired,candidate_yaw)
 	candidate=result.position
 	placement_reason=result.reason
@@ -266,9 +266,9 @@ func _erase(id: String) -> void:
 	placed.erase(id)
 
 func reclaim_aimed() -> void:
-	if not arena.camera:return
-	var origin:Vector3=arena.camera.global_position
-	var query:=PhysicsRayQueryParameters3D.create(origin,origin-arena.camera.global_basis.z*25,1)
+	if not arena.player_camera.camera:return
+	var origin:Vector3=arena.player_camera.camera.global_position
+	var query:=PhysicsRayQueryParameters3D.create(origin,origin-arena.player_camera.camera.global_basis.z*25,1)
 	var hit:=get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or not hit.collider.is_in_group("placed_defenses"):
 		_feedback("Aim at your defense to reclaim it")
