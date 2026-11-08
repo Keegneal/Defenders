@@ -78,6 +78,7 @@ func simulate(delta: float) -> void:
 			wave.hits[str(enemy.name)]=true
 			var damage: int = arena.progression.shockwave_damage(wave.peer)
 			enemy.damage(damage)
+			arena.blood.on_shockwave_hit(enemy, wave.peer)
 			enemy.stagger(flat/distance)
 			enemy._stagger=0.45
 			enemy._push=flat/distance*3.0

@@ -204,7 +204,7 @@ func _process(_delta: float) -> void:
 	title.text = "RUN MENU"
 	subtitle.text = "WAVE %d / %d  ·  THE DEFENSE CONTINUES" % [arena.progression.wave, arena.wave_count]
 	var upgrades: String = arena.progression.summary(multiplayer.get_unique_id())
-	details.text = "YOUR UPGRADES\n" + (upgrades if not upgrades.is_empty() else "Clear a wave to choose your first upgrade.")
+	details.text = "YOUR AWAKENINGS\n" + (upgrades if not upgrades.is_empty() else "Clear a wave to choose your first Awakening.")
 	var help_text := "The shared world keeps running while this menu is open."
 	if arena.round_state == "lost":
 		title.text = "RELIC LOST"

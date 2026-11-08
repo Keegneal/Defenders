@@ -43,14 +43,17 @@ func _process(_delta: float) -> void:
 		if not Session.overlay_active and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_offer = progression.offers.get(peer, [])
 	var picked: bool = progression.chosen.has(peer)
-	column.get_node("Title").text = "Upgrade chosen" if picked else "Choose your upgrade"
-	column.get_node("Subtitle").text = "WAVE %d CLEARED  ·  NEXT %d / %d  ·  Bonuses last this run" % [progression.wave, progression.wave + 1, arena.wave_count]
+	column.get_node("Title").text = "Awakening chosen" if picked else "Choose an Awakening"
+	column.get_node("Subtitle").text = "BLOOD RELIC  ·  WAVE %d CLEARED  ·  NEXT %d / %d  ·  Lasts this run" % [progression.wave, progression.wave + 1, arena.wave_count]
 	for i in range(3):
 		var card = column.get_node("Cards/Card%d/Column" % (i + 1))
 		var available := i < _offer.size()
 		var id: String = str(_offer[i]) if available else ""
 		var category := "DEFENSE" if id in ["bolts", "masonry"] else ("ABILITY" if id in ["focus", "echo"] else "SWORD")
 		var accent := Color("8bc5be") if category == "DEFENSE" else (Color("bda4e4") if category == "ABILITY" else Color("e5bd79"))
+		if id in Catalog.BLOOD_CARDS:
+			category = "BLOOD · " + ("DEFENSE" if id == "crimson_bolts" else "ABILITY" if id == "blood_tide" else "BLEED")
+			accent = Color("ee8497")
 		card.get_node("Category").text = category if available else "UPGRADE"
 		card.get_node("Category").modulate = accent
 		_card_styles[i].border_color = accent

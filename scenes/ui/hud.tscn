@@ -259,6 +259,17 @@ horizontal_alignment = 0
 vertical_alignment = 1
 text_overrun_behavior = 3
 
+[node name="RelicStatus" type="Label" parent="Margin/Content"]
+layout_mode = 1
+offset_left = 0.0
+offset_top = 53.0
+offset_right = 330.0
+offset_bottom = 77.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.93, 0.52, 0.59, 1)
+text = "BLOOD · Bleed 4/s · Ballistas +25%"
+
 [node name="ObjectiveHealth" type="Label" parent="Margin/Content"]
 layout_mode = 1
 anchor_left = 0.5

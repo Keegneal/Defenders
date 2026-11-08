@@ -1,0 +1,256 @@
+# Code structure refactor plan
+
+Working plan for restructuring Defenders' gameplay code before adding permanent progression, more relics and more characters. Written 8 November 2026 from a read of the current tree (v0.6.1, Blood relic prototype in the working copy).
+
+**Goal:** make it possible to add a second relic, a second character and a save system without editing `arena.gd` for each one, while keeping networking behaviour and every existing test passing.
+
+**Non-goals:** no gameplay or balance changes, no new features, no netcode redesign. Snapshot field names and RPC paths (`/root/Main/Arena`) stay the same unless a step says otherwise.
+
+---
+
+## Ground rules for every step
+
+1. **One step = one commit**, with a descriptive message (not "aaa" / "ss"). Each commit leaves the game runnable with F5.
+2. **Run the regression suite after every step.** At minimum:
+   ```powershell
+   & "<Godot.exe>" --headless --max-fps 60 --path . --script res://tests/scene_structure.gd
+   & "<Godot.exe>" --headless --max-fps 60 --path . --script res://tests/combat_behavior.gd
+   & "<Godot.exe>" --headless --max-fps 60 --path . --script res://tests/defense_behavior.gd
+   & "<Godot.exe>" --headless --path . --script res://tests/run_progression.gd
+   & "<Godot.exe>" --headless --path . --script res://tests/blood_relic.gd
+   & "<Godot.exe>" --headless --path . --script res://tests/prediction_combat.gd
+   python tests/run_network_tests.py --godot "<Godot.exe>"
+   python tests/run_network_tests.py --godot "<Godot.exe>" --run --impaired
+   ```
+   Run the full list from the README before merging.
+3. **Tests read Arena internals heavily.** `tests/*.gd` access `arena._now`, `arena._prepare_wave_phase`, `arena._confirm_hit`, `arena.blood`, `arena.progression`, etc. When moving something, either keep a forwarding property/method on Arena for one step, or update the tests in the same commit. Never leave a test silently testing a dead path.
+4. **Wire format is frozen.** Snapshot dictionary keys (`"round"`, `"status"`, `"enemies"`, `"defenses"`, `"abilities"`, `"run"`, per-actor `"p"`, `"ack"`, …) and RPC names/annotations must not change. A different key means older peers break and `run_network_tests.py` will fail.
+5. **Match existing style:** tabs, typed GDScript where the file already uses it, `preload(...).new()` child helpers, `##` doc comment on the first line of a script.
+
+---
+
+## Current shape (why this is needed)
+
+| Problem | Where |
+|---|---|
+| `arena.gd` (683 lines) owns input sampling, camera, client prediction and replay, the command queue, melee combo/cooldown/hit resolution, the respawn timer, the round state machine, enemy pool creation, snapshots and the roster. Most of its ~30 member vars are per-peer dictionaries that must all be added/erased together (`_sync_roster`, `_reset`). | `scripts/arena.gd` |
+| Other scripts reach into Arena's private members: `arena._now` (defense_builder, shockwave_ability, game_hud), `arena._attack_buffers` (shockwave_ability), `arena._confirm_hit` (shockwave_ability, defense_builder via `_on_trap_struck`), `arena._prepare_wave_phase` (run_progression). | several |
+| Scripts reach into other actors' privates: Arena writes `actor._action_time`, `_hit_pause`, `_jump_buffer_left`, `_jump_held`; shockwave writes `enemy._stagger`, `enemy._push`; `enemy_melee.gd` calls `actor._walk_toward`, `_face`, `_flat_distance`, `_line_clear`, `_body_radius`. | arena, shockwave_ability, enemy_melee |
+| Round state is a bare string compared in 5+ files (`"ready"`, `"building"`, `"defending"`, `"drafting"`, `"lost"`, `"cleared"`). A typo compiles fine. | arena, run_progression, shockwave_ability, defense_builder, interface, card_draft, game_hud |
+| Blood is hard-wired: Arena creates `BloodRelic` directly and calls `blood.apply_bleed` from melee; shockwave calls `arena.blood.on_shockwave_hit`; `placed_defense` has a `blood_bonus` field; run_progression always puts a Blood card in every draft; HUD/card UI hard-code "BLOOD". A second relic means editing all of these. | arena, shockwave_ability, placed_defense, run_progression, game_hud, card_draft |
+| Card data and card effects are split. Ids/text live in `run_progression.CARDS`, category colours in `card_draft.gd` (`id in ["bolts","masonry"]`), and effects are scattered as `stacks(peer, "edge")` calls in run_progression and blood_relic. | run_progression, card_draft, blood_relic |
+| Damage feedback is duplicated: the `if Session.transport == "Solo": _confirm_hit(...) else: _confirm_hit.rpc(...)` branch appears in arena (×2) and shockwave_ability. Bleed ticks bypass it, so they show no damage numbers or hit flash. | arena, shockwave_ability, blood_relic |
+| `"Solo"` transport checks are scattered (6 occurrences). | scripts/* |
+| Damage values are baked into multiple places (`set_health(100)` respawn, `actor.melee_damage = roundi(arena.ATTACK_DAMAGE * …)`). There is no single "player stats" object to feed from permanent progression. | arena, run_progression, warrior |
+| README "Code structure" table is stale (names `relic_hollow` as current map), and the "Current scope" section still lists upgrades and waves as future work. | README.md |
+
+---
+
+## Step 0: Commit the Blood relic work as-is
+
+Before any refactor, commit the current working copy (19 modified files plus the untracked `scripts/blood_relic.gd`, `tests/blood_relic.gd`, `tests/blood_network_peer.gd`, `docs/blood-relic.md` and their `.uid` files) as **"Add Knight + Blood relic prototype"**. The refactor must start from a clean, tested baseline that matches the shipped `Defenders-Blood-Demo-2026-11-06` build.
+
+Done when: `git status` is clean and the suite above passes.
+
+---
+
+## Step 1: Round state constants
+
+Create `scripts/round_state.gd`:
+
+```gdscript
+class_name RoundState
+## Shared names for Arena.round_state. Values are the existing wire strings.
+const READY := "ready"
+const BUILDING := "building"
+const DEFENDING := "defending"
+const DRAFTING := "drafting"
+const LOST := "lost"
+const CLEARED := "cleared"
+```
+
+Replace every string literal comparison of `round_state` across `scripts/` with these constants. Values stay strings, so snapshots are unchanged.
+
+Done when: `grep -rnE '"(ready|building|defending|drafting|lost|cleared)"' scripts/` returns only `round_state.gd` (and unrelated uses such as defense kinds, if any).
+
+---
+
+## Step 2: Public Arena API (stop private access)
+
+Add small public accessors on Arena and move callers onto them. This step only renames; there is no behaviour change.
+
+| Today | Replace with |
+|---|---|
+| `arena._now` | `arena.now()` (or a read-only `var now: float` with `_now` kept private) |
+| `arena._confirm_hit(...)` / `.rpc(...)` with Solo branch | `arena.report_hit(attacker, enemy, contact, damage)`; Arena owns the Solo/RPC branch and `round_serial` epoch |
+| `arena._on_trap_struck` connected from defense_builder | `arena.report_hit` (traps and ballistas pass attacker 0 or owner peer) |
+| `arena._attack_buffers.erase(peer)` from shockwave | `arena.cancel_buffered_attack(peer)` |
+| `arena._prepare_wave_phase(false)` from run_progression | `arena.advance_to_next_wave()` (public wrapper) |
+
+Similarly on actors:
+
+| Today | Replace with |
+|---|---|
+| Arena writes `actor._action_time`, `_hit_pause`, `_jump_buffer_left`, `animation.speed_scale` in `_finish_round` | `actor.stop_actions()` on warrior.gd |
+| Arena reads `actor._jump_held` | `actor.jump_held()` or make it public `jump_held` |
+| shockwave writes `enemy._stagger`, `enemy._push` | `enemy.knockback(direction, duration, strength)` on sentinel.gd |
+| enemy_melee calls `actor._walk_toward/_face/_flat_distance/_line_clear/_body_radius` | Make those public on sentinel.gd (drop the underscore); `enemy_melee` is effectively part of the sentinel and that's fine |
+
+Update tests that used the old private names in the same commit.
+
+Done when: `grep -rnE "arena\._|actor\._|enemy\._|own\._" scripts/` returns nothing outside the owning file.
+
+---
+
+## Step 3: Split `arena.gd` into focused child nodes
+
+Keep `arena.gd` as the **coordinator** (owns the round state machine, the tick order and snapshot assembly, and stays at `/root/Main/Arena` so RPC paths don't move). Extract helpers as child Nodes created in `_ready()` the same way `Abilities`, `RunProgression` and `BloodRelic` already are.
+
+Recommended order (each one is its own commit):
+
+### 3a. `scripts/arena/player_camera_controller.gd`
+Moves: `camera`, `camera_pivot`, `camera_yaw`, `camera_pitch`, mouse-look in `_unhandled_input`, `_process` follow/lerp, `_snap_camera`, camera setup in `_begin`, mouse-capture toggling.
+Arena keeps `camera_yaw` readable (defense_builder and `_movement_command` use it), via forwarding or by pointing callers at the controller.
+
+### 3b. `scripts/arena/melee_system.gd`
+Moves host-side melee: `_cooldowns`, `_attack_buffers`, `_last_attack_requests`, `_combo_steps`, `_last_attacks`, `_hits`, `_accept_attack`, `_start_attack`, `_resolve_hits`, `_aim_yaw`.
+And client-side local swing: `_local_attack_*`, `_local_combo_step`, `_local_buffer_until`, `_outgoing_attack`, `attack_local`, `_begin_local_attack`, `_reset_local_combat`, `hit_marker`.
+Exposes `add_peer(id)`, `remove_peer(id)`, `reset()`, `simulate(delta)`, `take_outgoing_attack() -> Dictionary`.
+On hit it emits a signal or calls a hook list (see Step 4) instead of calling `blood.apply_bleed` directly.
+
+### 3c. `scripts/arena/command_buffer.gd` (input/prediction)
+Moves: `_sequence`, `_pending`, `_queues`, `_last_input`, `_submit_commands` validation logic, `_sample_input`, `_movement_command`, `input_source`.
+**The `@rpc func _submit_commands` must stay declared on Arena** (RPC path). Arena's RPC body becomes a one-line forward to `commands.receive(sender, commands)`.
+
+### 3d. `scripts/arena/enemy_wave.gd`
+Moves: `_prepare_wave` (pool creation), `spawned_enemies`, `living_enemies`, `nearest_enemy`, `first_deployment_time`, and the `enemies` dictionary. The wave export properties (`wave_count`, `wave_size`, `spawn_batch_*`, `enemy_*`, co-op scaling) **stay on Arena** as the Inspector surface documented in `docs/bean-wave.md` and `docs/run-and-cards.md`. The helper reads them from Arena.
+
+### 3e. Per-peer bookkeeping
+After 3b and 3c, `_sync_roster` and `_reset` should just call `add_peer` / `remove_peer` / `reset` on each helper instead of erasing ten dictionaries by hand. Respawn (`_respawns`, the 4-second rule, `set_health(100)`) can stay on Arena or move to a tiny `respawn_system.gd`; your call, as long as `100` comes from the player stats (Step 6).
+
+**Target:** `arena.gd` under ~250 lines containing `_ready`, roster sync, the round state machine (`_start_round`, `_prepare_wave_phase`, `_begin_wave`, `_finish_round`, `restart_round`), `_physics_process` tick ordering, `world_snapshot` / `_apply_snapshot`, and the RPC stubs.
+
+Done when: all tests pass, F5 solo plus a two-instance ENet run behave identically, and `scenes/main.tscn` needs no edits (helpers are runtime children; if you prefer them as scene nodes, update `tests/scene_structure.gd` and `docs/scene-guide.md` too).
+
+---
+
+## Step 4: Relic interface (unhard-wire Blood)
+
+Introduce a base script `scripts/relics/relic.gd`:
+
+```gdscript
+extends Node
+## Base class for an attuned personal relic. Host-side hooks; default no-ops.
+var arena: Node
+func id() -> String: return ""
+func display_name() -> String: return ""
+func card_ids() -> Array: return []          # Awakenings this relic adds to the pool
+func on_melee_hit(enemy: Node, peer: int) -> void: pass
+func on_shockwave_hit(enemy: Node, peer: int) -> void: pass
+func defense_damage_multiplier(defense: Node, enemy: Node) -> float: return 1.0
+func hud_status(peer: int) -> String: return ""
+func simulate(delta: float) -> void: pass
+func clear() -> void: pass
+func snapshot() -> Dictionary: return {}
+func apply_snapshot(_state: Dictionary) -> void: pass
+```
+
+Then:
+- Move `blood_relic.gd` to `scripts/relics/blood_relic.gd` extending it. Keep the class's numbers and behaviour identical.
+- Add a `RelicSet` (or put it on Arena) that maps `peer -> relic id`. **For now every peer is `"blood"`**, matching today, but all call sites go through the per-peer lookup: `arena.relic_for(peer).on_melee_hit(...)`.
+- Melee (Step 3b) and shockwave call the relic hooks instead of `blood.*`.
+- `placed_defense.gd`: replace the `blood_bonus` field and `bleed_remaining` check with a multiplier the host computes through the owner's relic. **Keep the snapshot key `"blood_bonus"`** or add the new key while still reading the old one, so mixed builds don't break in the network tests.
+- `run_progression.sync_roster`: "guarantee one relic card" uses `relic_for(peer).card_ids()` instead of the `BLOOD_CARDS` constant.
+- `game_hud.gd` `RelicStatus` and `card_draft.gd` subtitle use `relic.display_name()` / `relic.hud_status(peer)` instead of the literal "BLOOD".
+- `sentinel.bleed_remaining` and the bleed ring can stay on the sentinel for now (it's replicated state). Generalise to a status-effects dictionary only when a second relic needs a second status.
+
+Done when: `grep -rn "blood" scripts/ --include=*.gd -i` hits only `scripts/relics/blood_relic.gd`, the Blood card definitions, and the sentinel's bleed presentation. `tests/blood_relic.gd` and `tests/blood_network_peer.gd` pass unchanged or with updated access paths.
+
+---
+
+## Step 5: Card catalog with data and effects together
+
+Move card definitions out of `run_progression.gd` into `scripts/cards/card_catalog.gd` (or `.tres` resources if you prefer Inspector editing). Each entry carries:
+
+```gdscript
+"edge": {"title": "Tempered Edge", "text": "+20% sword damage.", "category": "sword", "relic": ""},
+"deep_wounds": {..., "category": "bleed", "relic": "blood"},
+```
+
+- `card_draft.gd` reads `category` (and a colour map keyed by category) instead of `id in ["bolts","masonry"]`.
+- Keep the `stacks(peer, id)` query API. The effect formulas can stay where they are for now (run_progression for sword/shockwave/defense, relic for relic cards). The point of this step is one source of truth for ids, text and category.
+- `run_progression.gd` keeps draft/offer/choose/advance logic only.
+
+Done when: adding a card is one dictionary entry plus its effect line, and `card_draft.gd` has no card ids in it.
+
+---
+
+## Step 6: Player stats object (groundwork for permanent progression)
+
+Today a player's combat numbers are assembled ad hoc: `melee_damage` and `cleave_targets` live on warrior.gd and are overwritten by `run_progression.apply_upgrades`, respawn health is a literal `100`, and the shockwave damage/cooldown are computed in run_progression from `abilities.DAMAGE/COOLDOWN`.
+
+Introduce `scripts/player_stats.gd` (a `RefCounted` or plain Dictionary builder) that computes, per peer:
+
+```
+base (character)  →  + permanent progression (future save data, empty for now)  →  + run Awakenings  =  effective stats
+```
+
+Fields: `max_health`, `melee_damage`, `cleave_targets`, `shockwave_damage`, `shockwave_cooldown`, `ballista_damage_mult`, `defense_health_mult`.
+- The Knight base values come from the existing constants (`Combat.DAMAGE`, `ShockwaveAbility.DAMAGE/COOLDOWN`, 100 HP, etc.).
+- `run_progression.apply_upgrades` / `configure_defense` / `shockwave_damage` / `shockwave_cooldown` read from this object.
+- Leave the "permanent progression" layer as an empty pass-through with a clear TODO. This is exactly where the saved XP/level bonuses from the next design milestone will plug in.
+
+Done when: there is exactly one place that answers "what is peer X's melee damage right now", and numbers are byte-identical to today (`tests/run_progression.gd` passes).
+
+---
+
+## Step 7: Small cleanups (can be done anytime after Step 2)
+
+- **Solo checks:** add `Session.is_solo()` and replace the 6 `Session.transport == "Solo"` comparisons.
+- **Repeated "host only" guards:** fine as-is; don't over-abstract.
+- **`defense_builder.gd` style:** it uses compressed `a:=b` / `if x:return` one-liners unlike the rest of the codebase. Reformat to the project's normal spacing when you're touching it anyway (no logic changes).
+- **Bleed feedback:** once `arena.report_hit` exists (Step 2), have bleed ticks go through it so they show damage numbers. **This is a visible behaviour change**, so do it as its own commit and mention it in `docs/blood-relic.md`.
+- **Legacy maps/scenes:** `courtyard.tscn`, `relic_hall`, `conwy_village`, `relic_hollow`, `village_end` are kept as references. Don't delete them in this refactor; just note in the README which one is active.
+
+---
+
+## Step 8: Docs
+
+- Rewrite README's **Code structure** table to match the new files.
+- Fix README **Current scope** (waves, upgrades/Awakenings and defenses are implemented; the active map is `chapel_defense`).
+- Consolidate the appended README sections ("Defense placement prototype", "50-bean wave test", "Starter difficulty", "Batch arrival test") into the main flow, or link out to their docs.
+- Update `docs/scene-guide.md`'s Main scene tree if helper nodes appear in the Remote tree.
+
+---
+
+## Suggested split between pair programmers
+
+Steps 0–2 are sequential and small; do them first, together. After Step 2 lands:
+
+- **Track A:** Step 3 (arena split). It touches `arena.gd`, the new `scripts/arena/*`, and tests that poke Arena internals.
+- **Track B:** Step 5 (card catalog) then Step 7 cleanups. It touches `run_progression.gd`, `card_draft.gd`, `session.gd` and `defense_builder.gd` formatting.
+
+Step 4 (relics) depends on 3b (melee hook point). Step 6 (stats) depends on 4 and 5. Step 8 goes last.
+
+Avoid both tracks editing `arena.gd` or `run_progression.gd` at the same time.
+
+## Open questions for the owner
+
+1. Should the extracted Arena helpers be **runtime-created children** (like `Abilities` today) or **nodes saved in `main.tscn`** so they're visible and tunable in the editor?
+2. Card catalog as a **GDScript dictionary** (current style, diff-friendly) or **`.tres` resources** (Inspector-editable)?
+3. Is it acceptable for Step 7's bleed damage numbers to change the look of combat now, or should that wait for a balance/feel pass?
+
+## Pair programming log
+
+**8 November 2026 · Ownership.** Codex is handling Steps 0–2 and Track A (Arena extraction). Claude is handling Track B (card catalog and its associated cleanup) after the shared API work. This section is the handoff log. Check it and `git status` before touching a shared file.
+
+**Codex · Step 0 in progress.** The Blood prototype passed combat, run progression, Blood behavior, prediction, and the impaired five-wave ENet check. The baseline exposed three older fixture failures before gameplay refactoring began. Scene preview assumes exactly 16 clips, the defense test assumes shorter flat routes, and the basic ENet test sets its enemy fixture before match startup resets it. I am updating those fixtures while retaining their gameplay assertions.
+
+**Codex · Step 0 complete.** The preview checks the required Sword Attack, Sword Cast, and Jump Up clips. The round-state test uses the authored flat courtyard. The ENet smoke test places a single attacker after the match reset, with the client approaching it under normal movement and combat. All eight required checks pass against the Blood baseline. Gameplay files match the Blood demo revision.
+
+**Claude · Review of Step 0 fixtures.** Ownership is acknowledged. I'll start Track B once Step 2 lands, and I won't edit `arena.gd`, `shockwave_ability.gd` or `defense_builder.gd` logic. Fixture review:
+- `scene_structure.gd`: checking for named clips instead of `== 16` is the right fix. Approved.
+- `defense_behavior.gd`: swapping in `scenes/courtyard.tscn` (it has Overview, Spawns, DefenseCore and three Routes) is fine, but **this makes the legacy courtyard a test dependency**. Add a one-line note in `docs/scene-guide.md`'s courtyard row ("used by defense_behavior.gd fixture, do not delete") so a future cleanup doesn't remove it.
+- `network_peer.gd`: moving the attacker setup after `start_match()` fixes the reset ordering. Approved. Two notes:
+  1. The removed trap-placement block was already dead on Chapel's End. `chapel_defense.tscn` has no spike traps, so the `if not arena.traps.is_empty()` block skips all four trap checks (`trap_trigger_replicated`, `trap_damage_replicated`, `trap_authority_probe_ran`, `trap_reset_on_rehost`). **Trap replication has no network coverage on the active map.** This existed before your change. Either instance a spike trap at runtime in this fixture, or log it as a known gap. Don't block Step 0 on it.
+  2. `attacker._update_collision()` is a private call. Step 2 makes sentinel helpers public, so please include this call site when you do it.

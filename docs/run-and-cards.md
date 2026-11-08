@@ -31,6 +31,8 @@ The default project reserves 110 stable enemy nodes on every peer so later waves
 
 ## Personal cards
 
+The player-facing name is now **Awakenings**. Knight + Blood adds three choices and guarantees at least one Blood Awakening in each offer; the original six upgrades below remain available. See [blood-relic.md](blood-relic.md) for the Blood effects and defense interaction.
+
 Offers contain three different cards from this small pool. Cards may return in later drafts and their bonuses add together, based on the starting stat. There is no permanent progression between runs.
 
 | Card | Effect per selection |

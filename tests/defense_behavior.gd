@@ -6,6 +6,12 @@ func _wait(seconds: float) -> void: await create_timer(seconds).timeout
 
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
+	# Short flat routes keep this round-state fixture independent of the active map.
+	var arena_node: Node = main.get_node("Arena")
+	arena_node.get_node("Courtyard").free()
+	var courtyard = load("res://scenes/courtyard.tscn").instantiate()
+	courtyard.name = "Courtyard"
+	arena_node.add_child(courtyard)
 	main.get_node("Arena").wave_count = 1 # Focused single-wave fixture.
 	main.get_node("Arena").scale_with_players = false
 	# Small fixture keeps this focused regression independent of wave pacing.

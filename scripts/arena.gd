@@ -24,6 +24,7 @@ const ATTACK_DAMAGE := Combat.DAMAGE
 @onready var builder = $DefenseBuilder
 var abilities: Node3D
 var progression: Node
+var blood: Node
 var actors: Dictionary = {}
 var enemies: Dictionary = {}
 var traps: Dictionary = {}
@@ -71,6 +72,9 @@ func _ready() -> void:
 	progression = preload("res://scripts/run_progression.gd").new()
 	progression.name = "RunProgression"
 	add_child(progression)
+	blood = preload("res://scripts/blood_relic.gd").new()
+	blood.name = "BloodRelic"
+	add_child(blood)
 	overview = get_node("Courtyard/Overview")
 	objective = $Courtyard/DefenseCore
 	_prepare_wave()
@@ -202,6 +206,7 @@ func _begin() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _reset() -> void:
+	blood.clear()
 	progression.clear()
 	abilities.reset()
 	builder.clear()
@@ -300,6 +305,7 @@ func _start_round() -> void:
 	_prepare_wave_phase(true)
 
 func _prepare_wave_phase(new_run: bool) -> void:
+	blood.clear()
 	abilities.reset()
 	_hurt_until.clear()
 	if new_run: builder.clear()
@@ -335,6 +341,7 @@ func _snap_camera() -> void:
 
 func _finish_round(result: String) -> void:
 	if result == "cleared" and progression.wave < wave_count: result = "drafting"
+	blood.clear()
 	abilities.cancel_active()
 	for enemy in enemies.values(): enemy.stop_combat()
 	for defense in builder.placed.values(): defense.stop_attack()
@@ -464,6 +471,7 @@ func _physics_process(delta: float) -> void:
 		if build_remaining <= 0.0: _begin_wave()
 	if round_state == "defending":
 		round_elapsed = _now - _round_started_at
+		blood.simulate(delta)
 		abilities.simulate(delta)
 		for sentinel in enemies.values(): sentinel.simulate(actors, delta, objective, round_elapsed)
 		for trap in traps.values(): trap.simulate(enemies,delta)
@@ -603,6 +611,7 @@ func _resolve_hits() -> void:
 			if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): continue
 			var damage: int = actor.melee_damage
 			sentinel.damage(damage)
+			blood.apply_bleed(sentinel, hit.id)
 			sentinel.stagger(direction.normalized())
 			hit_count += 1
 			var contact: Vector3 = sentinel.global_position + Vector3.UP * 1.3 - direction.normalized() * 0.45

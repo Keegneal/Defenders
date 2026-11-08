@@ -7,7 +7,11 @@ const CARDS := {
 	"focus": {"title": "Quickening", "text": "−15% base shockwave cooldown."},
 	"bolts": {"title": "Heavy Bolts", "text": "+20% ballista damage.\nApplies to defenses you own."},
 	"masonry": {"title": "Reinforced Frames", "text": "+25% defense maximum health.\nAdds the extra health to your existing defenses."},
+	"deep_wounds": {"title": "Deep Wounds", "text": "+2 bleed damage per second.\nApplies to wounds you inflict."},
+	"crimson_bolts": {"title": "Crimson Bolts", "text": "+15 percentage points to your ballistas' damage bonus against bleeding enemies."},
+	"blood_tide": {"title": "Blood Tide", "text": "Shockwave also inflicts bleed.\nFurther stacks add 1.5 seconds to its bleed duration."},
 }
+const BLOOD_CARDS := ["deep_wounds", "crimson_bolts", "blood_tide"]
 var serial := 0
 var wave := 1
 var enemy_count := 0
@@ -76,8 +80,11 @@ func sync_roster() -> void:
 		if not picks.has(peer): picks[peer] = []
 		if arena.round_state == "drafting" and not offers.has(peer):
 			var pool: Array = CARDS.keys()
-			var offer: Array = []
-			for i in range(3):
+			# Keep each draft relevant to the equipped prototype relic.
+			var blood_card: String = BLOOD_CARDS[_rng.randi_range(0, BLOOD_CARDS.size() - 1)]
+			var offer: Array = [blood_card]
+			pool.erase(blood_card)
+			for i in range(2):
 				var index := _rng.randi_range(0, pool.size() - 1)
 				offer.append(pool[index])
 				pool.remove_at(index)
@@ -131,6 +138,7 @@ func shockwave_cooldown(peer: int) -> float:
 
 func configure_defense(defense: Node) -> void:
 	defense.set_upgrade_stats(1.0 + 0.2 * stacks(defense.owner_peer, "bolts"), 1.0 + 0.25 * stacks(defense.owner_peer, "masonry"))
+	defense.blood_bonus = arena.blood.ballista_bonus(defense.owner_peer)
 
 func apply_upgrades() -> void:
 	for peer in arena.actors:

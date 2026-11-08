@@ -4,6 +4,8 @@ Agreed design direction: 4 November 2026.
 
 Defenders is a cooperative tower defense game with active character combat. Defenses are a central part of build identity and progression. The three build layers are **Character → Relic → Awakenings**.
 
+Priority clarified on 6 November 2026: **permanent progression is the foundation, with roguelite layers added around it.** Players invest in characters, relics, defenses, and equipment across sessions. Awakenings add variation and temporary power during each run. Permanent growth should provide earned strength as well as new build options.
+
 ## Character
 
 The player chooses a character before a run. The character establishes the combat style, core abilities, and basic defense toolkit. Knight is the current example; the final roster, equipment restrictions, and number of abilities remain to be designed.
@@ -24,8 +26,10 @@ Awakenings can strengthen or transform defenses and abilities, create interactio
 
 ## Progression and next design work
 
-The intended hybrid combines lasting character/relic investment and equipment goals with builds that develop differently during each run. Permanent unlocks, mastery, loot rules, and progression pacing are still open. Equipment should support the three agreed layers.
+The intended hybrid prioritizes lasting character/relic investment, defense development, and equipment goals. These establish the build a player brings into the next run; Awakenings develop that build for the current defense. Permanent unlocks, mastery, loot rules, and progression pacing are still open. Equipment should support the three agreed layers.
 
-Develop one complete Character + Relic combination first: its defense strategy, combat contribution, and a small set of meaningful Awakenings. Knight is the existing prototype starting point. The first relic and its effects have not been selected yet.
+Develop one complete Character + Relic combination first: its defense strategy, combat contribution, and a small set of meaningful Awakenings. On 6 November 2026, Blood was chosen as the first implementation using the existing Knight.
 
-This document records the agreed direction. The current prototype still uses its existing warrior, defenses, shockwave, and generic personal upgrade cards; relic selection and themed Awakenings are future implementation work. See [run-and-cards.md](run-and-cards.md) for current behavior.
+The next implementation focus is a small permanent progression loop for Knight + Blood, rather than expanding the temporary Awakening pool. A proposed first milestone is saved character XP and levels, a few explicit ability/defense upgrade choices, and a readable post-run progress summary. The exact rewards and upgrade rules need to be defined before implementation. Broader loot and mastery systems can grow from that loop.
+
+The current prototype starts every player as Knight + Blood: sword hits apply bleed, ballistas exploit bleeding targets, and three Blood Awakenings join the personal upgrade pool. See [blood-relic.md](blood-relic.md) for the first slice and [run-and-cards.md](run-and-cards.md) for the wave loop. Character/relic selection and permanent progression are future implementation work.

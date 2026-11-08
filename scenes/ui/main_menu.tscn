@@ -80,6 +80,14 @@ horizontal_alignment = 1
 [node name="Divider" type="HSeparator" parent="Root/MenuCenter/Menu/Content" unique_id=1319343965]
 layout_mode = 2
 
+[node name="RelicInfo" type="Label" parent="Root/MenuCenter/Menu/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.93, 0.52, 0.59, 1)
+text = "KNIGHT · BLOOD RELIC\nSword hits bleed for 3 seconds.\nYour ballistas deal +25% damage to bleeding enemies."
+horizontal_alignment = 1
+autowrap_mode = 2
+
 [node name="NameLabel" type="Label" parent="Root/MenuCenter/Menu/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12

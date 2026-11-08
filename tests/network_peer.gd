@@ -42,23 +42,13 @@ func _setup() -> void:
 	main.get_node("Arena").wave_size = 3
 	main.get_node("Arena").enemy_health = 180
 	main.get_node("Arena/Courtyard/DefenseCore").max_health = 300
+	var spawns := main.get_node("Arena/Courtyard/Spawns")
+	spawns.get_node("Player1").position = Vector3(12, 2.05, -32)
+	spawns.get_node("Player2").position = Vector3(8, 2.05, -34)
 	root.add_child(main)
 	current_scene = main
 	session = root.get_node("Session")
 	arena = main.get_node("Arena")
-	# Keep the movement/combat smoke check focused on one attacker on this map.
-	for sentinel in arena.enemies.values(): sentinel.start_delay = 1000.0
-	arena.enemies["SentinelWest"].start_delay = 0.0
-	# Bring the single test attacker through the longer village route promptly.
-	if int(arena.get_node("Courtyard").get_meta("active_approaches", 1)) > 1:
-		arena.enemies["SentinelWest"].move_speed = 12.0
-		# Exercise the newly opened side in the real host/client smoke check.
-		if arena.get_node("Courtyard").has_node("Routes/UpperLane"):
-			arena.enemies["SentinelWest"].route_path = NodePath("../../Courtyard/Routes/UpperLane")
-	# Place the shared trap on the test attacker's upper-lane entry into the ward.
-	for trap in arena.traps.values():
-		trap.position = Vector3(-6,0,-4)
-		trap.damage = 30
 	session.player_name = "Test " + role
 	arena.input_source = _test_input
 	if role == "host":
@@ -73,13 +63,9 @@ func _test_input() -> Dictionary:
 	if not own:
 		return {"motion": Vector2.ZERO, "yaw": 0.0}
 	if role == "client":
-		var target: Vector3 = arena.enemies["SentinelWest"].position
-		# Meet the village attacker in the clear western part of the relic ward.
-		if int(arena.get_node("Courtyard").get_meta("active_approaches", 1)) > 1 and target.distance_to(arena.objective.position)>10.0:
-			target = arena._spawn_position(own.spawn_slot)
-		elif int(arena.get_node("Courtyard").get_meta("active_approaches", 1)) <= 1 and own.position.z > -1.0 and target.z < -5.0:
-			target = Vector3(-3.5,0,-3)
-		var direction: Vector3 = target - own.position
+		var target = arena.enemies["SentinelWest"]
+		if not target.active: return {"motion": Vector2.ZERO, "yaw": 0.0}
+		var direction: Vector3 = target.position - own.position
 		direction.y = 0
 		var motion := Vector2(direction.x, direction.z).normalized() if direction.length() > 1.6 else Vector2.ZERO
 		return {"motion": motion, "yaw": atan2(direction.x, direction.z)}
@@ -106,6 +92,15 @@ func _process(delta: float) -> bool:
 		saw_two = true
 	if role == "host" and phase == 0 and saw_two:
 		session.start_match()
+		# Configure after the match reset so the client approaches one attacker.
+		for sentinel in arena.enemies.values(): sentinel.start_delay = 1000.0
+		var attacker = arena.enemies["SentinelWest"]
+		attacker.position = Vector3(8, 2.05, -30)
+		attacker.route_points.clear()
+		attacker.move_speed = 0.0
+		attacker.start_delay = 0.0
+		attacker.active = true
+		attacker._update_collision()
 		phase = 1
 		phase_time = 0
 	if session.started:

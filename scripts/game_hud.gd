@@ -25,6 +25,7 @@ func _process(_delta: float) -> void:
 	var alive: bool = actor != null and actor.health > 0
 	content.get_node("Context").text = arena.level_name().split("/")[0].strip_edges().to_upper()
 	content.get_node("Party").text = "%s  ·  %d defender%s" % [Session.transport, Session.players.size(), "" if Session.players.size() == 1 else "s"]
+	content.get_node("RelicStatus").text = "BLOOD  ·  Bleed %d/s  ·  Ballistas +%d%%" % [arena.blood.bleed_damage(peer), roundi(arena.blood.ballista_bonus(peer) * 100)]
 	content.get_node("ObjectiveHealth").text = "RELIC   %d / %d" % [arena.objective.health, arena.objective.max_health]
 	content.get_node("RelicBar").max_value = arena.objective.max_health
 	content.get_node("RelicBar").value = arena.objective.health
@@ -41,7 +42,7 @@ func _process(_delta: float) -> void:
 	content.get_node("PlayerStatus").modulate = Color.WHITE if alive and actor.health >= 25 else Color("f08e81")
 	content.get_node("PlayerBar").value = actor.health if actor else 0
 	var count: int = arena.progression.picks.get(peer, []).size()
-	content.get_node("UpgradeCount").text = ("%d upgrade%s  ·  Esc to review" % [count, "" if count == 1 else "s"]) if alive else "Rejoining the fight shortly…"
+	content.get_node("UpgradeCount").text = ("%d Awakening%s  ·  Esc to review" % [count, "" if count == 1 else "s"]) if alive else "Rejoining the fight shortly…"
 	for name in ["BuildPanel", "Slot1", "Slot2", "BuildStatus"]: content.get_node(name).visible = building
 	content.get_node("Slot1").add_theme_stylebox_override("panel", _slot_selected if arena.builder.selected == "barricade" else _slot_normal)
 	content.get_node("Slot2").add_theme_stylebox_override("panel", _slot_selected if arena.builder.selected == "ballista" else _slot_normal)
@@ -59,6 +60,7 @@ func _process(_delta: float) -> void:
 	for name in ["TargetPanel", "TargetStatus", "TargetBar"]: content.get_node(name).visible = target != null
 	if target:
 		content.get_node("TargetStatus").text = "%s   %d / %d" % [target.display_name.to_upper(), target.health, target.max_health]
+		if target.bleed_remaining > 0.0: content.get_node("TargetStatus").text += " · BLEED"
 		content.get_node("TargetBar").max_value = target.max_health
 		content.get_node("TargetBar").value = target.health
 	var remaining: float = maxf(0.0, float(arena.abilities.ready_at.get(peer, 0)) - arena._now) if Session.is_host() else arena.abilities.client_cooldown

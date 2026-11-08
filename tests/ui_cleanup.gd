@@ -28,6 +28,7 @@ func run() -> void:
 	var content = hud.get_node("Margin/Content")
 	await settle()
 	checks.home_hides_hud = ui.menu.visible and not hud.visible
+	checks.blood_explained_before_play = "BLOOD RELIC" in ui.menu.get_node("Content/RelicInfo").text
 	await capture("ui-home")
 	session.host_local(17923, true)
 	session.start_match()
@@ -56,6 +57,7 @@ func run() -> void:
 	target.position = actor.position + Vector3(0, 0, 3)
 	target.active = true
 	target.health = 90
+	arena.blood.apply_bleed(target, 1)
 	target._update_collision()
 	arena.abilities.ready_at[1] = arena._now + 6.0
 	arena.progression.picks[1] = ["edge", "edge", "focus"]
@@ -63,6 +65,7 @@ func run() -> void:
 	await settle()
 	checks.combat_layout = not content.get_node("BuildPanel").visible and content.get_node("TargetPanel").visible and content.get_node("TargetBar").value == 90
 	checks.cooldown_meter = content.get_node("AbilityStatus").text == "6.0 s" and content.get_node("AbilityBar").value < 1
+	checks.blood_hud_and_target = "BLOOD" in content.get_node("RelicStatus").text and "BLEED" in content.get_node("TargetStatus").text
 	await capture("ui-combat")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await settle()
@@ -72,12 +75,13 @@ func run() -> void:
 	await settle()
 	checks.menu_keeps_action_feedback = ui.status.text == "Lobby ID copied."
 	arena._finish_round("cleared")
-	arena.progression.offers[1] = ["masonry", "echo", "bolts"]
+	arena.progression.offers[1] = ["deep_wounds", "crimson_bolts", "blood_tide"]
 	session.players[42] = {"name": "Other Defender"}
 	arena._sync_roster()
 	await settle()
 	var draft = ui.get_node("Root/CardDraft")
 	checks.draft_replaces_hud = draft.visible and not hud.visible and not ui.menu.visible
+	checks.blood_awakening_categories = "BLOOD" in draft.column.get_node("Cards/Card2/Column/Category").text
 	await capture("ui-cards")
 	root.size = Vector2i(960, 600)
 	await settle()

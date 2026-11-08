@@ -70,7 +70,8 @@ func _run() -> void:
 	await process_frame
 	var preview = load("res://scenes/previews/character_preview.tscn").instantiate()
 	root.add_child(preview)
-	checks.preview_has_pack_clips = preview.clips.item_count == preview.animation.get_animation_list().size() and preview.clips.item_count == 16 and not preview.player.is_processing()
+	var preview_clips: PackedStringArray = preview.animation.get_animation_list()
+	checks.preview_has_pack_clips = preview.clips.item_count == preview_clips.size() and "Sword_Attack" in preview_clips and "Sword_Cast" in preview_clips and "Jump_Up" in preview_clips and not preview.player.is_processing()
 	var sword_index := -1
 	for index in range(preview.clips.item_count):
 		if preview.clips.get_item_text(index) == "Sword_Attack": sword_index = index

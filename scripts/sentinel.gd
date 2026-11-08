@@ -38,6 +38,10 @@ var _crowd_query := PhysicsShapeQueryParameters3D.new()
 var _body_radius := 0.5
 var _melee
 var _visible_windup := 0.0
+var bleed_remaining := 0.0
+var _bleed_marker: MeshInstance3D
+static var _bleed_mesh: TorusMesh
+static var _bleed_material: StandardMaterial3D
 
 func _ready() -> void:
 	_melee = preload("res://scripts/enemy_melee.gd").new(self)
@@ -58,9 +62,27 @@ func _ready() -> void:
 	for piece in body.get_children():
 		if piece is MeshInstance3D:
 			piece.material_overlay = _overlay
+	if _bleed_mesh == null:
+		_bleed_mesh = TorusMesh.new()
+		_bleed_mesh.inner_radius = 0.54
+		_bleed_mesh.outer_radius = 0.62
+		_bleed_mesh.rings = 16
+		_bleed_mesh.ring_segments = 6
+		_bleed_material = StandardMaterial3D.new()
+		_bleed_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_bleed_material.albedo_color = Color("ee526d")
+	_bleed_marker = MeshInstance3D.new()
+	_bleed_marker.name = "BleedMarker"
+	_bleed_marker.mesh = _bleed_mesh
+	_bleed_marker.material_override = _bleed_material
+	_bleed_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bleed_marker.position.y = 0.06
+	_bleed_marker.visible = false
+	add_child(_bleed_marker)
 	reset_for_round()
 
 func reset_for_round() -> void:
+	bleed_remaining = 0.0
 	_melee.reset()
 	_visible_windup = 0.0
 	route_points.clear()
@@ -97,6 +119,7 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
 	_overlay.albedo_color.a = minf(0.85, _flash * 8.0)
 	if _remote:
+		bleed_remaining = maxf(0.0, bleed_remaining - delta)
 		_visible_windup = maxf(0.0, _visible_windup - delta)
 		position = position.lerp(_target, 1.0 - exp(-15.0 * delta))
 		facing = lerp_angle(facing, _yaw, 1.0 - exp(-15.0 * delta))
@@ -105,6 +128,8 @@ func _process(delta: float) -> void:
 	_overlay.albedo_color.a = maxf(_overlay.albedo_color.a, 0.55 if winding else 0.0)
 	body.scale.y = lerpf(body.scale.y, (0.88 if winding else 1.0) if health > 0 else 0.12, 1.0 - exp(-10.0 * delta))
 	title.text = "%s  %d / %d" % [display_name.to_upper(),health,max_health] if health > 0 else "DEFEATED"
+	if bleed_remaining > 0.0 and health > 0: title.text += " · BLEED"
+	_bleed_marker.visible = active and health > 0 and bleed_remaining > 0.0
 	title.visible = not hide_full_health_label or (health>0 and health<max_health)
 	title.modulate = Color("f2b78b") if health > 0 else Color("a4c8c5")
 
@@ -221,7 +246,7 @@ func damage(amount: int) -> void:
 		_update_collision()
 
 func snapshot() -> Dictionary:
-	return {"p": position, "y": facing, "hp": health, "deaths": deaths, "active": active, "waypoint": waypoint, "windup": _melee.windup_left}
+	return {"p": position, "y": facing, "hp": health, "deaths": deaths, "active": active, "waypoint": waypoint, "windup": _melee.windup_left, "bleed": bleed_remaining}
 
 func apply_snapshot(state: Dictionary) -> void:
 	_remote = true
@@ -232,6 +257,7 @@ func apply_snapshot(state: Dictionary) -> void:
 	active = state.active
 	waypoint = state.waypoint
 	_visible_windup = float(state.get("windup", 0.0))
+	bleed_remaining = float(state.get("bleed", 0.0))
 	_update_collision()
 
 func reset_interpolation() -> void:
