@@ -1,4 +1,7 @@
 extends SceneTree
+
+const Combat = preload("res://scripts/combat.gd")
+
 class CorrectionProbe extends Node:
 	var callback: Callable
 	func _physics_process(_delta: float) -> void: callback.call()
@@ -78,7 +81,7 @@ func _process(delta: float) -> bool:
 		var own = arena.actors.get(session.multiplayer.get_unique_id())
 		if own:
 			if running>1.2: maximum_height = maxf(maximum_height, _floor_clearance(own))
-			if running > 1.2 and running < 9.5 and running-last_attack > arena.Combat.DURATION + 0.04:
+			if running > 1.2 and running < 9.5 and running-last_attack > Combat.DURATION + 0.04:
 				arena.melee.attack_local()
 				last_attack = running
 				attacks += 1
