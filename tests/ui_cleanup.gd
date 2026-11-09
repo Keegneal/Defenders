@@ -28,7 +28,8 @@ func run() -> void:
 	var content = hud.get_node("Margin/Content")
 	await settle()
 	checks.home_hides_hud = ui.menu.visible and not hud.visible
-	checks.blood_explained_before_play = "BLOOD RELIC" in ui.menu.get_node("Content/RelicInfo").text
+	checks.blood_explained_before_play = "BLOOD RELIC" in ui.loadout.get_node("Margin/Column/RelicInfo").text
+	checks.home_loadout_selects_knight_and_blood = ui.loadout.visible and ui.header.visible and ui.loadout.character == "knight" and ui.loadout.relic == "blood" and session.character == "knight" and session.relic == "blood"
 	await capture("ui-home")
 	session.host_local(17923, true)
 	session.start_match()

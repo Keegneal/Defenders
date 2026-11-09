@@ -1,6 +1,8 @@
 extends CanvasLayer
 var root: Control
 var menu: PanelContainer
+var header: Control
+var loadout: PanelContainer
 var name_input: LineEdit
 var room_input: LineEdit
 var address_input: LineEdit
@@ -45,8 +47,11 @@ func _ready() -> void:
 
 func _bind_scene() -> void:
 	root = $Root
-	menu = $Root/MenuCenter/Menu
-	var column := $Root/MenuCenter/Menu/Content
+	menu = $Root/MenuCenter/Screen/Layout/Menu
+	header = $Root/MenuCenter/Screen/Header
+	loadout = $Root/MenuCenter/Screen/Layout/Loadout
+	loadout.changed.connect(_refresh)
+	var column := $Root/MenuCenter/Screen/Layout/Menu/Content
 	name_input = column.get_node("NameInput")
 	online_controls = column.get_node("MainMenu")
 	party_controls = column.get_node("Lobby")
@@ -181,20 +186,24 @@ func _refresh() -> void:
 func _process(_delta: float) -> void:
 	var arena = get_parent().get_node_or_null("Arena")
 	var center := root.get_node("MenuCenter") as Control
-	var minimum: Vector2 = menu.get_combined_minimum_size() + Vector2(40, 40)
+	var minimum: Vector2 = center.get_node("Screen").get_combined_minimum_size() + Vector2(40, 40)
 	var available := root.get_viewport_rect().size
 	center.pivot_offset = center.size * 0.5
 	center.scale = Vector2.ONE * minf(1.0, minf(available.x / minimum.x, available.y / minimum.y))
 	menu.visible = (not Session.started or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED) and (not arena or arena.round_state != RoundState.DRAFTING)
 	root.get_node("MenuBackdrop").visible = menu.visible
+	# The title and loadout belong to the home screen; lobby and run menus keep the single panel.
+	var home := not Session.active and not Session.busy
+	header.visible = menu.visible and home
+	loadout.visible = menu.visible and home
 	root.get_node("HUD").visible = Session.started and arena != null and not menu.visible and arena.round_state in [RoundState.BUILDING, RoundState.DEFENDING]
 	var column := menu.get_node("Content")
 	var title := column.get_node("Title") as Label
 	var subtitle := column.get_node("Subtitle") as Label
 	var details := party_controls.get_node("RunDetails") as Label
 	details.visible = Session.started
-	title.text = "YOUR PARTY" if Session.active else "DEFENDERS"
-	subtitle.text = "1–4 PLAYER RELIC DEFENSE"
+	title.text = "YOUR PARTY" if Session.active else ("CONNECTING" if Session.busy else "READY TO DEFEND")
+	subtitle.text = "%s  ·  %s RELIC" % [Session.character.to_upper(), Session.relic.to_upper()]
 	if not Session.started or not arena:
 		restart_button.visible = false
 		return

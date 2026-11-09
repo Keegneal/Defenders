@@ -15,6 +15,9 @@ var active := false
 var started := false
 var transport := ""
 var player_name := "Defender"
+# Local loadout from the home screen. Every defender is still equipped as Knight + Blood.
+var character := "knight"
+var relic := "blood"
 var message := "Gather your party. Defend together."
 var lobby_id := 0
 var steam: Object
@@ -321,7 +324,7 @@ func start_match() -> void:
 		steam.call("setLobbyData", lobby_id, "state", "playing")
 	_broadcast_lobby()
 	match_started.emit()
-	set_message("Build your defenses, then protect the blue core from the bean wave.")
+	set_message("Build your defenses, then hold the relic against the skeleton wave.")
 
 func _peer_left(id: int) -> void:
 	_unregistered.erase(id)

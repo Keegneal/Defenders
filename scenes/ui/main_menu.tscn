@@ -4,6 +4,7 @@
 [ext_resource type="Theme" path="res://themes/defenders.tres" id="1_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="3_m1kxf"]
 [ext_resource type="PackedScene" path="res://scenes/ui/card_draft.tscn" id="4_cards"]
+[ext_resource type="Script" path="res://scripts/ui/loadout_select.gd" id="5_loadout"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1qavc"]
 content_margin_left = 32.0
@@ -20,6 +21,48 @@ corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="Primary"]
+content_margin_left = 16.0
+content_margin_right = 16.0
+bg_color = Color(0.56, 0.42, 0.22, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.94, 0.79, 0.53, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="PrimaryHover"]
+content_margin_left = 16.0
+content_margin_right = 16.0
+bg_color = Color(0.68, 0.52, 0.28, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(1, 0.88, 0.64, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="PrimaryPressed"]
+content_margin_left = 16.0
+content_margin_right = 16.0
+bg_color = Color(0.45, 0.33, 0.17, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.94, 0.79, 0.53, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="MainMenu" type="CanvasLayer" unique_id=1203778584]
 script = ExtResource("1_1g8jr")
@@ -54,141 +97,210 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Menu" type="PanelContainer" parent="Root/MenuCenter" unique_id=2102230315]
-custom_minimum_size = Vector2(490, 0)
+[node name="Screen" type="VBoxContainer" parent="Root/MenuCenter"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Header" type="VBoxContainer" parent="Root/MenuCenter/Screen"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Root/MenuCenter/Screen/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098039, 0.77254903, 0.54509807, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.06, 0.03, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 64
+text = "DEFENDERS"
+horizontal_alignment = 1
+
+[node name="Tagline" type="Label" parent="Root/MenuCenter/Screen/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.72, 0.78, 1)
+theme_override_font_sizes/font_size = 15
+text = "CO-OP TOWER DEFENSE  ·  1–4 PLAYERS  ·  HOLD THE RELIC"
+horizontal_alignment = 1
+
+[node name="Layout" type="HBoxContainer" parent="Root/MenuCenter/Screen"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="Loadout" type="PanelContainer" parent="Root/MenuCenter/Screen/Layout"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_1qavc")
+script = ExtResource("5_loadout")
+
+[node name="Margin" type="MarginContainer" parent="Root/MenuCenter/Screen/Layout/Loadout"]
+layout_mode = 2
+
+[node name="Column" type="VBoxContainer" parent="Root/MenuCenter/Screen/Layout/Loadout/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CharacterLabel" type="Label" parent="Root/MenuCenter/Screen/Layout/Loadout/Margin/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.67, 0.75, 1)
+theme_override_font_sizes/font_size = 12
+text = "CHOOSE YOUR DEFENDER"
+
+[node name="Characters" type="HBoxContainer" parent="Root/MenuCenter/Screen/Layout/Loadout/Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RelicLabel" type="Label" parent="Root/MenuCenter/Screen/Layout/Loadout/Margin/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.67, 0.75, 1)
+theme_override_font_sizes/font_size = 12
+text = "ATTUNE A RELIC"
+
+[node name="Relics" type="HBoxContainer" parent="Root/MenuCenter/Screen/Layout/Loadout/Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RelicInfo" type="Label" parent="Root/MenuCenter/Screen/Layout/Loadout/Margin/Column"]
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 0.86, 0.9, 1)
+theme_override_font_sizes/font_size = 14
+text = "KNIGHT · BLOOD RELIC"
+autowrap_mode = 3
+
+[node name="Menu" type="PanelContainer" parent="Root/MenuCenter/Screen/Layout" unique_id=2102230315]
+custom_minimum_size = Vector2(390, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_1qavc")
 
-[node name="Content" type="VBoxContainer" parent="Root/MenuCenter/Menu" unique_id=2056883004]
+[node name="Content" type="VBoxContainer" parent="Root/MenuCenter/Screen/Layout/Menu" unique_id=2056883004]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Root/MenuCenter/Menu/Content" unique_id=882874502]
+[node name="Title" type="Label" parent="Root/MenuCenter/Screen/Layout/Menu/Content" unique_id=882874502]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9098039, 0.77254903, 0.54509807, 1)
 theme_override_font_sizes/font_size = 34
 text = "DEFENDERS"
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="Root/MenuCenter/Menu/Content" unique_id=914743026]
+[node name="Subtitle" type="Label" parent="Root/MenuCenter/Screen/Layout/Menu/Content" unique_id=914743026]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54901963, 0.67058825, 0.7137255, 1)
 theme_override_font_sizes/font_size = 14
 text = "1–4 PLAYER RELIC DEFENSE"
 horizontal_alignment = 1
 
-[node name="Divider" type="HSeparator" parent="Root/MenuCenter/Menu/Content" unique_id=1319343965]
+[node name="Divider" type="HSeparator" parent="Root/MenuCenter/Screen/Layout/Menu/Content" unique_id=1319343965]
 layout_mode = 2
 
-[node name="RelicInfo" type="Label" parent="Root/MenuCenter/Menu/Content"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.93, 0.52, 0.59, 1)
-text = "KNIGHT · BLOOD RELIC\nSword hits bleed for 3 seconds.\nYour ballistas deal +25% damage to bleeding enemies."
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="NameLabel" type="Label" parent="Root/MenuCenter/Menu/Content"]
+[node name="NameLabel" type="Label" parent="Root/MenuCenter/Screen/Layout/Menu/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.6, 0.67, 0.75, 1)
 text = "DISPLAY NAME"
 
-[node name="NameInput" type="LineEdit" parent="Root/MenuCenter/Menu/Content" unique_id=2068121403]
+[node name="NameInput" type="LineEdit" parent="Root/MenuCenter/Screen/Layout/Menu/Content" unique_id=2068121403]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Defender"
 placeholder_text = "Your name"
 max_length = 24
 
-[node name="MainMenu" type="VBoxContainer" parent="Root/MenuCenter/Menu/Content" unique_id=72486397]
+[node name="MainMenu" type="VBoxContainer" parent="Root/MenuCenter/Screen/Layout/Menu/Content" unique_id=72486397]
 layout_mode = 2
 theme = ExtResource("1_theme")
 theme_override_constants/separation = 9
 
-[node name="HostSteam" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu" unique_id=2060734490]
+[node name="PlaySolo" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/MainMenu" unique_id=1799295591]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("Primary")
+theme_override_styles/hover = SubResource("PrimaryHover")
+theme_override_styles/pressed = SubResource("PrimaryPressed")
+text = "Play solo"
+
+[node name="HostSteam" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/MainMenu" unique_id=2060734490]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Host Steam party"
 
-[node name="JoinRow" type="HBoxContainer" parent="Root/MenuCenter/Menu/Content/MainMenu" unique_id=164419961]
+[node name="JoinRow" type="HBoxContainer" parent="Root/MenuCenter/Screen/Layout/Menu/Content/MainMenu" unique_id=164419961]
 layout_mode = 2
 
-[node name="LobbyInput" type="LineEdit" parent="Root/MenuCenter/Menu/Content/MainMenu/JoinRow" unique_id=952729638]
+[node name="LobbyInput" type="LineEdit" parent="Root/MenuCenter/Screen/Layout/Menu/Content/MainMenu/JoinRow" unique_id=952729638]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "Steam lobby ID"
 
-[node name="JoinSteam" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu/JoinRow" unique_id=1345964438]
+[node name="JoinSteam" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/MainMenu/JoinRow" unique_id=1345964438]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Join"
 
-[node name="PlaySolo" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu" unique_id=1799295591]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "Play solo"
-
-[node name="LocalToggle" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu" unique_id=468152380]
+[node name="LocalToggle" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/MainMenu" unique_id=468152380]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Local / LAN testing ▾"
 flat = true
 theme_override_font_sizes/font_size = 14
 
-[node name="LocalControls" type="VBoxContainer" parent="Root/MenuCenter/Menu/Content/MainMenu" unique_id=1462809849]
+[node name="LocalControls" type="VBoxContainer" parent="Root/MenuCenter/Screen/Layout/Menu/Content/MainMenu" unique_id=1462809849]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="HostLocal" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu/LocalControls" unique_id=413641348]
+[node name="HostLocal" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/MainMenu/LocalControls" unique_id=413641348]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Host local game"
 
-[node name="JoinRow" type="HBoxContainer" parent="Root/MenuCenter/Menu/Content/MainMenu/LocalControls" unique_id=448013938]
+[node name="JoinRow" type="HBoxContainer" parent="Root/MenuCenter/Screen/Layout/Menu/Content/MainMenu/LocalControls" unique_id=448013938]
 layout_mode = 2
 
-[node name="AddressInput" type="LineEdit" parent="Root/MenuCenter/Menu/Content/MainMenu/LocalControls/JoinRow" unique_id=529496509]
+[node name="AddressInput" type="LineEdit" parent="Root/MenuCenter/Screen/Layout/Menu/Content/MainMenu/LocalControls/JoinRow" unique_id=529496509]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "127.0.0.1"
 placeholder_text = "Host address"
 
-[node name="JoinLocal" type="Button" parent="Root/MenuCenter/Menu/Content/MainMenu/LocalControls/JoinRow" unique_id=1508476408]
+[node name="JoinLocal" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/MainMenu/LocalControls/JoinRow" unique_id=1508476408]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Join local"
 
-[node name="Lobby" type="VBoxContainer" parent="Root/MenuCenter/Menu/Content" unique_id=823051929]
+[node name="Lobby" type="VBoxContainer" parent="Root/MenuCenter/Screen/Layout/Menu/Content" unique_id=823051929]
 visible = false
 layout_mode = 2
 theme = ExtResource("1_theme")
 theme_override_constants/separation = 10
 
-[node name="PartyInfo" type="Label" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=606486429]
+[node name="PartyInfo" type="Label" parent="Root/MenuCenter/Screen/Layout/Menu/Content/Lobby" unique_id=606486429]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54901963, 0.67058825, 0.7137255, 1)
 theme_override_font_sizes/font_size = 14
 text = "Steam  •  1 / 4 players"
 autowrap_mode = 3
 
-[node name="LobbyID" type="LineEdit" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1558662335]
+[node name="LobbyID" type="LineEdit" parent="Root/MenuCenter/Screen/Layout/Menu/Content/Lobby" unique_id=1558662335]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 tooltip_text = "Select and copy this ID, then send it to your friend."
 placeholder_text = "Steam lobby ID"
 editable = false
 
-[node name="Roster" type="Label" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1362267205]
+[node name="Roster" type="Label" parent="Root/MenuCenter/Screen/Layout/Menu/Content/Lobby" unique_id=1362267205]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.827451, 0.8509804, 0.88235295, 1)
 theme_override_font_sizes/font_size = 18
 text = "•  Defender (host)"
 
-[node name="RunDetails" type="Label" parent="Root/MenuCenter/Menu/Content/Lobby"]
+[node name="RunDetails" type="Label" parent="Root/MenuCenter/Screen/Layout/Menu/Content/Lobby"]
 visible = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
@@ -196,48 +308,48 @@ theme_override_colors/font_color = Color(0.66, 0.72, 0.81, 1)
 text = "YOUR UPGRADES"
 autowrap_mode = 3
 
-[node name="InviteFriends" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=316241718]
+[node name="InviteFriends" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/Lobby" unique_id=316241718]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Invite Steam friends"
 
-[node name="CopyLobbyID" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1685211909]
+[node name="CopyLobbyID" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/Lobby" unique_id=1685211909]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Copy lobby ID"
 
-[node name="StartMatch" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=579024956]
+[node name="StartMatch" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/Lobby" unique_id=579024956]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 disabled = true
 text = "Begin build phase"
 
-[node name="Resume" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1864331171]
+[node name="Resume" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/Lobby" unique_id=1864331171]
 visible = false
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Return to game"
 
-[node name="RestartDefense" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby"]
+[node name="RestartDefense" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/Lobby"]
 visible = false
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Start new run"
 
-[node name="Leave" type="Button" parent="Root/MenuCenter/Menu/Content/Lobby" unique_id=1850038420]
+[node name="Leave" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content/Lobby" unique_id=1850038420]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Leave party"
 
-[node name="Status" type="Label" parent="Root/MenuCenter/Menu/Content" unique_id=1035792781]
-custom_minimum_size = Vector2(425, 48)
+[node name="Status" type="Label" parent="Root/MenuCenter/Screen/Layout/Menu/Content" unique_id=1035792781]
+custom_minimum_size = Vector2(326, 48)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65882355, 0.7411765, 0.78431374, 1)
 theme_override_font_sizes/font_size = 15
 text = "Gather your party or play solo."
 autowrap_mode = 3
 
-[node name="CancelConnection" type="Button" parent="Root/MenuCenter/Menu/Content" unique_id=322884248]
+[node name="CancelConnection" type="Button" parent="Root/MenuCenter/Screen/Layout/Menu/Content" unique_id=322884248]
 visible = false
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2

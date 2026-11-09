@@ -31,7 +31,7 @@ func _run() -> void:
 	var ui = main.get_node("Interface")
 	checks.main_owns_world_container = arena.scene_file_path.is_empty() and arena.owner == main and arena.get_script().resource_path == "res://scripts/arena.gd"
 	checks.menu_and_hud_are_scenes = ui.scene_file_path == "res://scenes/ui/main_menu.tscn" and ui.get_node("Root/HUD").scene_file_path == "res://scenes/ui/hud.tscn"
-	var menu_content = ui.get_node("Root/MenuCenter/Menu/Content")
+	var menu_content = ui.get_node("Root/MenuCenter/Screen/Layout/Menu/Content")
 	checks.menu_owns_lobby_and_dialog = menu_content.get_node("MainMenu").owner == ui and menu_content.get_node("Lobby").owner == ui and ui.get_node("Root/InviteFriends").owner == ui
 	checks.enemies_are_scene_instances = arena.enemies.size() == 3 and arena.enemies.values().all(func(s): return s.scene_file_path == "res://scenes/actors/bean_enemy.tscn" and s.get_node("Collider").owner == s)
 	checks.core_and_routes_belong_to_level = arena.objective.owner == arena.get_node("Courtyard") and arena.get_node("Courtyard/Routes").get_children().all(func(p): return p is Path3D and p.owner == arena.get_node("Courtyard"))

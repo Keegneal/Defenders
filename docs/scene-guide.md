@@ -84,7 +84,7 @@ Select **Courtyard → Lighting → WorldEnvironment** to edit the shared violet
 
 ## Menus and internal helpers
 
-Open `scenes/ui/main_menu.tscn` in the 2D editor. MainMenu and Lobby under MenuCenter/Menu/Content are ordinary child containers; InviteFriends is a child dialog. Edit their controls here. The hidden FriendRowTemplate inside the dialog is duplicated for the friends returned by Steam. HUD is kept as a reusable scene.
+Open `scenes/ui/main_menu.tscn` in the 2D editor. The home screen is **MenuCenter/Screen**: **Header** holds the title, and **Layout** holds the **Loadout** panel beside the play **Menu**. Loadout's character and relic cards are built from the `CHARACTERS` and `RELICS` lists in `scripts/ui/loadout_select.gd`; an entry with an empty `id` shows as a locked "Coming soon" card. The choice is stored as `Session.character` / `Session.relic`, but every player is still equipped as Knight + Blood. Header and Loadout appear only on the home screen; the lobby and run menu use the Menu panel alone. MainMenu and Lobby under Screen/Layout/Menu/Content are ordinary child containers; InviteFriends is a child dialog. Edit their controls here. The hidden FriendRowTemplate inside the dialog is duplicated for the friends returned by Steam. HUD is kept as a reusable scene.
 
 `scripts/interface.gd` binds the named controls to Session. Preserve those names or update its node paths when renaming controls. Theme styles live in `themes/defenders.tres`. Run the whole game to exercise menu actions with the world.
 
