@@ -175,7 +175,7 @@ func _begin() -> void:
 	player_camera.capture()
 
 func _reset() -> void:
-	_equipped_relic.clear()
+	_equipped_relic.reset_run()
 	progression.clear()
 	abilities.reset()
 	builder.clear()
@@ -221,7 +221,8 @@ func advance_to_next_wave() -> void:
 	_prepare_wave_phase(false)
 
 func _prepare_wave_phase(new_run: bool) -> void:
-	_equipped_relic.clear()
+	if new_run: _equipped_relic.reset_run()
+	else: _equipped_relic.clear()
 	abilities.reset()
 	_hurt_until.clear()
 	if new_run: builder.clear()
@@ -261,7 +262,7 @@ func _finish_round(result: String) -> void:
 func world_snapshot() -> Dictionary:
 	var trap_states := {}
 	for id in traps: trap_states[id] = traps[id].snapshot()
-	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "build_left": build_remaining, "wave_total": progression.enemy_count, "core_hp": objective.health, "enemies": enemy_wave.snapshot(), "traps": trap_states, "defenses": builder.snapshot(), "abilities": abilities.snapshot(), "run": progression.snapshot()}
+	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "build_left": build_remaining, "wave_total": progression.enemy_count, "core_hp": objective.health, "enemies": enemy_wave.snapshot(), "traps": trap_states, "defenses": builder.snapshot(), "abilities": abilities.snapshot(), "relic": _equipped_relic.snapshot(), "run": progression.snapshot()}
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not Session.started or Session.overlay_active:
@@ -385,6 +386,7 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 		player_camera.release()
 	var local_id := multiplayer.get_unique_id()
 	abilities.apply_snapshot(world.get("abilities",{}))
+	_equipped_relic.apply_snapshot(world.get("relic",{}))
 	for id in states:
 		if not actors.has(id):
 			continue

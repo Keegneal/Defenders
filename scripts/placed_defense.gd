@@ -14,6 +14,10 @@ var _base_shot_damage := 40
 var owner_peer := 0
 var relic: Relic
 var relic_damage_bonus := 0.0
+var oath_remaining := 0.0 # Blood Oath: the owning relic decides what a bound defense does.
+var oath_peer := 0
+var _oath_ring: MeshInstance3D
+var _heal_flash := 0.0
 var ghost := false
 var shot_serial := 0
 var aim := 0.0
@@ -55,6 +59,24 @@ func _ready() -> void:
 		_ghost_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		_ghost_material.no_depth_test=false
 		for mesh in find_children("*","MeshInstance3D",true,false):mesh.material_override=_ghost_material
+	else:
+		var ring := TorusMesh.new()
+		var half := footprint(kind) * 0.5
+		ring.inner_radius = half.length() + 0.15
+		ring.outer_radius = half.length() + 0.35
+		ring.rings = 24
+		ring.ring_segments = 4
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.albedo_color = Color("ff3d5a")
+		_oath_ring = MeshInstance3D.new()
+		_oath_ring.name = "OathRing"
+		_oath_ring.mesh = ring
+		_oath_ring.material_override = glow
+		_oath_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_oath_ring.position.y = 0.06
+		_oath_ring.visible = false
+		add_child(_oath_ring)
 	_update_collision()
 
 func set_upgrade_stats(damage_multiplier: float, health_multiplier: float) -> void:
@@ -76,16 +98,23 @@ func _update_collision() -> void:
 func preview_valid(valid: bool) -> void:
 	if _ghost_material:_ghost_material.albedo_color=Color(0.25,1,0.6,0.5) if valid else Color(1,0.22,0.18,0.5)
 
-func receive_damage(amount: int) -> void:
+func receive_damage(amount: int, attacker: Node = null) -> void:
 	if ghost or _remote or health<=0:return
+	if relic and relic.absorb_defense_hit(self, attacker, amount):return
 	health=maxi(0,health-maxi(0,amount))
 	_flash=0.15
 	_update_collision()
+
+func heal(amount: int) -> void:
+	if ghost or _remote or health<=0:return
+	health=mini(max_health,health+maxi(0,amount))
+	_heal_flash=0.25
 
 func simulate(enemies: Dictionary,delta: float) -> void:
 	if ghost or health<=0:return
 	_remote=false
 	_cooldown=maxf(0,_cooldown-delta)
+	oath_remaining=maxf(0,oath_remaining-delta)
 	_step_bolt(enemies,delta)
 	if kind!="ballista" or _cooldown>0 or _bolt_active:return
 	var target:Node3D
@@ -127,6 +156,7 @@ func _step_bolt(enemies: Dictionary,delta: float) -> void:
 			var multiplier := relic.defense_damage_multiplier(self, hit.collider) if relic else 1.0
 			var damage := roundi(shot_damage * multiplier)
 			hit.collider.damage(damage)
+			if relic: relic.on_defense_hit(self, hit.collider)
 			struck.emit(hit.collider,damage)
 	else:
 		_bolt_p=next
@@ -135,9 +165,14 @@ func _step_bolt(enemies: Dictionary,delta: float) -> void:
 func _process(delta: float) -> void:
 	if ghost:return
 	_flash=maxf(0,_flash-delta)
-	_overlay.albedo_color.a=minf(0.7,_flash*5)
-	$Nameplate.text=("BARRICADE" if kind=="barricade" else "BALLISTA")+"  %d / %d"%[health,max_health]
-	$Nameplate.visible = health < max_health and health > 0
+	_heal_flash=maxf(0,_heal_flash-delta)
+	if _remote:oath_remaining=maxf(0,oath_remaining-delta)
+	var bound:=oath_remaining>0 and health>0
+	_overlay.albedo_color=Color(1,0.3,0.15,minf(0.7,_flash*5)) if _flash>0 else Color(1,0.15,0.3,minf(0.6,_heal_flash*3)+(0.12 if bound else 0.0))
+	_oath_ring.visible=bound
+	if bound:_oath_ring.rotation.y+=delta*1.2
+	$Nameplate.text=("BARRICADE" if kind=="barricade" else "BALLISTA")+"  %d / %d"%[health,max_health]+("\nBLOOD OATH  %ds"%ceili(oath_remaining) if bound else "")
+	$Nameplate.visible = (health < max_health or bound) and health > 0
 	if kind=="ballista":
 		$Weapon.rotation.y=lerp_angle($Weapon.rotation.y,wrapf(aim-rotation.y,-PI,PI),1-exp(-14*delta))
 	if _remote and _bolt_active:
@@ -150,15 +185,18 @@ func _process(delta: float) -> void:
 		$Bolt.look_at(_bolt_p+_bolt_v,Vector3.UP,true)
 
 func snapshot() -> Dictionary:
-	return {"k":kind,"p":position,"y":rotation.y,"hp":health,"mh":max_health,"sd":shot_damage,"blood_bonus":relic_damage_bonus,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
+	return {"k":kind,"p":position,"y":rotation.y,"hp":health,"mh":max_health,"sd":shot_damage,"blood_bonus":relic_damage_bonus,"oath":oath_remaining,"oath_peer":oath_peer,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
 
 func apply_snapshot(state: Dictionary) -> void:
 	_remote=true
 	if int(state.hp)<health:_flash=0.15
+	if int(state.hp)>health:_heal_flash=0.25
 	health=int(state.hp)
 	max_health=int(state.get("mh",max_health))
 	shot_damage=int(state.get("sd",shot_damage))
 	relic_damage_bonus=float(state.get("blood_bonus",0.0))
+	oath_remaining=float(state.get("oath",0.0))
+	oath_peer=int(state.get("oath_peer",0))
 	owner_peer=int(state.owner)
 	aim=float(state.aim)
 	shot_serial=int(state.shot)

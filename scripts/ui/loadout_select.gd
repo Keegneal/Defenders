@@ -11,7 +11,7 @@ const CHARACTERS := [
 	{"id": "", "name": "LOCKED", "role": "Coming soon"},
 ]
 const RELICS := [
-	{"id": "blood", "name": "BLOOD", "role": "Bleed and punish", "text": "Sword hits bleed for 3 seconds. Your ballistas deal +25% damage to bleeding enemies.", "accent": "ee8497", "emblem": "drop"},
+	{"id": "blood", "name": "BLOOD", "role": "Bleed and punish", "text": "Your attacks bleed, and bleeding kills drop Blood. Red Harvest (RMB) sweeps wounded foes; Blood Oath (E) spends Blood to empower a nearby defense.", "accent": "ee8497", "emblem": "drop"},
 	{"id": "", "name": "DEATH", "role": "Coming soon", "emblem": "lock"},
 	{"id": "", "name": "LOCKED", "role": "Coming soon", "emblem": "lock"},
 ]

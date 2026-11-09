@@ -120,7 +120,7 @@ func tick(delta: float) -> bool:
 	windup_left = maxf(0.0, windup_left - delta)
 	if windup_left <= 0.0:
 		if kind == "player": actor.struck_player.emit(target, actor.player_damage)
-		elif kind == "defense": target.receive_damage(actor.defense_damage)
+		elif kind == "defense": target.receive_damage(actor.defense_damage, actor)
 		else: target.damage(actor.attack_damage)
 		actor.cooldown = maxf(0.0, actor.attack_interval - actor.attack_windup)
 	return true

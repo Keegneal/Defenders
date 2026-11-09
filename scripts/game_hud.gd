@@ -68,7 +68,24 @@ func _process(_delta: float) -> void:
 	content.get_node("AbilityStatus").text = "Unavailable" if not alive else ("Combat only" if building else ("Ready" if remaining <= 0 else "%.1f s" % remaining))
 	content.get_node("AbilityStatus").modulate = Color("8ed7bb") if not building and remaining <= 0 else Color("b5a8cf")
 	content.get_node("AbilityBar").value = 0.0 if building or not alive else clampf(1.0 - remaining / total, 0.0, 1.0)
+	_update_blood_kit(peer, alive, building)
 	content.get_node("ControlsHint").text = "WASD move  ·  Space jump  ·  1 / 2 build  ·  Esc menu" if building else "WASD move  ·  Space jump  ·  LMB attack  ·  Esc menu"
 	$Reticle.visible = alive and (not building or arena.builder.is_building())
 	$Reticle.text = "×" if arena.melee.hit_marker > 0 else "·"
 	$Reticle.modulate = Color("ffdc96") if arena.melee.hit_marker > 0 else Color("d5dde7")
+
+func _update_blood_kit(peer: int, alive: bool, building: bool) -> void:
+	var relic = arena.relic_for(peer)
+	var kit: bool = relic.id() == "blood"
+	for name in ["BloodPanel", "BloodTitle", "BloodBar", "HarvestStatus", "OathStatus"]: content.get_node(name).visible = kit
+	if not kit: return
+	var amount: float = relic.blood_for(peer)
+	content.get_node("BloodTitle").text = "BLOOD   %d / %d" % [roundi(amount), roundi(relic.MAX_BLOOD)]
+	content.get_node("BloodBar").value = amount
+	var cooldown: float = relic.harvest_cooldown(peer)
+	var harvest_ready: bool = alive and not building and cooldown <= 0.0
+	content.get_node("HarvestStatus").text = "RMB   Red Harvest  ·  " + ("Combat only" if building else ("Ready" if harvest_ready else ("%.1f s" % cooldown if alive else "Unavailable")))
+	content.get_node("HarvestStatus").modulate = Color("8ed7bb") if harvest_ready else Color("b5a8cf")
+	var oath_ready: bool = alive and not building and amount >= relic.OATH_COST
+	content.get_node("OathStatus").text = relic.feedback if not relic.feedback.is_empty() else "E   Blood Oath  ·  %d Blood" % roundi(relic.OATH_COST)
+	content.get_node("OathStatus").modulate = Color("f08e81") if not relic.feedback.is_empty() else (Color("8ed7bb") if oath_ready else Color("b5a8cf"))

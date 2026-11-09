@@ -67,6 +67,7 @@ func run() -> void:
 	checks.combat_layout = not content.get_node("BuildPanel").visible and content.get_node("TargetPanel").visible and content.get_node("TargetBar").value == 90
 	checks.cooldown_meter = content.get_node("AbilityStatus").text == "6.0 s" and content.get_node("AbilityBar").value < 1
 	checks.blood_hud_and_target = "BLOOD" in content.get_node("RelicStatus").text and "BLEED" in content.get_node("TargetStatus").text
+	checks.blood_kit_panel = content.get_node("BloodPanel").visible and "BLOOD" in content.get_node("BloodTitle").text and "Red Harvest" in content.get_node("HarvestStatus").text and "Blood Oath" in content.get_node("OathStatus").text and not content.get_node("BloodPanel").get_global_rect().intersects(content.get_node("AbilityPanel").get_global_rect())
 	await capture("ui-combat")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await settle()

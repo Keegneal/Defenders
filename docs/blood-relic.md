@@ -1,31 +1,56 @@
-# Blood relic prototype
+# Blood relic: Knight + Blood kit
 
-The existing Knight now starts attuned to Blood in solo and co-op. F5 → Play solo or host a party. The menu explains the starting effect, and the top-left HUD shows current bleed damage and the ballista bonus. This first slice uses the existing character and defenses; character/relic selection and permanent progression are later work.
+Every Knight is attuned to Blood in solo and co-op (the home screen shows the choice; other relics are locked). F5 → Play solo or host a party. The core idea: **the Knight creates Blood by fighting, then spends it to reinforce the lane.**
 
-## Starting effect
+This is the first slice of the kit design: the passive, Red Harvest and Blood Oath. Sanguine Charge, the Blood Tide ultimate and between-wave kit upgrades come later.
 
-Sword hits inflict bleed on surviving enemies: **4 damage per second for 3 seconds**, ticking every half second. Repeated hits refresh one wound from that player and preserve its tick cadence; they do not add extra copies. Different players can each contribute their own wound, with their own upgrades.
+| Input | Ability | Effect |
+| --- | --- | --- |
+| — | **Blood Price** (passive) | Attacks inflict Bleed. A bleeding enemy that dies drops a **blood mote**; walk near it to collect +10 Blood (meter max 100). |
+| Right mouse | **Red Harvest** | Wide sword sweep in front of the Knight. 35 damage, **×1.75 (61) to bleeding enemies**, then bleeds everything it hit. 6-second cooldown. Combat only. |
+| E | **Blood Oath** | Spend **30 Blood** to bind the nearest defense within 6 m for 12 seconds. Combat only. |
 
-Your ballistas deal **25% extra damage against any bleeding enemy**, including one wounded by a teammate. The condition is checked when a bolt hits. A normal 40-damage bolt deals 50 against a bleeding enemy. The existing range, firing arc, walls, and projectile collisions still apply. Ballistas exploit bleed but do not apply or refresh it themselves.
+Q is still the Knight's shockwave, and left mouse is still the sword combo.
 
-Bleeding enemies have a red ring and a BLEED label. Nearby target health also shows BLEED. Damage and status are simulated only by the host; clients receive authoritative health, status duration, and defense upgrade state.
+## Blood Price (passive)
 
-## Awakenings
+Sword hits inflict bleed on surviving enemies: **4 damage per second for 3 seconds**, ticking every half second. Repeated hits refresh one wound from that player and preserve its tick cadence; they do not stack copies. Different players each contribute their own wound.
 
-After waves 1–4, each player chooses one of three personal Awakenings. Every offer contains at least one Blood Awakening; the original six general upgrades remain in the pool.
+When an enemy dies **while bleeding**, from any source, it drops a glowing red mote. Motes drift toward the nearest living Blood Knight within 4.5 m, are collected within 1.6 m, and vanish after 12 seconds. Enemies that die without bleeding drop nothing, so the loop rewards bleeding first, then finishing.
 
-| Awakening | Effect |
-| --- | --- |
-| Deep Wounds | +2 bleed damage per second per stack, for wounds you inflict. |
-| Crimson Bolts | +15 percentage points per stack to your ballistas' bonus against bleeding enemies. First stack raises +25% to +40%. |
-| Blood Tide | Shockwave also inflicts bleed. Additional stacks add 1.5 seconds each to shockwave-applied bleed duration. |
+The **Blood meter** is personal. It carries between waves of a run and resets for a new run. Motes and active oaths end with each wave.
 
-Awakenings apply for the current run. Upgrades to placed defenses carry forward and future placements inherit their owner's upgrades. Bleed damage does not interrupt enemy attacks or add sword hit-stop. There is no life steal or barricade healing in this initial version.
+Your ballistas also keep the original Blood bonus: **+25% damage against bleeding enemies**.
 
-Wounds clear at wave end, loss, restart, and leaving the session. Deaths use normal enemy death/collision cleanup. Relic effects cannot keep damaging enemies while a draft or build phase is open.
+## Red Harvest (right mouse)
+
+A wide sweep (160° arc, 3.8 m reach) using the Knight's backhand swing and a red crescent effect. It deals 35 damage, or **61 to enemies that were already bleeding**, then opens a wound on everything it hit and staggers it. It is the Knight's reliable way to clear a group and turn wounds into motes.
+
+## Blood Oath (E)
+
+Spend 30 Blood to bind the nearest placed defense (any owner) within 6 m for 12 seconds. Bound defenses show a turning red ring and **BLOOD OATH** with the time remaining.
+
+- **Barricade:** hits from **bleeding** attackers heal it by 15 instead of damaging it. Clean (non-bleeding) attackers still damage it normally.
+- **Ballista:** its bolts inflict Bleed, counted as the oath-giver's wound, so that lane starts producing motes.
+
+Recasting on a bound defense refreshes it. The HUD explains why Blood Oath can't be cast (not enough Blood, no defense nearby, or not in combat).
+
+## HUD
+
+The **BLOOD** panel above the shockwave panel shows the meter, the Red Harvest cooldown and the Blood Oath cost. The top-left relic line still shows bleed damage and the ballista bonus. Bleeding enemies have a red ring and a BLEED label.
+
+## Awakenings (unchanged, deferred)
+
+The existing between-wave Awakenings still work: Deep Wounds (+2 bleed per second), Crimson Bolts (+15 points ballista bonus), and Blood Tide (shockwave inflicts bleed). That card shares its name with the planned ultimate and will be renamed when kit upgrades replace these cards.
+
+## Co-op and authority
+
+The host owns wounds, motes, every Blood meter, cooldowns and oaths. Clients send Red Harvest and Blood Oath requests, which the host validates (round, cooldown, Blood, distance). Snapshots carry each player's Blood, their harvest cooldown, mote positions, the latest sweep for the effect, and each defense's oath time. The protocol is `defenders-blood-kit-1`; every player needs this revision.
 
 ## Editing and verification
 
-Base bleed damage, duration, and bolt bonus live in `scripts/relics/blood_relic.gd`. Card descriptions live in `scripts/cards/card_catalog.gd`, and `scripts/run_progression.gd` builds the offers. These are initial tuning values for playtesting. The protocol is `defenders-blood-1`; all players need the same revision.
+All kit numbers are constants at the top of `scripts/relics/blood_relic.gd`, the same file as the logic. Defense oath state and visuals are in `scripts/placed_defense.gd`; the HUD panel is in `scenes/ui/hud.tscn` and `scripts/game_hud.gd`. These are first playtest values.
 
-`tests/blood_relic.gd` checks real sword and shockwave application, tick timing, refresh/expiry, personal upgrades, collision-tested ballista hits, status snapshots, deaths, offers, and cleanup. `tests/run_network_tests.py --blood --impaired` checks client attacks, replicated bleed, actual enhanced bolt damage, personal drafting, and next-wave cleanup with latency and packet loss. Existing five-wave and native UI checks cover progression and presentation.
+- `tests/blood_kit.gd`: mote drops and collection, meter cap and expiry, Red Harvest arc/bonus/cooldown/stale requests, Blood Oath cost/range/barricade healing/ballista bleed, snapshot replication, and wave/run lifecycle.
+- `tests/run_network_tests.py --blood-kit [--impaired]`: a real client casts Red Harvest and Blood Oath, the host applies them, and the client collects a mote and sees its Blood replicated.
+- `tests/blood_relic.gd` and `--blood --impaired` still cover bleed, the ballista bonus and Blood Awakenings.

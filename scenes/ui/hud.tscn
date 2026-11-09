@@ -62,6 +62,13 @@ corner_radius_top_right = 5
 corner_radius_bottom_left = 5
 corner_radius_bottom_right = 5
 
+[sub_resource type="StyleBoxFlat" id="BloodFill"]
+bg_color = Color(0.86, 0.2, 0.3, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
 [node name="HUD" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -149,6 +156,19 @@ offset_left = -212.0
 offset_top = -106.0
 offset_right = 0.0
 offset_bottom = -22.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="BloodPanel" type="Panel" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -212.0
+offset_top = -222.0
+offset_right = 0.0
+offset_bottom = -114.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("Panel")
 
@@ -464,6 +484,76 @@ theme_override_styles/fill = SubResource("Ability")
 max_value = 1.0
 value = 1.0
 show_percentage = false
+
+[node name="BloodTitle" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -198.0
+offset_top = -213.0
+offset_right = -14.0
+offset_bottom = -191.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.95,0.62,0.68,1)
+text = "BLOOD   0 / 100"
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="BloodBar" type="ProgressBar" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -198.0
+offset_top = -186.0
+offset_right = -14.0
+offset_bottom = -180.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("BloodFill")
+max_value = 100.0
+show_percentage = false
+
+[node name="HarvestStatus" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -198.0
+offset_top = -174.0
+offset_right = -14.0
+offset_bottom = -152.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.85,0.88,0.93,1)
+text = "RMB   Red Harvest  ·  Ready"
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="OathStatus" type="Label" parent="Margin/Content"]
+layout_mode = 1
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -198.0
+offset_top = -148.0
+offset_right = -14.0
+offset_bottom = -126.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.85,0.88,0.93,1)
+text = "E   Blood Oath  ·  30 Blood"
+horizontal_alignment = 0
+vertical_alignment = 1
+text_overrun_behavior = 3
 
 [node name="BuildStatus" type="Label" parent="Margin/Content"]
 layout_mode = 1
