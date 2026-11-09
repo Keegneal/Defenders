@@ -316,8 +316,6 @@ func stop_combat() -> void:
 func flash_hit() -> void:
 	_flash = 0.1
 
-func _blocking_defense(direction: Vector3) -> StaticBody3D:
-	var shape:=BoxShape3D.new()
 func _setup_animation() -> void:
 	var players: Array[Node] = body.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty(): return
@@ -361,6 +359,8 @@ func _update_animation(delta: float, winding: bool) -> void:
 	else: _play_clip("idle", 0.25)
 	_clip_until = 0.0
 
+func _blocking_defense(direction: Vector3) -> StaticBody3D:
+	var shape:=BoxShape3D.new()
 	shape.size=Vector3(1.3,1.4,6.0)
 	var query:=PhysicsShapeQueryParameters3D.new()
 	query.shape=shape
