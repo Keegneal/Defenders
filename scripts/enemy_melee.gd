@@ -52,10 +52,11 @@ func _point(index: int) -> Vector3:
 	point.y = actor.global_position.y
 	return point
 
-func approach() -> void:
+## Returns false when this body has no place in the fight and should keep following its route.
+func approach() -> bool:
 	if not is_instance_valid(target) or target.health <= 0:
 		reset()
-		return
+		return false
 	# A body already at the front can take over from a claimant stuck behind it.
 	# Keep a distance margin so neighboring bodies do not exchange places each tick.
 	var claims: Dictionary = target.get_meta("enemy_melee_slots", {})
@@ -80,6 +81,8 @@ func approach() -> void:
 			claims[_key(chosen)] = weakref(actor)
 			target.set_meta("enemy_melee_slots", claims)
 		slot = chosen
+	# Players are not a wall: bodies without a slot keep marching on the relic.
+	if slot < 0 and kind == "player": return false
 	var goal: Vector3
 	if slot >= 0:
 		goal = _point(slot)
@@ -92,13 +95,14 @@ func approach() -> void:
 		var away: Vector3 = actor.global_position - target.global_position
 		away.y = 0
 		if away.length_squared() < 0.01: away = Vector3.FORWARD
-		goal = target.global_position + away.normalized() * (2.6 if kind == "player" else 4.0)
+		goal = target.global_position + away.normalized() * 4.0
 	actor.walk_toward(goal)
 	if actor.flat_distance(goal) < (0.75 if slot >= 0 else 0.25) and (slot < 0 or can_hit()):
 		actor.velocity = Vector3.ZERO
 		actor.face(target.global_position)
 		if slot >= 0 and actor.cooldown <= 0.0 and can_hit():
 			windup_left = maxf(0.01, actor.attack_windup)
+	return true
 
 func can_hit() -> bool:
 	if not is_instance_valid(target) or target.health <= 0 or absf(actor.global_position.y - target.global_position.y) > 3.0: return false

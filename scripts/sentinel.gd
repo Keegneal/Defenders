@@ -1,6 +1,8 @@
 extends CharacterBody3D
 ## The host follows authored lane paths; clients interpolate authoritative state.
 const MAX_HEALTH := 180
+const ROUTE_LOOKAHEAD := 1.2
+const DEFENDER_RADIUS := 0.34
 signal struck_player(actor: CharacterBody3D, amount: int)
 @export var max_health := MAX_HEALTH
 @export var player_damage := 12
@@ -40,6 +42,11 @@ var _crowd_query := PhysicsShapeQueryParameters3D.new()
 var body_radius := 0.5
 var _melee
 var _visible_windup := 0.0
+var _stuck_time := 0.0
+var _sidestep_left := 0.0
+var _sidestep_side := 1.0
+var _sidestep_direction := Vector3.ZERO
+var _on_route := false # Walking the lane rather than fighting or queueing at a target.
 var bleed_remaining := 0.0
 var _bleed_marker: MeshInstance3D
 var _animation: AnimationPlayer
@@ -59,7 +66,7 @@ func _ready() -> void:
 	var neighborhood := SphereShape3D.new()
 	neighborhood.radius = body_radius + 0.65 + crowd_gap
 	_crowd_query.shape = neighborhood
-	_crowd_query.collision_mask = 4
+	_crowd_query.collision_mask = 6 # Enemies, plus defenders to step around.
 	_crowd_query.exclude = [get_rid()]
 	body = $VisualRoot
 	title = $Nameplate
@@ -111,6 +118,8 @@ func reset_for_round() -> void:
 	_melee.reset()
 	_visible_windup = 0.0
 	route_points.clear()
+	_stuck_time = 0.0
+	_sidestep_left = 0.0
 	var route := get_node_or_null(route_path) as Path3D if not route_path.is_empty() else null
 	if route and route.curve:
 		var points: PackedVector3Array = route.curve.get_baked_points()
@@ -166,6 +175,7 @@ func _process(delta: float) -> void:
 
 func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: float) -> void:
 	_remote = false
+	_on_route = false
 	cooldown = maxf(0.0, cooldown - delta)
 	if health <= 0:
 		_melee.reset()
@@ -201,11 +211,16 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 	var arrival_distance := maxf(0.32, body_radius + crowd_gap)
 	while waypoint < route_points.size() and flat_distance(route_points[waypoint]) < arrival_distance:
 		waypoint += 1
-	var route_goal: Vector3 = route_points[waypoint] if waypoint < route_points.size() else objective.global_position
+	# A body pushed beside an occupied point (a player, the crowd) has passed it, so it never
+	# keeps pressing toward a point it cannot reach.
+	while waypoint + 1 < route_points.size() and flat_distance(route_points[waypoint + 1]) < flat_distance(route_points[waypoint]):
+		waypoint += 1
+	var route_goal: Vector3 = _route_lookahead() if waypoint < route_points.size() else objective.global_position
 	var forward := route_goal - global_position
 	forward.y = 0
 	var defense: StaticBody3D
-	if is_instance_valid(_melee.target) and _melee.kind == "defense" and _melee.target.health > 0 and flat_distance(_melee.target.global_position) < 8.0:
+	# Only a body already fighting at a defense stays on it; the rest re-check their path.
+	if is_instance_valid(_melee.target) and _melee.kind == "defense" and _melee.slot >= 0 and _melee.target.health > 0 and flat_distance(_melee.target.global_position) < 8.0:
 		defense = _melee.target
 	else:
 		defense = _blocking_defense(forward.normalized())
@@ -218,8 +233,11 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 		if flat_distance(objective.global_position) < 3.5: waypoint = route_points.size()
 	else:
 		_melee.set_target(null, "")
-	if is_instance_valid(_melee.target): _melee.approach()
-	elif waypoint < route_points.size(): walk_toward(route_goal)
+	var engaged: bool = is_instance_valid(_melee.target) and _melee.approach()
+	_on_route = not engaged and waypoint < route_points.size()
+	if not engaged and waypoint < route_points.size():
+		walk_toward(route_goal)
+		_unstick(delta)
 	_apply_crowd_spacing()
 	velocity.y = -0.5 if is_on_floor() else -10.0
 	move_and_slide()
@@ -232,21 +250,60 @@ func _apply_crowd_spacing() -> void:
 	var separation := Vector3.ZERO
 	for hit in get_world_3d().direct_space_state.intersect_shape(_crowd_query, 16):
 		var other = hit.collider
-		if not other is CharacterBody3D or other.get_script() != get_script(): continue
-		if not other.active or other.health <= 0: continue
+		if not other is CharacterBody3D: continue
+		var defender: bool = other.get_script() != get_script()
+		if defender:
+			# A defender is an obstacle to step around, except for bodies fighting them.
+			if other.health <= 0 or (_melee.target == other and _melee.slot >= 0): continue
+		elif not other.active or other.health <= 0: continue
 		var offset: Vector3 = global_position - other.global_position
 		if absf(offset.y) > 1.2: continue
 		offset.y = 0.0
 		var distance := offset.length()
-		var spacing: float = body_radius + other.body_radius + crowd_gap
+		var spacing: float = body_radius + (DEFENDER_RADIUS if defender else other.body_radius) + crowd_gap
 		if distance >= spacing: continue
 		# Resolve even identical spawn positions without random frame-to-frame jitter.
 		var away := offset / distance if distance > 0.001 else (Vector3.RIGHT if str(name) < str(other.name) else Vector3.LEFT)
 		separation += away * ((spacing - distance) / crowd_gap) * maxf(move_speed, 1.0) * 2.0
+	var heading := Vector3(velocity.x, 0.0, velocity.z)
+	if _on_route and _stagger <= 0.0 and heading.length_squared() > 0.01:
+		# A body walking its lane slides around the crowd instead of being shoved back by it;
+		# one directly behind another picks a consistent side.
+		heading = heading.normalized()
+		var against := separation.dot(heading)
+		if against < 0.0:
+			separation -= heading * against
+			if separation.length() < maxf(move_speed, 1.0) * 0.5:
+				separation += Vector3(heading.z, 0.0, -heading.x) * (1.0 if hash(str(name)) % 2 == 0 else -1.0) * maxf(move_speed, 1.0) * 0.6
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	horizontal = (horizontal + separation.limit_length(maxf(move_speed, 1.0) * 2.0)).limit_length(maxf(move_speed, 1.0))
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
+
+func _unstick(delta: float) -> void:
+	# Last resort for a body wedged in the crowd: if it has barely moved while trying to
+	# walk, it sidesteps briefly, alternating sides, then resumes its lane.
+	if _sidestep_left > 0.0:
+		_sidestep_left -= delta
+		velocity = (_sidestep_direction + Vector3(velocity.x, 0.0, velocity.z).normalized() * 0.35).normalized() * move_speed
+		return
+	var trying := Vector2(velocity.x, velocity.z).length() > 0.1
+	var moving := Vector2(get_real_velocity().x, get_real_velocity().z).length() > move_speed * 0.25
+	_stuck_time = _stuck_time + delta if trying and not moving else 0.0
+	if _stuck_time < 0.6: return
+	_stuck_time = 0.0
+	_sidestep_side = -_sidestep_side
+	_sidestep_direction = Vector3(velocity.z, 0.0, -velocity.x).normalized() * _sidestep_side
+	_sidestep_left = 0.7
+
+func _route_lookahead() -> Vector3:
+	# Steer slightly ahead along the lane so bodies slide around obstacles on the road.
+	var index := waypoint
+	var travelled := 0.0
+	while index + 1 < route_points.size() and travelled < ROUTE_LOOKAHEAD:
+		travelled += route_points[index].distance_to(route_points[index + 1])
+		index += 1
+	return route_points[index]
 
 func flat_distance(point: Vector3) -> float:
 	return Vector2(point.x - global_position.x, point.z - global_position.z).length()
