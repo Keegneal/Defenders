@@ -102,6 +102,24 @@ Install the standard Godot 4.6.3 export templates. The **Windows Desktop** prese
 
 The host is peer 1. A client submits bounded input commands and attack requests; it does not choose damage, health, spawn positions, or enemy state. The host processes at most one queued movement command per player per physics tick, clamps movement input, and validates attacks against cooldown, range, facing, and world obstruction. Clients predict their own movement, replay unacknowledged input after host snapshots, and interpolate other actors. Client swing requests travel inside sequenced movement commands, so replay and the host apply attack slowdown and lunges on the same input tick. Corrections translate both physics interpolation samples and apply one presentation offset; snapshots do not restart a predicted sword animation. World snapshots are compressed before transport to keep a four-player update below the MTU. Gameplay networking is identical for Steam and ENet. Solo runs the same host logic.
 
+## Combat sandbox
+
+To test combat without playing a round, open `scenes/test_scenes/combat_sandbox.tscn` and press **F6** (Run Current Scene). It starts a solo Blood Trial straight into combat that never ends: no enemies until you ask, and the relic can't fall. Keys (number row):
+
+| Key | Does |
+| --- | --- |
+| 3 | Pack of 5 skeletons that walks at you |
+| 4 | Training dummy: 1000 health, stands still, never attacks |
+| 5 | Fill Essence to 100 |
+| 6 | Reset every cooldown |
+| 7 | God mode on/off (on by default) |
+| 8 | Clear all enemies |
+| 9 | Free ballista and barricade in front of you |
+| 0 | All Blood upgrades on/off (forms the Covenant) |
+| Backspace | Hide the sandbox panel |
+
+The panel also shows damage dealt over the last 5 seconds, split by source (knight, bleed, ballista, trap). From a terminal: `godot --path . res://scenes/test_scenes/combat_sandbox.tscn`.
+
 ## Regression tests
 
 From a terminal, with Python and the path to your Godot executable:
