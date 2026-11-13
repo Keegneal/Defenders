@@ -4,7 +4,7 @@ Open this project in **Godot 4.6.3** and press **F5**. The included GodotSteam 4
 
 The agreed build direction is **Character → Relic → Awakenings**, with defenses central to each build. **Permanent progression is the foundation; roguelite Awakenings add variation during runs.** See [the design decision](docs/character-relic-awakenings.md) for the roles of each layer and the details still to be designed. The personal card draft now offers the first Blood Awakenings.
 
-**First relic kit: Knight + Blood.** Attacks bleed, and bleeding enemies that die drop blood motes that fill your Blood meter. **Right mouse** casts Red Harvest, a wide sweep that hits bleeding enemies harder. **E** casts Blood Oath, spending 30 Blood to empower the nearest defense: barricades heal from bleeding attackers and ballista bolts cause bleed. Ballistas still deal +25% damage to bleeding enemies. See [Blood relic](docs/blood-relic.md) for numbers, co-op rules and tuning. Sanguine Charge, the Blood Tide ultimate and kit upgrades come next.
+**First relic kit: Knight + Blood, playable as the Blood Trial.** Sword hits bleed, and bleeding enemies that die drop Essence motes. **Right mouse** Crimson Sweep, **E** Blood Oath (empower a defense), **Shift** Sanguine Charge, and **R** the Blood Tide ultimate, which spends your Essence to empower you and nearby defenses. The home screen's default **Blood Trial** mode is three waves on two lanes with a choice of three Blood upgrades after waves 1 and 2; one Knight plus one Defense upgrade forms the **Blood Covenant** combo. **Full Siege** keeps the five-wave run. See [Blood relic](docs/blood-relic.md) for numbers, upgrades, co-op rules and tuning.
 
 The current local Windows demo is `builds/Defenders-Blood-Demo-2026-11-06.zip`. Extract the entire folder and run **Play Defenders.cmd** with Steam running. Everyone in a party needs this Blood demo revision. Build outputs are local artifacts excluded from Git.
 
@@ -133,7 +133,7 @@ This creates and leaves a temporary friends-only Steam lobby. It does not invite
 
 ## Current scope
 
-Chapel's End supports solo and up to four players over Steam or LAN. Each run includes five waves, barricades and ballistas, the Knight's sword and Shockwave, the Blood relic, personal Awakenings, and a shared defense core. The host drives combat, late joins, and run restarts. Host departure ends the run.
+Chapel's End supports solo and up to four players over Steam or LAN. A Full Siege run has five waves (the Blood Trial has three), barricades and ballistas, the Knight's sword and Shockwave, the Blood relic, personal Awakenings, and a shared defense core. The host drives combat, late joins, and run restarts. Host departure ends the run.
 
 Character and relic selection, persistent progression, currency, controller support, and production matchmaking are future work. Melee hits use an active window with range, facing, and line-of-sight checks. The regression suite covers local ENet sessions, including simulated network impairment. Testing remote Steam joining and invites requires two Steam accounts and machines.
 

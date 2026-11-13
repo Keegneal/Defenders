@@ -82,12 +82,14 @@ func _bind_scene() -> void:
 	invite_dialog.get_ok_button().text = "Close"
 	online_controls.get_node("HostSteam").pressed.connect(func():
 		Session.player_name = name_input.text
+		Session.scenario = str(loadout.get("mode"))
 		Session.host_steam())
 	online_controls.get_node("JoinRow/JoinSteam").pressed.connect(func():
 		Session.player_name = name_input.text
 		Session.join_steam(room_input.text))
 	online_controls.get_node("PlaySolo").pressed.connect(func():
 		Session.player_name = name_input.text
+		Session.scenario = str(loadout.get("mode"))
 		Session.host_local(Session.DEFAULT_PORT, true)
 		Session.start_match())
 	local_toggle.pressed.connect(func():
@@ -95,6 +97,7 @@ func _bind_scene() -> void:
 		_refresh())
 	local_controls.get_node("HostLocal").pressed.connect(func():
 		Session.player_name = name_input.text
+		Session.scenario = str(loadout.get("mode"))
 		Session.host_local())
 	local_controls.get_node("JoinRow/JoinLocal").pressed.connect(func():
 		Session.player_name = name_input.text
@@ -203,7 +206,7 @@ func _process(_delta: float) -> void:
 	var details := party_controls.get_node("RunDetails") as Label
 	details.visible = Session.started
 	title.text = "YOUR PARTY" if Session.active else ("CONNECTING" if Session.busy else "READY TO DEFEND")
-	subtitle.text = "%s  ·  %s RELIC" % [Session.character.to_upper(), Session.relic.to_upper()]
+	subtitle.text = "%s  ·  %s RELIC  ·  %s" % [Session.character.to_upper(), Session.relic.to_upper(), "BLOOD TRIAL" if (str(loadout.get("mode")) if not Session.active else Session.scenario) == "trial" else "FULL SIEGE"]
 	if not Session.started or not arena:
 		restart_button.visible = false
 		return
@@ -213,7 +216,8 @@ func _process(_delta: float) -> void:
 	title.text = "RUN MENU"
 	subtitle.text = "WAVE %d / %d  ·  THE DEFENSE CONTINUES" % [arena.progression.wave, arena.wave_count]
 	var upgrades: String = arena.progression.summary(multiplayer.get_unique_id())
-	details.text = "YOUR AWAKENINGS\n" + (upgrades if not upgrades.is_empty() else "Clear a wave to choose your first Awakening.")
+	var trial: bool = arena.is_trial()
+	details.text = ("YOUR UPGRADES\n" if trial else "YOUR AWAKENINGS\n") + (upgrades if not upgrades.is_empty() else ("Clear a wave to choose your first Blood upgrade." if trial else "Clear a wave to choose your first Awakening."))
 	var help_text := "The shared world keeps running while this menu is open."
 	if arena.round_state == RoundState.LOST:
 		title.text = "RELIC LOST"

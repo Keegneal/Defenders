@@ -28,6 +28,18 @@ func prepare(lanes: Array[Node], container: Node3D, on_player_struck: Callable) 
 		container.add_child(enemy)
 		enemies[str(enemy.name)] = enemy
 
+## Host: spread the pool over the routes in use, keeping the batch layout of prepare().
+func assign_lanes(lanes: Array[Node]) -> void:
+	var batch_size: int = clampi(arena.spawn_batch_size,1,8)
+	var i := 0
+	for enemy in enemies.values():
+		var lane: int = i % lanes.size()
+		var slot: int = (i / lanes.size()) % batch_size
+		enemy.route_path = NodePath("../../Courtyard/Routes/"+str(lanes[lane].name))
+		enemy.lane_offset = ([-0.7,0.7][slot%2] if batch_size>1 else 0.0)
+		enemy.spawn_back_offset = (slot/2)*1.35
+		i += 1
+
 func reset() -> void:
 	for enemy in enemies.values(): enemy.reset_for_round()
 

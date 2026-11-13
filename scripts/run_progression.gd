@@ -6,6 +6,7 @@ var enemy_count := 0
 var party_size := 1
 var scaled_health := 120
 var batch_interval := 5.6
+var trial := false # Client copy of the host's scenario.
 var picks: Dictionary = {}
 var offers: Dictionary = {}
 var chosen: Dictionary = {}
@@ -42,15 +43,22 @@ func configure_wave() -> void:
 	var extra := party_size - 1
 	var fraction := 1.0 if arena.wave_count == 1 else lerpf(0.6, 1.0, float(wave - 1) / maxf(1.0, arena.wave_count - 1))
 	var solo_count := ceili(clampi(arena.wave_size, 1, 100) * fraction)
+	var trial: bool = arena.is_trial()
+	if trial: solo_count = arena.trial_wave_sizes[clampi(wave - 1, 0, arena.trial_wave_sizes.size() - 1)]
 	enemy_count = clampi(roundi(solo_count * (1.0 + arena.extra_player_enemies * extra)), 1, arena.enemies.size())
 	scaled_health = roundi((arena.enemy_health + (wave - 1) * 10) * (1.0 + arena.extra_player_health * extra))
 	batch_interval = maxf(2.8, arena.spawn_batch_interval - 0.4 * (wave - 1)) * (1.0 - arena.extra_player_spawn_reduction * extra)
 	var index := 0
-	var lane_count: int = arena.get_node("Courtyard/Routes").get_child_count()
+	var lanes: Array[Node] = arena.active_lanes()
+	arena.enemy_wave.assign_lanes(lanes)
+	var lane_count: int = lanes.size()
+	# Blood Trial surges: a burst of enemies across both lanes, then a gap; co-op surges grow with the wave.
+	var surge := maxi(1, roundi(arena.trial_surge_sizes[clampi(wave - 1, 0, arena.trial_surge_sizes.size() - 1)] * (1.0 + arena.extra_player_enemies * extra)))
 	for enemy in arena.enemies.values():
 		enemy.max_health = scaled_health
 		enemy.move_speed = arena.enemy_speed
-		enemy.start_delay = (index / lane_count / clampi(arena.spawn_batch_size, 1, 8)) * batch_interval
+		if trial: enemy.start_delay = (index / surge) * arena.trial_surge_gap + ((index % surge) / lane_count) * arena.trial_surge_spacing
+		else: enemy.start_delay = (index / lane_count / clampi(arena.spawn_batch_size, 1, 8)) * batch_interval
 		enemy.reset_for_round()
 		if index >= enemy_count:
 			enemy.health = 0
@@ -66,8 +74,15 @@ func sync_roster() -> void:
 	if not Session.is_host(): return
 	for peer in arena.actors:
 		if not picks.has(peer): picks[peer] = []
-		if arena.round_state == RoundState.DRAFTING and not offers.has(peer):
-			var pool: Array = CardCatalog.CARDS.keys()
+		if arena.round_state == RoundState.DRAFTING and not offers.has(peer) and arena.is_trial():
+			# Blood Trial: three different relic upgrades the player doesn't own yet.
+			var upgrades: Array = CardCatalog.upgrade_cards(arena.relic_for(peer).id()).filter(func(id): return not picks[peer].has(id))
+			var trial_offer: Array = []
+			while trial_offer.size() < 3 and not upgrades.is_empty():
+				trial_offer.append(upgrades.pop_at(_rng.randi_range(0, upgrades.size() - 1)))
+			offers[peer] = trial_offer
+		elif arena.round_state == RoundState.DRAFTING and not offers.has(peer):
+			var pool: Array = CardCatalog.awakening_cards()
 			# Keep each draft relevant to the equipped prototype relic.
 			var relic_pool: Array = arena.relic_for(peer).card_ids()
 			var offer: Array = []
@@ -134,6 +149,7 @@ func configure_defense(defense: Node) -> void:
 	defense.set_upgrade_stats(stats.ballista_damage_mult, stats.defense_health_mult)
 	defense.relic = arena.relic_for(defense.owner_peer)
 	defense.relic_damage_bonus = defense.relic.defense_damage_bonus(defense.owner_peer)
+	defense.covenant = defense.relic.covenant(defense.owner_peer)
 
 func apply_upgrades() -> void:
 	for peer in arena.actors:
@@ -149,9 +165,10 @@ func summary(peer: int) -> String:
 	return " • ".join(names)
 
 func snapshot() -> Dictionary:
-	return {"serial": serial, "wave": wave, "total": arena.wave_count, "count": enemy_count, "players": party_size, "enemy_hp": scaled_health, "batch_interval": batch_interval, "picks": picks.duplicate(true), "offers": offers.duplicate(true), "chosen": chosen.duplicate(true)}
+	return {"trial": arena.is_trial(), "serial": serial, "wave": wave, "total": arena.wave_count, "count": enemy_count, "players": party_size, "enemy_hp": scaled_health, "batch_interval": batch_interval, "picks": picks.duplicate(true), "offers": offers.duplicate(true), "chosen": chosen.duplicate(true)}
 
 func apply_snapshot(state: Dictionary) -> void:
+	trial = bool(state.get("trial", false))
 	serial = int(state.get("serial", 0))
 	wave = int(state.get("wave", 1))
 	arena.wave_count = int(state.get("total", arena.wave_count))

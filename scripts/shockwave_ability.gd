@@ -6,10 +6,22 @@ const IMPACT_TIME := (50.0 / 30.0) / ANIMATION_SPEED
 const RANGE := 10.0
 const SPEED := 16.0
 const HALF_ARC := 35.0
+const PUSH_SPEED := 8.5
+const STAGGER_TIME := 0.7
+const WAVE_SEGMENTS := 24
+# Radial offset, height and color of the trail, crest and front edge.
+const WAVE_PROFILE := [
+	[-1.9, 0.10, Color(0.10, 0.35, 1.0, 0.0)],
+	[-0.95, 0.16, Color(0.15, 0.50, 1.0, 0.32)],
+	[-0.35, 0.30, Color(0.28, 0.80, 1.0, 0.68)],
+	[0.0, 0.95, Color(0.78, 0.96, 1.0, 0.97)],
+	[0.25, 0.14, Color(0.45, 0.86, 1.0, 0.0)],
+]
 var ready_at: Dictionary = {}
 var casts: Dictionary = {}
 var waves: Dictionary = {}
 var effects: Dictionary = {}
+var _wave_material: StandardMaterial3D
 var serial := 0
 var client_cooldown := 0.0
 @onready var arena = get_parent()
@@ -77,7 +89,7 @@ func simulate(delta: float) -> void:
 			var damage: int = arena.progression.stats_for(wave.peer).shockwave_damage
 			enemy.damage(damage)
 			arena.relic_for(wave.peer).on_shockwave_hit(enemy, wave.peer)
-			enemy.knockback(flat / distance, 0.45, 3.0)
+			enemy.knockback(flat / distance, STAGGER_TIME, PUSH_SPEED)
 			arena.report_hit(wave.peer, enemy, enemy.global_position + Vector3.UP, damage)
 		if float(wave.age)>RANGE/SPEED: waves.erase(key)
 
@@ -128,32 +140,51 @@ func _process(delta: float) -> void:
 			effects[key].queue_free()
 			effects.erase(key)
 	for key in waves:
-		var wave:Dictionary=waves[key]
 		if not effects.has(key):
-			var instance:=MeshInstance3D.new()
-			instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var material:=StandardMaterial3D.new()
-			material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-			material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-			material.albedo_color=Color(0.45,0.8,1,0.75)
-			material.emission_enabled=true
-			material.emission=Color(0.3,0.6,1)
-			material.cull_mode=BaseMaterial3D.CULL_DISABLED
-			instance.material_override=material
-			add_child(instance)
-			effects[key]=instance
-		var mesh:=ImmediateMesh.new()
-		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		var radius:float=minf(RANGE,float(wave.age)*SPEED)
-		for i in range(20):
-			var a:float=float(wave.yaw)+deg_to_rad(-HALF_ARC+2*HALF_ARC*i/20)
-			var b:float=float(wave.yaw)+deg_to_rad(-HALF_ARC+2*HALF_ARC*(i+1)/20)
-			var points:Array[Vector3]=[]
-			for data in [[a,maxf(0.1,radius-0.6)],[a,radius+0.25],[b,radius+0.25],[b,maxf(0.1,radius-0.6)]]:
-				var p:Vector3=wave.origin+Vector3(sin(data[0]),0,cos(data[0]))*data[1]
-				var h:float=arena.builder._terrain_height(p)
-				p.y=(h if is_finite(h) else p.y)+0.16
-				points.append(p)
-			for index in [0,1,2,0,2,3]: mesh.surface_add_vertex(points[index])
-		mesh.surface_end()
-		effects[key].mesh=mesh
+			effects[key] = _create_wave_effect()
+		_draw_wave(effects[key].mesh, waves[key])
+
+func _create_wave_effect() -> MeshInstance3D:
+	if not _wave_material:
+		_wave_material = StandardMaterial3D.new()
+		_wave_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_wave_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_wave_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_wave_material.vertex_color_use_as_albedo = true
+	var instance := MeshInstance3D.new()
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.material_override = _wave_material
+	instance.mesh = ImmediateMesh.new()
+	add_child(instance)
+	return instance
+
+func _draw_wave(mesh: ImmediateMesh, wave: Dictionary) -> void:
+	var radius := minf(RANGE, float(wave.age) * SPEED)
+	var fade := 1.0 - smoothstep(RANGE - 2.5, RANGE + 0.5, radius)
+	var points := PackedVector3Array()
+	var colors := PackedColorArray()
+	for i in range(WAVE_SEGMENTS + 1):
+		var fraction := float(i) / WAVE_SEGMENTS
+		var angle: float = wave.yaw + deg_to_rad(lerpf(-HALF_ARC, HALF_ARC, fraction))
+		var direction := Vector3(sin(angle), 0, cos(angle))
+		var edge_fade := smoothstep(0.0, 0.18, minf(fraction, 1.0 - fraction))
+		for row in WAVE_PROFILE:
+			var distance := maxf(0.05, radius + float(row[0]))
+			var point: Vector3 = wave.origin + direction * distance
+			var height: float = arena.builder._terrain_height(point)
+			point.y = (height if is_finite(height) else point.y) + float(row[1])
+			points.append(to_local(point))
+			var color: Color = row[2]
+			color.a *= fade * edge_fade
+			colors.append(color)
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := WAVE_PROFILE.size()
+	for i in range(WAVE_SEGMENTS):
+		for row in range(rows - 1):
+			var a := i * rows + row
+			var b := a + rows
+			for index in [a, a + 1, b + 1, a, b + 1, b]:
+				mesh.surface_set_color(colors[index])
+				mesh.surface_add_vertex(points[index])
+	mesh.surface_end()

@@ -82,6 +82,7 @@ func _run() -> void:
 	_check("damage_matches_visible_strike", enemy.health == 150)
 	await _wait(0.09)
 	_check("one_hit_per_swing", enemy.health == 150)
+	_check("sword_hit_pushes_enemy_back", enemy.position.z < -2.25) # Shoved back from -2.15, still recovering.
 	arena.melee.attack_local() # Pressed during the final 0.2 s; must queue a single follow-up.
 	await _wait(0.20)
 	_check("early_click_buffered", own.attack_serial == 2 and own.attack_step == 1)

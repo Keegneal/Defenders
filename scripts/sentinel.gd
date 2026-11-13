@@ -48,6 +48,11 @@ var _sidestep_side := 1.0
 var _sidestep_direction := Vector3.ZERO
 var _on_route := false # Walking the lane rather than fighting or queueing at a target.
 var bleed_remaining := 0.0
+var _defense_stall := 0.0 # seconds engaged on a defense without being able to hit it
+var _ignored_defense: Node = null # a defense this body gave up on reaching
+var _ignore_left := 0.0
+var killed_by := "" # host: what landed the killing blow (wave stats)
+var damage_by: Dictionary = {} # host: source -> damage dealt this wave
 var _bleed_marker: MeshInstance3D
 var _animation: AnimationPlayer
 var _clips: Dictionary = {}
@@ -115,6 +120,11 @@ func _ready() -> void:
 
 func reset_for_round() -> void:
 	bleed_remaining = 0.0
+	killed_by = ""
+	damage_by.clear()
+	_defense_stall = 0.0
+	_ignored_defense = null
+	_ignore_left = 0.0
 	_melee.reset()
 	_visible_windup = 0.0
 	route_points.clear()
@@ -189,7 +199,7 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 	if _stagger > 0.0:
 		_melee.cancel_attack()
 		velocity = _push
-		_apply_crowd_spacing()
+		_apply_crowd_spacing(_push.length())
 		velocity.y = -0.5 if is_on_floor() else maxf(velocity.y - 24.0 * delta, -30.0)
 		_push = _push.move_toward(Vector3.ZERO, delta * 16.0)
 		move_and_slide()
@@ -219,11 +229,13 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 	var forward := route_goal - global_position
 	forward.y = 0
 	var defense: StaticBody3D
+	_ignore_left = maxf(0.0, _ignore_left - delta)
 	# Only a body already fighting at a defense stays on it; the rest re-check their path.
 	if is_instance_valid(_melee.target) and _melee.kind == "defense" and _melee.slot >= 0 and _melee.target.health > 0 and flat_distance(_melee.target.global_position) < 8.0:
 		defense = _melee.target
 	else:
 		defense = _blocking_defense(forward.normalized())
+	if defense and defense == _ignored_defense and _ignore_left > 0.0: defense = null
 	if defense:
 		_melee.set_target(defense, "defense")
 	elif target:
@@ -234,6 +246,20 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 	else:
 		_melee.set_target(null, "")
 	var engaged: bool = is_instance_valid(_melee.target) and _melee.approach()
+	if engaged and _melee.kind == "defense" and _melee.windup_left <= 0.0 and not _melee.can_hit():
+		# A body pinned short of its spot at a defense (a wall or another defense in the way)
+		# sidesteps like a wedged walker, then gives up on that defense and returns to its lane.
+		# Only time spent standing counts, so walking up to the spot is never a stall.
+		if Vector2(get_real_velocity().x, get_real_velocity().z).length() < move_speed * 0.25 or _sidestep_left > 0.0: _defense_stall += delta
+		if _defense_stall > 1.5: _unstick(delta)
+		if _defense_stall > 4.0:
+			_ignored_defense = _melee.target
+			_ignore_left = 5.0
+			_defense_stall = 0.0
+			_melee.set_target(null, "")
+			engaged = false
+	elif not engaged or _melee.kind != "defense" or _melee.can_hit():
+		_defense_stall = 0.0
 	_on_route = not engaged and waypoint < route_points.size()
 	if not engaged and waypoint < route_points.size():
 		walk_toward(route_goal)
@@ -242,7 +268,7 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 	velocity.y = -0.5 if is_on_floor() else -10.0
 	move_and_slide()
 
-func _apply_crowd_spacing() -> void:
+func _apply_crowd_spacing(push_speed: float = 0.0) -> void:
 	# A bounded physics neighborhood avoids scanning the entire wave for each bean.
 	# Only host simulate() calls this; clients display the resulting snapshots.
 	if crowd_gap <= 0.0: return
@@ -276,7 +302,9 @@ func _apply_crowd_spacing() -> void:
 			if separation.length() < maxf(move_speed, 1.0) * 0.5:
 				separation += Vector3(heading.z, 0.0, -heading.x) * (1.0 if hash(str(name)) % 2 == 0 else -1.0) * maxf(move_speed, 1.0) * 0.6
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-	horizontal = (horizontal + separation.limit_length(maxf(move_speed, 1.0) * 2.0)).limit_length(maxf(move_speed, 1.0))
+	var walk_speed := maxf(move_speed, 1.0)
+	# Keep separation active during knockback without capping the shove at walk speed.
+	horizontal = (horizontal + separation.limit_length(walk_speed * 2.0)).limit_length(maxf(walk_speed, push_speed))
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 
@@ -324,11 +352,14 @@ func line_clear(point: Vector3, expected: Node3D = null) -> bool:
 	var result := get_world_3d().direct_space_state.intersect_ray(ray)
 	return result.is_empty() or result.collider == expected
 
-func damage(amount: int) -> void:
+## source tags the damage for the wave stats: "knight" (sword and abilities), "bleed", "ballista" or "trap".
+func damage(amount: int, source := "knight") -> void:
 	if not active or health <= 0:
 		return
+	damage_by[source] = int(damage_by.get(source, 0)) + mini(health, maxi(0, amount))
 	health = maxi(0, health - amount)
 	if health == 0:
+		killed_by = source
 		_melee.reset()
 		deaths += 1
 		update_collision()

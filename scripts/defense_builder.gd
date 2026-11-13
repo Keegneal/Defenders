@@ -179,6 +179,11 @@ func validate(peer: int, kind: String, p: Vector3, yaw: float) -> Dictionary:
 	if placed.size() >= LIMIT:
 		result.reason = "Team limit reached (12 defenses)"
 		return result
+	var cost := cost_of(kind)
+	var have: float = arena.relic_for(peer).balance(peer)
+	if cost > 0 and have < cost:
+		result.reason = "Needs %d Blood (you have %d)" % [cost, floori(have)]
+		return result
 	var half: Vector2 = Defense.footprint(kind) * 0.5
 	var low := height
 	var high := height
@@ -211,6 +216,10 @@ func validate(peer: int, kind: String, p: Vector3, yaw: float) -> Dictionary:
 	if not get_world_3d().direct_space_state.intersect_ray(query).is_empty(): result.reason = "Cannot build through walls"
 	return result
 
+## Blood Trial: what this defense costs to place (0 when building is free).
+func cost_of(kind: String) -> int:
+	return arena.relic_for(multiplayer.get_unique_id()).build_cost(kind)
+
 func place_local() -> void:
 	if not is_building() or _waiting: return
 	if not placement_reason.is_empty():
@@ -237,8 +246,13 @@ func _accept(peer: int, kind: String, p: Vector3, yaw: float, epoch: int, reques
 	if reason.is_empty(): reason = result.reason
 	if reason.is_empty():
 		_next_id += 1
-		_spawn("Defense%d" % _next_id, kind, result.position, yaw, peer)
-		_feedback_to(peer, request, "Placed " + kind)
+		var defense = _spawn("Defense%d" % _next_id, kind, result.position, yaw, peer)
+		# Charged only once the defense exists; rejected and duplicate requests never reach here.
+		var cost: int = arena.relic_for(peer).build_cost(kind)
+		defense.paid = cost
+		arena.relic_for(peer).pay(peer, cost)
+		arena.wave_stats.note_built(kind, 1)
+		_feedback_to(peer, request, "Placed %s%s" % [kind, "  −%d Blood" % cost if cost > 0 else ""])
 	else:
 		_feedback_to(peer, request, reason)
 
@@ -297,8 +311,13 @@ func _remove_owned(peer: int, id: String, epoch: int) -> void:
 	var ray := PhysicsRayQueryParameters3D.create(own.global_position + Vector3.UP * 1.3, defense.global_position + Vector3.UP * 0.7, 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	if not hit.is_empty() and hit.collider != defense: return
+	var paid: int = defense.paid
+	var kind: String = defense.kind
 	_erase(id)
-	_feedback_to(peer, 0, "Defense reclaimed")
+	# Exact refund to the owner; defenses destroyed in combat are erased elsewhere and refund nothing.
+	arena.relic_for(peer).refund(peer, paid)
+	arena.wave_stats.note_built(kind, -1)
+	_feedback_to(peer, 0, "Defense reclaimed%s" % ("  +%d Blood" % paid if paid > 0 else ""))
 
 func _feedback_to(peer: int, request: int, text: String) -> void:
 	if peer == multiplayer.get_unique_id(): _result(request, text, arena.round_serial)

@@ -7,7 +7,7 @@ signal ended
 signal invite_picker_requested
 
 const MAX_PLAYERS := 4
-const PROTOCOL := "defenders-blood-kit-1"
+const PROTOCOL := "defenders-blood-trial-2"
 const DEFAULT_PORT := 7777
 
 var players: Dictionary = {}
@@ -18,6 +18,8 @@ var player_name := "Defender"
 # Local loadout from the home screen. Every defender is still equipped as Knight + Blood.
 var character := "knight"
 var relic := "blood"
+## "trial": the three-wave, two-lane Blood Trial prototype. "" keeps the full five-wave siege.
+var scenario := ""
 var message := "Gather your party. Defend together."
 var lobby_id := 0
 var steam: Object

@@ -1,56 +1,81 @@
-# Blood relic: Knight + Blood kit
+# Blood relic: Knight + Blood kit and the Blood Trial
 
-Every Knight is attuned to Blood in solo and co-op (the home screen shows the choice; other relics are locked). F5 → Play solo or host a party. The core idea: **the Knight creates Blood by fighting, then spends it to reinforce the lane.**
+Every Knight is attuned to Blood in solo and co-op (the home screen shows the choice; other relics are locked). The core idea: **the Knight creates Blood Essence by fighting, then spends it to reinforce the lane.**
 
-This is the first slice of the kit design: the passive, Red Harvest and Blood Oath. Sanguine Charge, the Blood Tide ultimate and between-wave kit upgrades come later.
+## Blood Trial (prototype scenario)
+
+Choose **BLOOD TRIAL** under *Choose a mode* on the home screen (it is the default), then **Play solo** or host a party. **FULL SIEGE** keeps the original five-wave, three-lane run with stackable Awakenings.
+
+- Chapel's End with **two enemy entrances** (Mill and Orchard lanes; the Village road is unused) and one relic to defend.
+- **Three waves** of **30, 50 and 80 skeletons** solo, arriving in **surges** split across both lanes (10, 14 and 18 enemies a surge, 15 s apart) instead of a trickle. Co-op adds the usual extra-player share, capped by the 110-enemy pool. A **40-second build phase** comes before each wave; the host can press **G** to start early.
+- **Defenses cost Essence.** A barricade costs **15** and a ballista **30**, paid from your own Essence, the same pool as Blood Oath and Blood Tide. Each player starts the run with **60**. Every later build phase lifts a balance below **30** up to 30; a higher balance is kept. Reclaiming your own defense during the build phase refunds exactly what you paid. A defense destroyed in combat refunds nothing. The 12-defense team limit is unchanged.
+- After waves 1 and 2, each player picks **one of three Blood upgrades**. Upgrades last for the run and can't be taken twice.
+- Banners announce each build phase, wave start, wave clear and the result.
+
+Trial numbers are the `Blood Trial` exports on the Arena node in `scenes/main.tscn` (`scripts/arena.gd`).
+
+## Kit
 
 | Input | Ability | Effect |
 | --- | --- | --- |
-| — | **Blood Price** (passive) | Attacks inflict Bleed. A bleeding enemy that dies drops a **blood mote**; walk near it to collect +10 Blood (meter max 100). |
-| Right mouse | **Red Harvest** | Wide sword sweep in front of the Knight. 35 damage, **×1.75 (61) to bleeding enemies**, then bleeds everything it hit. 6-second cooldown. Combat only. |
-| E | **Blood Oath** | Spend **30 Blood** to bind the nearest defense within 6 m for 12 seconds. Combat only. |
+| — | **Blood Mark** (passive) | Sword hits inflict Bleed. A bleeding enemy that dies drops an **Essence mote**; walk near it to collect Essence (+5 in the Blood Trial, +10 in the full siege; max 100). |
+| Right mouse | **Crimson Sweep** | Wide sweep in front of the Knight. 35 damage, **×1.75 to bleeding enemies**, then bleeds and knocks back everything it hit. 6 s cooldown. |
+| E | **Blood Oath** | Spend **30 Essence** to bind the nearest defense within 6 m for 12 s. |
+| Shift | **Sanguine Charge** | Dash about 9 m through enemies, dealing 45 damage and hurling them about 5 m aside, then **slam** on landing: 25 damage and a blast within 3.2 m. The camera widens during the dash and shakes on the slam. 8 s cooldown. |
+| R | **Blood Tide** (ultimate) | Needs **50+ Essence and spends it all**. For 6–12 s (longer with more Essence) the Knight deals +50% damage, and every defense within 12 m is empowered: ballistas reload twice as fast, barricades heal 25% and take half damage. |
 
-Q is still the Knight's shockwave, and left mouse is still the sword combo.
+Q is still the Knight's shockwave and left mouse the sword combo. **H** shows the controls panel (it opens by itself during the first build phase).
 
-## Blood Price (passive)
+All abilities except the passive work only during combat. Essence carries between waves of a run; motes, oaths and Tide end with each wave. In the Blood Trial, building and abilities draw from the same Essence, so spending it on defenses now leaves less for Oath or Tide during the wave.
 
-Sword hits inflict bleed on surviving enemies: **4 damage per second for 3 seconds**, ticking every half second. Repeated hits refresh one wound from that player and preserve its tick cadence; they do not stack copies. Different players each contribute their own wound.
+During the build phase the Essence orb sits beside the build panel. Selecting a defense shows a pale band for the Essence it would spend, and its cost appears on its slot; a defense you can't afford is dimmed, and trying to place it says how much you need.
 
-When an enemy dies **while bleeding**, from any source, it drops a glowing red mote. Motes drift toward the nearest living Blood Knight within 4.5 m, are collected within 1.6 m, and vanish after 12 seconds. Enemies that die without bleeding drop nothing, so the loop rewards bleeding first, then finishing.
+### Wave stats
 
-The **Blood meter** is personal. It carries between waves of a run and resets for a new run. Motes and active oaths end with each wave.
+At the end of every wave the host prints a `[wave-stats]` line and appends it to `user://wave_stats.jsonl`. It records kills and damage by source (knight, bleed, ballista, trap), the share done by defenses, damage to the relic, clear time, defenses built and standing, Essence granted, earned and spent (build, refund, oath, tide), and the snapshot size and physics time during the wave.
 
-Your ballistas also keep the original Blood bonus: **+25% damage against bleeding enemies**.
+### Blood Oath on defenses
 
-## Red Harvest (right mouse)
+- **Barricade:** hits from **bleeding** attackers heal it by 15 instead of damaging it.
+- **Ballista:** its bolts inflict Bleed, counted as the oath-giver's wound.
 
-A wide sweep (160° arc, 3.8 m reach) using the Knight's backhand swing and a red crescent effect. It deals 35 damage, or **61 to enemies that were already bleeding**, then opens a wound on everything it hit and staggers it. It is the Knight's reliable way to clear a group and turn wounds into motes.
+## Blood Trial upgrades
 
-## Blood Oath (E)
+Data lives in `scripts/cards/card_catalog.gd` (cards with a `side`); effects are in `scripts/relics/blood_relic.gd`.
 
-Spend 30 Blood to bind the nearest placed defense (any owner) within 6 m for 12 seconds. Bound defenses show a turning red ring and **BLOOD OATH** with the time remaining.
+| Upgrade | Side | Affects | Effect |
+| --- | --- | --- | --- |
+| Barbed Bolts | Defense | Ballista | Your ballistas' bolts always apply Bleed. |
+| Sanguine Barrier | Defense | Barricade | A bleeding enemy dying within 6 m of your barricade heals it by 25 (green pulse). |
+| Oathkeeper | Defense | Blood Oath | Blood Oath binds every defense within 6 m. |
+| Red Harvest | Knight | Crimson Sweep | Each enemy hit spreads Bleed to up to 2 more enemies within 3 m. |
+| Blood Echo | Knight | Blood Mark | Bleeding enemies burst on death: 15 damage and Bleed within 2.5 m. Bursts chain. |
+| Crimson Wake | Knight | Sanguine Charge | Charge applies Bleed; each already-bleeding enemy you pass cuts its cooldown by 1.5 s. |
 
-- **Barricade:** hits from **bleeding** attackers heal it by 15 instead of damaging it. Clean (non-bleeding) attackers still damage it normally.
-- **Ballista:** its bolts inflict Bleed, counted as the oath-giver's wound, so that lane starts producing motes.
+### Combination payoff: Blood Covenant
 
-Recasting on a bound defense refreshes it. The HUD explains why Blood Oath can't be cast (not enough Blood, no defense nearby, or not in combat).
+Own **one Knight upgrade and one Defense upgrade** and the **Blood Covenant** forms:
+
+- Your defenses deal **+75%** (instead of +25%) to bleeding enemies.
+- Bleeding enemies killed by your defenses drop a **second Essence mote** (orange pulse).
+- Your defenses show **◆ COVENANT** on their nameplate and a faint red glow; the HUD and the upgrade screen show the Covenant's progress, and the card that would complete it is marked.
+
+The loop it rewards: the Knight's upgrade spreads Bleed, the defenses cash those wounds in for damage and Essence, and the Essence fuels Oath and Tide.
 
 ## HUD
 
-The **BLOOD** panel above the shockwave panel shows the meter, the Red Harvest cooldown and the Blood Oath cost. The top-left relic line still shows bleed damage and the ballista bonus. Bleeding enemies have a red ring and a BLEED label.
-
-## Awakenings (unchanged, deferred)
-
-The existing between-wave Awakenings still work: Deep Wounds (+2 bleed per second), Crimson Bolts (+15 points ballista bonus), and Blood Tide (shockwave inflicts bleed). That card shares its name with the planned ultimate and will be renamed when kit upgrades replace these cards.
+The **Blood** panel (bottom right) shows the Essence meter with a tick at the Blood Tide threshold, the four ability cooldowns, your upgrades and the Covenant status. Bleeding enemies have a red ring and the target readout says BLEED.
 
 ## Co-op and authority
 
-The host owns wounds, motes, every Blood meter, cooldowns and oaths. Clients send Red Harvest and Blood Oath requests, which the host validates (round, cooldown, Blood, distance). Snapshots carry each player's Blood, their harvest cooldown, mote positions, the latest sweep for the effect, and each defense's oath time. The protocol is `defenders-blood-kit-1`; every player needs this revision.
+The host owns wounds, motes, Essence, cooldowns, oaths, Tide and every upgrade effect. It also checks a player can afford each defense alongside the other placement checks, charges only once the defense is placed, and refunds reclaims to the owner; rejected and replayed requests spend nothing. Sanguine Charge is part of the predicted movement command (like jumping), so clients dash immediately and the host resolves its hits. The host's mode choice applies to the party. The protocol is `defenders-blood-trial-2`; every player needs this revision.
 
-## Editing and verification
+## Placeholders and limits
 
-All kit numbers are constants at the top of `scripts/relics/blood_relic.gd`, the same file as the logic. Defense oath state and visuals are in `scripts/placed_defense.gd`; the HUD panel is in `scenes/ui/hud.tscn` and `scripts/game_hud.gd`. These are first playtest values.
+- Effects are simple meshes: rings, a crescent, capsule afterimages and spheres. There is no new art, audio or animation; Sanguine Charge uses a sped-up run cycle.
+- The trial reuses Chapel's End and leaves its Village road unused instead of building a new two-entrance map.
+- Internal names still say `harvest` for Crimson Sweep and `blood` for Essence.
 
-- `tests/blood_kit.gd`: mote drops and collection, meter cap and expiry, Red Harvest arc/bonus/cooldown/stale requests, Blood Oath cost/range/barricade healing/ballista bleed, snapshot replication, and wave/run lifecycle.
-- `tests/run_network_tests.py --blood-kit [--impaired]`: a real client casts Red Harvest and Blood Oath, the host applies them, and the client collects a mote and sees its Blood replicated.
-- `tests/blood_relic.gd` and `--blood --impaired` still cover bleed, the ballista bonus and Blood Awakenings.
+## Full siege Awakenings
+
+The original stackable cards still drive the full siege: Deep Wounds (+2 bleed per second), Crimson Bolts (+15 points ballista bonus) and Bleeding Shockwave (formerly "Blood Tide": shockwave inflicts bleed).

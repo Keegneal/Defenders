@@ -10,6 +10,9 @@ const REACH := 2.70
 const HALF_ARC := 60.0
 const ASSIST_REACH := 3.2
 const ASSIST_HALF_ARC := 55.0
+## Sword hit shove per combo step (m/s, fades at 16 m/s²): ~0.4 m so the follow-up still reaches, then ~1.1 m on the finisher.
+const KNOCKBACK := [3.5, 6.0]
+const KNOCKBACK_TIME := [0.3, 0.4]
 const ACTIVE_START := [0.24 / ATTACK_SPEED, 0.21 / ATTACK_SPEED]
 const ACTIVE_END := [0.34 / ATTACK_SPEED, 0.33 / ATTACK_SPEED]
 

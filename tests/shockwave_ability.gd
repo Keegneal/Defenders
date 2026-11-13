@@ -52,6 +52,18 @@ func run() -> void:
 	checks.front_crowd_hit_once=targets[0].health==90 and targets[1].health==90
 	checks.outside_cone_safe=targets[2].health==120 and targets[3].health==120
 	checks.crowd_control=targets[0]._stagger>0 and targets[0]._push.length()>0
+	# Exercise real movement after a wave hit, with normal enemy walk speed and separation.
+	var pushed = targets[0]
+	var hit_position: Vector3 = pushed.position
+	for i in range(36):
+		for enemy in targets.slice(0, 2):
+			enemy.simulate({}, 1.0 / 60.0, arena.objective, 1.0)
+		await physics_frame
+	var push_distance: float = pushed.position.z - hit_position.z
+	checks.pushes_enemy_back_at_least_two_metres = push_distance >= 2.0
+	for i in range(2):
+		targets[i].position = locations[i]
+		targets[i].reset_interpolation()
 	checks.cooldown=not ability.accept(1,0,arena.round_serial) and ability.snapshot().players[1].cooldown>10
 	# World geometry must stop the wave.
 	ability.reset()
@@ -82,6 +94,6 @@ func run() -> void:
 	arena._start_round()
 	checks.restart_clears=ability.ready_at.is_empty() and ability.waves.is_empty() and actor.cast_remaining==0
 	var passed:bool=checks.values().all(func(v):return bool(v))
-	print("SHOCKWAVE_TEST ",JSON.stringify({"passed":passed,"checks":checks}))
+	print("SHOCKWAVE_TEST ",JSON.stringify({"passed":passed,"checks":checks,"push_distance":push_distance}))
 	session.leave("Ability check complete")
 	quit(0 if passed else 1)

@@ -17,6 +17,25 @@ const DamageNumber = preload("res://scripts/damage_number.gd")
 @export_range(0.0,1.0,0.05) var extra_player_enemies := 0.4
 @export_range(0.0,1.0,0.05) var extra_player_health := 0.1
 @export_range(0.0,0.15,0.01) var extra_player_spawn_reduction := 0.08
+@export_group("Blood Trial")
+## Applied by the host when a run starts with Session.scenario == "trial".
+@export_range(1,8,1) var trial_wave_count := 3
+## Solo enemy count per wave; co-op adds the usual extra-player share (capped by the enemy pool).
+@export var trial_wave_sizes := PackedInt32Array([30, 50, 80])
+## Enemies arrive in surges split across both lanes instead of a steady trickle.
+@export var trial_surge_sizes := PackedInt32Array([10, 14, 18])
+@export_range(1.0,60.0,0.5) var trial_surge_gap := 15.0 # seconds between surges
+@export_range(0.1,5.0,0.1) var trial_surge_spacing := 0.8 # seconds between pairs inside a surge
+@export_range(0.0,120.0,1.0) var trial_build_duration := 40.0
+@export var trial_lanes := PackedStringArray(["MillLane", "OrchardLane"])
+@export_subgroup("Blood economy")
+## Essence pays for defenses as well as Blood Oath and Blood Tide.
+@export_range(0,100,1) var trial_start_blood := 60 # once per run
+@export_range(0,100,1) var trial_prep_floor := 30 # later build phases lift lower balances to this
+@export_range(0,100,1) var trial_barricade_cost := 15
+@export_range(0,100,1) var trial_ballista_cost := 30
+@export_range(1.0,50.0,0.5) var trial_mote_value := 5.0 # Essence per mote (classic mode keeps 10)
+var _siege_settings := {}
 
 @onready var builder = $DefenseBuilder
 var abilities: Node3D
@@ -37,6 +56,7 @@ var _round_started_at := 0.0
 var overview: Camera3D
 var player_camera: PlayerCameraController
 var command_buffer: CommandBuffer
+var wave_stats: WaveStats
 var _hurt_until: Dictionary = {}
 var _respawns: Dictionary = {}
 var _snapshot_tick := 0
@@ -73,7 +93,12 @@ func _ready() -> void:
 	enemy_wave.name = "EnemyWave"
 	enemy_wave.arena = self
 	add_child(enemy_wave)
+	wave_stats = WaveStats.new()
+	wave_stats.name = "WaveStats"
+	wave_stats.arena = self
+	add_child(wave_stats)
 	enemy_wave.prepare($Courtyard/Routes.get_children(), $Enemies, _on_enemy_struck)
+	_siege_settings = {"wave_count": wave_count, "wave_size": wave_size, "build_duration": build_duration}
 	_collect_traps()
 	Session.changed.connect(_sync_roster)
 	Session.match_started.connect(_begin)
@@ -90,6 +115,7 @@ func _begin_wave() -> void:
 	_round_started_at = _now
 	builder.cancel()
 	melee.reset_local()
+	wave_stats.begin_wave()
 
 func _collect_traps() -> void:
 	traps.clear()
@@ -158,6 +184,8 @@ func _sync_roster() -> void:
 		command_buffer.add_peer(id)
 		melee.add_peer(id)
 		_respawns[id] = 0.0
+		# Joining a run in progress: the starting Essence, once.
+		if Session.is_host() and Session.started and round_serial > 0: _equipped_relic.grant_start(id)
 	if progression: progression.sync_roster()
 
 func _spawn_position(index: int) -> Vector3:
@@ -213,7 +241,35 @@ func restart_round() -> void:
 		_start_round()
 		player_camera.capture()
 
+func is_trial() -> bool:
+	# The host's choice; clients read it from the run snapshot.
+	return Session.scenario == "trial" if Session.is_host() else progression.trial
+
+## Enemy routes in use: the trial opens two of the map's entrances.
+func active_lanes() -> Array[Node]:
+	var lanes: Array[Node] = []
+	for route in $Courtyard/Routes.get_children():
+		if not is_trial() or trial_lanes.has(str(route.name)): lanes.append(route)
+	return lanes if not lanes.is_empty() else $Courtyard/Routes.get_children()
+
+func _apply_scenario() -> void:
+	# Host only, once per run. Clients learn the wave total from the run snapshot.
+	if is_trial():
+		wave_count = trial_wave_count
+		wave_size = trial_wave_sizes[trial_wave_sizes.size() - 1]
+		build_duration = trial_build_duration
+	elif not _siege_settings.is_empty():
+		wave_count = _siege_settings.wave_count
+		wave_size = _siege_settings.wave_size
+		build_duration = _siege_settings.build_duration
+
+## Host: end the build phase early (G).
+func skip_build() -> void:
+	if Session.is_host() and Session.started and round_state == RoundState.BUILDING:
+		_begin_wave()
+
 func _start_round() -> void:
+	_apply_scenario()
 	progression.reset_run()
 	_prepare_wave_phase(true)
 
@@ -228,12 +284,15 @@ func _prepare_wave_phase(new_run: bool) -> void:
 	if new_run: builder.clear()
 	_collect_traps()
 	round_serial += 1
+	wave_stats.begin_build()
 	round_state = RoundState.BUILDING
 	build_remaining = build_duration
 	round_elapsed = 0.0
 	_round_started_at = _now
 	if new_run: objective.reset()
 	progression.configure_wave()
+	# Blood Trial: starting Essence on a new run, the build-phase floor on later waves.
+	_equipped_relic.begin_build_phase()
 	for trap in traps.values(): trap.reset_for_round()
 	melee.reset_wave()
 	command_buffer.reset_wave()
@@ -246,6 +305,7 @@ func _prepare_wave_phase(new_run: bool) -> void:
 	if build_duration <= 0.0: _begin_wave()
 
 func _finish_round(result: String) -> void:
+	if Session.is_host(): wave_stats.finish(result)
 	if result == RoundState.CLEARED and progression.wave < wave_count: result = RoundState.DRAFTING
 	_equipped_relic.clear()
 	abilities.cancel_active()
@@ -268,6 +328,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not Session.started or Session.overlay_active:
 		return
 	if round_state == RoundState.DRAFTING: return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_G and round_state == RoundState.BUILDING and not builder.is_building():
+		skip_build()
+		get_viewport().set_input_as_handled()
+		return
 	player_camera.handle_input(event)
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		melee.attack_local()
@@ -310,6 +374,7 @@ func _physics_process(delta: float) -> void:
 		if build_remaining <= 0.0: _begin_wave()
 	if round_state == RoundState.DEFENDING:
 		round_elapsed = _now - _round_started_at
+		wave_stats.sample_frame()
 		_equipped_relic.simulate(delta)
 		abilities.simulate(delta)
 		enemy_wave.simulate(actors, delta, objective, round_elapsed)
@@ -326,9 +391,14 @@ func _physics_process(delta: float) -> void:
 		var states := {}
 		for id in actors:
 			var actor = actors[id]
-			states[id] = {"p": actor.position, "v": actor.velocity, "y": actor.facing, "hp": actor.health, "ack": command_buffer.last_sequence(id), "jump": actor.jump_state(), "attack": actor.attack_serial, "attack_step": actor.attack_step, "attack_yaw": actor.attack_yaw, "attack_left": actor.attack_remaining, "attack_request": actor.attack_request}
+			states[id] = {"p": actor.position, "v": actor.velocity, "y": actor.facing, "hp": actor.health, "ack": command_buffer.last_sequence(id), "jump": actor.jump_state(), "charge": actor.charge_state(), "attack": actor.attack_serial, "attack_step": actor.attack_step, "attack_yaw": actor.attack_yaw, "attack_left": actor.attack_remaining, "attack_request": actor.attack_request}
 		if not Session.is_solo():
-			_receive_snapshot.rpc(_snapshot_tick, _snapshot_payload(states, world_snapshot()))
+			var payload := _snapshot_payload(states, world_snapshot())
+			wave_stats.note_snapshot(payload.size())
+			_receive_snapshot.rpc(_snapshot_tick, payload)
+		elif round_state == RoundState.DEFENDING and _snapshot_tick % 20 == 0:
+			# Solo sends nothing; sample what a client would receive, once a second.
+			wave_stats.note_snapshot(_snapshot_payload(states, world_snapshot()).size())
 
 func _snapshot_payload(states: Dictionary, world: Dictionary) -> PackedByteArray:
 	# Compress player, enemy, and placed-defense state for transport.

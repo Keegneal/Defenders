@@ -8,6 +8,7 @@ var arena: Node
 var elapsed := 0.0
 var since_match := 0.0
 var arranged := false
+var finishing := false
 var saw_cast := false
 var saw_wave := false
 var saw_cooldown := false
@@ -32,6 +33,7 @@ func setup() -> void:
 	if role=="host": session.host_local(port)
 	else: session.join_local("127.0.0.1",port)
 func _process(delta: float) -> bool:
+	if finishing: return false
 	elapsed+=delta
 	if elapsed>18:
 		finish(false,"timeout")
@@ -65,14 +67,18 @@ func _process(delta: float) -> bool:
 	saw_cast=saw_cast or actor.cast_remaining>0
 	saw_wave=saw_wave or not arena.abilities.waves.is_empty()
 	saw_cooldown=saw_cooldown or (arena.abilities.client_cooldown>0 if role=="client" else float(arena.abilities.ready_at.get(peer,0))>arena._now)
-	if since_match>5.5:
+	if since_match > 5.5:
 		var enemies:Array=arena.enemies.values()
-		var passed:bool=saw_cast and saw_wave and saw_cooldown and actor.cast_serial==1 and enemies[0].health==90 and enemies[1].health==90 and enemies[2].health==120
-		finish(passed,"cast=%s wave=%s cooldown=%s serial=%d hp=%s"%[saw_cast,saw_wave,saw_cooldown,actor.cast_serial,str(enemies.map(func(e):return e.health))])
+		var push_distance: float = enemies[1].position.z - 23.0
+		var passed:bool=push_distance >= 2.0 and saw_cast and saw_wave and saw_cooldown and actor.cast_serial==1 and enemies[0].health==90 and enemies[1].health==90 and enemies[2].health==120
+		finish(passed,"cast=%s wave=%s cooldown=%s serial=%d hp=%s push=%.2f m"%[saw_cast,saw_wave,saw_cooldown,actor.cast_serial,str(enemies.map(func(e):return e.health)),push_distance])
 	return false
 func finish(passed: bool, detail: String) -> void:
+	finishing = true
 	var file:=FileAccess.open(report,FileAccess.WRITE)
 	file.store_string(JSON.stringify({"passed":passed,"role":role,"detail":detail}))
 	file.close()
 	print("SHOCKWAVE_NETWORK ",passed," ",detail)
+	# Keep sending snapshots while the impaired client completes its checks.
+	if role == "host" and passed: await create_timer(2.0).timeout
 	quit(0 if passed else 1)

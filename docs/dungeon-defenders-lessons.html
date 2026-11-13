@@ -1,0 +1,191 @@
+<title>Dungeon Defenders Lessons</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: a single reading column of field notes; tables carry the comparisons, chips carry status. */
+:root {
+  --bg: #eceae6;
+  --surface: #f7f6f3;
+  --ink: #1d1a17;
+  --muted: #5f5850;
+  --rule: #cfc8bd;
+  --blood: #9e1b2f;
+  --bronze: #8a6531;
+  --good: #2f6b45;
+  --good-bg: #dbeadf;
+  --risk: #8a5a0c;
+  --risk-bg: #f3e4c4;
+  --gap: #9e1b2f;
+  --gap-bg: #f2d8db;
+  --chip-bg: #e2ddd5;
+  --display: "Cinzel", "Constantia", "Palatino Linotype", Georgia, serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14110f; --surface: #1d1916; --ink: #ece4d6; --muted: #a59a8a; --rule: #3a322a;
+    --blood: #e0566b; --bronze: #c9a063;
+    --good: #8fd1a4; --good-bg: #1f3326; --risk: #e8b860; --risk-bg: #3a2c12; --gap: #f08592; --gap-bg: #3d1a20; --chip-bg: #2b2520;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14110f; --surface: #1d1916; --ink: #ece4d6; --muted: #a59a8a; --rule: #3a322a;
+  --blood: #e0566b; --bronze: #c9a063;
+  --good: #8fd1a4; --good-bg: #1f3326; --risk: #e8b860; --risk-bg: #3a2c12; --gap: #f08592; --gap-bg: #3d1a20; --chip-bg: #2b2520;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); }
+.page { max-width: 880px; margin: 0 auto; padding-block: 48px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 48px; }
+header { display: grid; gap: 12px; border-bottom: 2px solid var(--bronze); padding-bottom: 24px; }
+.eyebrow { font: 600 12px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--bronze); }
+h1 { font: 700 clamp(28px, 5vw, 42px)/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 700 22px/1.25 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 700 17px/1.3 var(--body); margin: 0; }
+p { margin: 0; max-width: 68ch; }
+.lede { font-size: 18px; color: var(--muted); }
+section { display: grid; gap: 20px; }
+.section-head { display: grid; gap: 6px; }
+.section-head p { color: var(--muted); }
+.scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 620px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+th { font: 600 12px/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.list { display: grid; gap: 0; border-top: 1px solid var(--rule); }
+.item { display: grid; grid-template-columns: 2.2em 1fr; gap: 4px 12px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.rank { font: 700 18px/1.3 var(--display); color: var(--blood); }
+.item > div { display: grid; gap: 6px; min-width: 0; }
+.item p { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 600 11px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 3px; background: var(--chip-bg); color: var(--muted); }
+.status { font: 700 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; padding: 5px 8px; border-radius: 3px; white-space: nowrap; display: inline-block; }
+.on-track { background: var(--good-bg); color: var(--good); }
+.at-risk { background: var(--risk-bg); color: var(--risk); }
+.gap { background: var(--gap-bg); color: var(--gap); }
+.loved .rank { color: var(--good); }
+blockquote { margin: 0; padding: 16px 20px; border-left: 3px solid var(--blood); background: var(--surface); font: 600 19px/1.4 var(--display); }
+blockquote cite { display: block; margin-top: 6px; font: 400 13px/1.4 var(--body); color: var(--muted); font-style: normal; }
+ol.steps { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; max-width: 68ch; }
+ol.steps li::marker { font-family: var(--display); color: var(--bronze); font-weight: 700; }
+.sources { font-size: 14px; color: var(--muted); display: grid; gap: 8px; }
+.sources ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+a { color: var(--blood); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--bronze); outline-offset: 2px; }
+@media (max-width: 520px) { .item { grid-template-columns: 1.8em 1fr; } }
+</style>
+
+<div class="page">
+  <header>
+    <span class="eyebrow">Defenders · design research · November 2026</span>
+    <h1>What Dungeon Defenders players hated, loved, and what it means for Defenders</h1>
+    <p class="lede">The most-helpful English Steam reviews for all five PC games in the series, read negative first, then positive, then held up against where Defenders is heading: a tower defense with action combat, built on Character × Relic.</p>
+  </header>
+
+  <section>
+    <div class="section-head">
+      <h2>The series at a glance</h2>
+      <p>Scores are the latest figures I could find. Steam percentages move as reviews come in.</p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Game</th><th>Reception</th><th>What reviewers keep coming back to</th></tr></thead>
+        <tbody>
+          <tr><td>Dungeon Defenders (2011)</td><td class="num">Metacritic 81</td><td>The series' high point. Addictive with friends, deep loot. Later rebalances, extra grind and a wave of paid DLC soured long-time players.</td></tr>
+          <tr><td>Dungeon Defenders Eternity</td><td class="num">Servers shut</td><td>A cut-down, online-only repackage of the first game. No longer playable.</td></tr>
+          <tr><td>Dungeon Defenders II</td><td class="num">Free to play</td><td>The building-plus-fighting mix still works, but paid bag space, stat inflation, constant system churn and blinding effects dominate the negatives.</td></tr>
+          <tr><td>Dungeon Defenders: Awakened</td><td class="num">Steam Mixed ~67%</td><td>Read as a remake of the first game with less content. Redundant defenses, same enemies, same builds. Later praised for not punishing solo play.</td></tr>
+          <tr><td>Dungeon Defenders: Going Rogue</td><td class="num">Steam Mixed ~42%</td><td>The tower defense was hollowed out in favour of the hero. Upgrades were small percentages. Retired shortly after leaving early access.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>What players hated</h2>
+      <p>Recurring complaints across the series, ranked by how directly they apply to Defenders.</p>
+    </div>
+    <blockquote>"This game is NOT a tower defense."<cite>A recommending Going Rogue review, warning series fans what they were buying</cite></blockquote>
+    <div class="list">
+      <div class="item"><span class="rank">1</span><div><h3>The hero replaced the tower defense</h3><p>Going Rogue turned towers into cooldown abilities with a duration, up roughly half the time, so the run lived or died on the hero. Reviewers said the combat could not carry the game on its own. In the first game, one over-tuned hero let players solo maps and discouraged group strategy.</p><div class="chips"><span class="chip">Going Rogue</span><span class="chip">DD1</span></div></div></div>
+      <div class="item"><span class="rank">2</span><div><h3>Upgrades that change nothing</h3><p>Going Rogue's run upgrades were random percentage bumps: weak, same-y, with no sense of a build forming or of growing between runs. Heroes ended up feeling alike.</p><div class="chips"><span class="chip">Going Rogue</span></div></div></div>
+      <div class="item"><span class="rank">3</span><div><h3>Redundant defenses, same enemies, same builds</h3><p>The top Awakened review asked for every defense to be unique and viable, instead of one usable wall and a couple of damage dealers. Reusing the same enemies guaranteed the same builds.</p><div class="chips"><span class="chip">Awakened</span><span class="chip">DD1</span></div></div></div>
+      <div class="item"><span class="rank">4</span><div><h3>Visual noise</h3><p>Dungeon Defenders II was called hard on the eyes: excessive bloom, effects that no longer read, loot beams littering maps. A projectile-heavy hero in the first game drew the same complaint.</p><div class="chips"><span class="chip">DD2</span><span class="chip">DD1</span></div></div></div>
+      <div class="item"><span class="rank">5</span><div><h3>Pacing: running between two doors</h3><p>In Going Rogue, maps often meant sprinting back and forth between two spawn doors as one cleared and the other filled.</p><div class="chips"><span class="chip">Going Rogue</span></div></div></div>
+      <div class="item"><span class="rank">6</span><div><h3>Movement and enemy behaviour felt unfinished</h3><p>Stiff movement and jumping, enemies with erratic speed and indecisive targeting, and bad hitboxes that let crowds shove each other over barricades.</p><div class="chips"><span class="chip">Going Rogue</span><span class="chip">DD2</span></div></div></div>
+      <div class="item"><span class="rank">7</span><div><h3>Co-op or solo gets punished</h3><p>Dungeon Defenders II added a difficulty spike for each extra player, which split groups apart. The first game's endgame was close to impossible solo.</p><div class="chips"><span class="chip">DD2</span><span class="chip">DD1</span></div></div></div>
+      <div class="item"><span class="rank">8</span><div><h3>Rehashed content</h3><p>The same four heroes, the same maps and the same enemies, sold again across several titles.</p><div class="chips"><span class="chip">Awakened</span><span class="chip">Going Rogue</span><span class="chip">Eternity</span></div></div></div>
+      <div class="item"><span class="rank">9</span><div><h3>Clunky menus, lost charm</h3><p>Buggy and controller-first interfaces, and a flat menu screen where the first game had a tavern hub you could walk around and test towers in.</p><div class="chips"><span class="chip">Going Rogue</span><span class="chip">Awakened</span><span class="chip">DD2</span></div></div></div>
+      <div class="item"><span class="rank">10</span><div><h3>Churn, monetization and abandonment</h3><p>Rebalances that broke long-standing builds, paid inventory space, late DLC waves, a PC version cut down for Switch, and two games left unsupported.</p><div class="chips"><span class="chip">DD1</span><span class="chip">DD2</span><span class="chip">Awakened</span><span class="chip">Eternity</span><span class="chip">Going Rogue</span></div></div></div>
+    </div>
+  </section>
+
+  <section class="loved">
+    <div class="section-head">
+      <h2>What players loved</h2>
+      <p>The positives are remarkably consistent across all five games.</p>
+    </div>
+    <div class="list">
+      <div class="item"><span class="rank">1</span><div><h3>Build, then fight</h3><p>Setting up defenses and then jumping into the battle yourself is what every positive review leads with.</p></div></div>
+      <div class="item"><span class="rank">2</span><div><h3>Co-op with friends</h3><p>The emotional core of the series: long sessions with a group, years of shared memories.</p></div></div>
+      <div class="item"><span class="rank">3</span><div><h3>Progress you earn</h3><p>Satisfying loot and the slow climb in power. One reviewer argued the fun is in getting there, not in being boosted to the top.</p></div></div>
+      <div class="item"><span class="rank">4</span><div><h3>Distinct heroes and builds</h3><p>Classes with clear roles, and, in later Awakened, not having to choose between a fighting and a building character.</p></div></div>
+      <div class="item"><span class="rank">5</span><div><h3>New hero attacks and real bosses</h3><p>Going Rogue's shield throw was singled out, as were bosses with mechanics instead of damage sponges.</p></div></div>
+      <div class="item"><span class="rank">6</span><div><h3>Charm and a place to live in</h3><p>The colourful look and the tavern hub where you could try things out between maps.</p></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>How Defenders compares</h2>
+      <p>Where the current Blood Trial build stands on each lesson.</p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Lesson</th><th>Defenders today</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Towers stay central</td><td>Defenses are permanent buildings, never cooldown abilities. The stated rule is tower defense first.</td><td><span class="status on-track">On track</span></td></tr>
+          <tr><td>Upgrades that change play</td><td>Blood upgrades each change an ability or a defense. The Covenant only pays off through defenses.</td><td><span class="status on-track">On track</span></td></tr>
+          <tr><td>Enemies that behave</td><td>Skeletons no longer jam around a defender; extras flow past toward the relic. Barricades still block.</td><td><span class="status on-track">On track</span></td></tr>
+          <tr><td>Own identity</td><td>Dark-fantasy look and drawn HUD rather than a reskin of an existing game.</td><td><span class="status on-track">On track</span></td></tr>
+          <tr><td>Hero power creep</td><td>The longer Sanguine Charge and Blood Tide's +50% damage push the Knight up. A scripted bot cleared the trial mostly by fighting.</td><td><span class="status at-risk">At risk</span></td></tr>
+          <tr><td>Two-door pacing</td><td>Two lanes plus a 9 m charge invite running back and forth unless each lane's defenses can hold alone.</td><td><span class="status at-risk">At risk</span></td></tr>
+          <tr><td>Visual noise</td><td>Rings, afterimages, pulses, damage numbers and bleed markers all fire during Blood Tide.</td><td><span class="status at-risk">At risk</span></td></tr>
+          <tr><td>Co-op scaling</td><td>Each extra player adds 40% more enemies and 10% more health. Not yet checked that groups never feel worse off than solo.</td><td><span class="status at-risk">At risk</span></td></tr>
+          <tr><td>Defense and enemy variety</td><td>Two defenses and one enemy type, which is where same-build complaints start.</td><td><span class="status gap">Gap</span></td></tr>
+          <tr><td>Lasting progression</td><td>Nothing carries between runs yet, though the design doc names permanent progression as the foundation.</td><td><span class="status gap">Gap</span></td></tr>
+          <tr><td>A place between runs</td><td>A menu screen with a loadout, no hub.</td><td><span class="status gap">Gap</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Recommended next steps</h2>
+      <p>In order: each step makes the next one easier to judge.</p>
+    </div>
+    <ol class="steps">
+      <li><strong>Balance for defenses first.</strong> Tune waves 2 and 3 so a strong Knight with weak defenses loses the relic. Pull the charge back if it trivialises lanes.</li>
+      <li><strong>Add one new enemy type</strong> that forces a different defense choice, such as a ranged skeleton or one that ignores barricades.</li>
+      <li><strong>Give each defense a single clear role</strong> before adding more defenses.</li>
+      <li><strong>Set an effect and HUD clarity budget</strong> so the lane and the relic's danger always read first.</li>
+      <li><strong>Sketch the permanent progression layer</strong> that sits under the run upgrades.</li>
+    </ol>
+  </section>
+
+  <section class="sources">
+    <h2>Method and sources</h2>
+    <p>Reviews were read on Steam Community, sorted by most helpful of all time, English only, negative and positive separately. Quotes are paraphrased except for the one marked above.</p>
+    <ul>
+      <li><a href="https://steamcommunity.com/app/1815530/negativereviews/?browsefilter=toprated&amp;filterLanguage=english">Going Rogue, negative reviews</a> · <a href="https://steamcommunity.com/app/1815530/positivereviews/?browsefilter=toprated&amp;filterLanguage=english">positive</a> · <a href="https://store.steampowered.com/app/1815530/Dungeon_Defenders_Going_Rogue">store page</a></li>
+      <li><a href="https://steamcommunity.com/app/65800/negativereviews/?browsefilter=toprated&amp;filterLanguage=english">Dungeon Defenders, negative reviews</a> · <a href="https://steamcommunity.com/app/65800/positivereviews/?browsefilter=toprated&amp;filterLanguage=english">positive</a> · <a href="https://legacy.prod.metacritic.com/game/pc/dungeon-defenders/critic-reviews">Metacritic critics</a></li>
+      <li><a href="https://steamcommunity.com/app/236110/negativereviews/?browsefilter=toprated&amp;filterLanguage=english">Dungeon Defenders II, negative reviews</a> · <a href="https://steamcommunity.com/app/236110/positivereviews/?browsefilter=toprated&amp;filterLanguage=english">positive</a></li>
+      <li><a href="https://steamcommunity.com/app/1101190/negativereviews/?browsefilter=toprated&amp;filterLanguage=english">Awakened, negative reviews</a> · <a href="https://steamcommunity.com/app/1101190/positivereviews/?browsefilter=toprated&amp;filterLanguage=english">positive</a> · <a href="https://store.steampowered.com/app/1101190">store page</a> · <a href="https://opencritic.com/game/9141/holly-buckley/reviews">OpenCritic</a></li>
+      <li><a href="https://steamcommunity.com/app/302270/negativereviews/?browsefilter=toprated&amp;filterLanguage=english">Eternity, negative reviews</a></li>
+    </ul>
+  </section>
+</div>

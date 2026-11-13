@@ -1,13 +1,24 @@
 extends CharacterBody3D
 ## A character's simulation and presentation; never decides damage itself.
 const SPEED := 5.0
+## Run clip playback rate; above 1 so the stride keeps up with SPEED and movement feels snappy.
+const RUN_ANIMATION_SPEED := 1.3
 const Combat = preload("res://scripts/combat.gd")
 const GRAVITY := 24.0
 const COYOTE_TIME := 0.10
 const JUMP_BUFFER := 0.12
+## Sanguine Charge (Shift): a predicted forward dash through enemies. The relic resolves its hits.
+const CHARGE_SPEED := 18.0
+const CHARGE_TIME := 0.5 # about 9 m, ending in a slam (blood_relic.gd)
+const CHARGE_COOLDOWN := 8.0
 @export_range(1.0, 20.0) var jump_speed := 8.0
 
 var grounded := false
+var charge_left := 0.0
+var charge_cooldown := 0.0
+var charge_yaw := 0.0
+var charge_serial := 0
+var _charge_held := false
 var _jump_held := false
 var _coyote_left := 0.0
 var _jump_buffer_left := 0.0
@@ -96,7 +107,10 @@ func _update_title() -> void:
 	title.text = "%s  •  %d" % [_display_name, health]
 	title.modulate = Color("f0d5a5") if peer_id == 1 else Color("a1e9e2")
 
-func simulate(motion: Vector2, yaw: float, delta: float, jump: bool = false) -> void:
+func simulate(motion: Vector2, yaw: float, delta: float, jump: bool = false, charge: bool = false) -> void:
+	var charge_pressed := charge and not _charge_held
+	_charge_held = charge
+	charge_cooldown = maxf(0.0, charge_cooldown - delta)
 	var jump_pressed := jump and not _jump_held
 	_jump_held = jump
 	_coyote_left = COYOTE_TIME if grounded else maxf(0.0, _coyote_left - delta)
@@ -110,6 +124,14 @@ func simulate(motion: Vector2, yaw: float, delta: float, jump: bool = false) -> 
 		motion=Vector2.ZERO
 		yaw=cast_yaw
 		_jump_buffer_left=0
+	if charge_pressed and charge_cooldown <= 0.0 and health > 0 and not casting:
+		charge_left = CHARGE_TIME
+		charge_cooldown = CHARGE_COOLDOWN
+		charge_yaw = yaw
+		charge_serial += 1
+		attack_remaining = 0.0
+	var charging := charge_left > 0.0 and health > 0
+	charge_left = maxf(0.0, charge_left - delta)
 	var phase := Combat.DURATION - attack_remaining
 	var swinging := attack_remaining > 0.0 and health > 0
 	attack_remaining = maxf(0.0, attack_remaining - delta)
@@ -126,6 +148,14 @@ func simulate(motion: Vector2, yaw: float, delta: float, jump: bool = false) -> 
 		var step: Vector3 = Combat.forward(attack_yaw) * 1.5
 		velocity.x += step.x
 		velocity.z += step.z
+	if charging:
+		# Pass through enemies (layer 3) but not walls or defenses.
+		var dash: Vector3 = Combat.forward(charge_yaw) * CHARGE_SPEED
+		velocity.x = dash.x
+		velocity.z = dash.z
+		facing = charge_yaw
+		_jump_buffer_left = 0.0
+	collision_mask = 1 if charging else 5
 	velocity.y = -0.5 if grounded else maxf(velocity.y - GRAVITY * delta, -30.0)
 	if _jump_buffer_left > 0.0 and _coyote_left > 0.0:
 		velocity.y = jump_speed
@@ -144,6 +174,17 @@ func reset_jump() -> void:
 	_jump_held = false
 	_coyote_left = 0.0
 	_jump_buffer_left = 0.0
+
+func charge_state() -> Dictionary:
+	return {"left": charge_left, "cooldown": charge_cooldown, "yaw": charge_yaw, "serial": charge_serial, "held": _charge_held}
+
+func _restore_charge(state: Dictionary) -> void:
+	if state.is_empty(): return
+	charge_left = float(state.left)
+	charge_cooldown = float(state.cooldown)
+	charge_yaw = float(state.yaw)
+	charge_serial = int(state.serial)
+	_charge_held = bool(state.held)
 
 func jump_state() -> Dictionary:
 	return {"grounded": grounded, "held": _jump_held, "coyote": _coyote_left, "buffer": _jump_buffer_left}
@@ -172,6 +213,9 @@ func _process(delta: float) -> void:
 		var rendered := _previous_position.lerp(_current_position, Engine.get_physics_interpolation_fraction())
 		visual.position = rendered - position + _prediction_offset
 	pivot.rotation.y = lerp_angle(pivot.rotation.y, facing, 1.0 - exp(-35.0 * delta))
+	if charge_left <= 0.0 and _hit_pause <= 0.0 and animation and animation.speed_scale == 2.0:
+		animation.speed_scale = 1.0
+	if _remote: charge_left = maxf(0.0, charge_left - delta)
 	if _hit_pause > 0.0:
 		_hit_pause = maxf(0.0, _hit_pause - delta)
 		if animation:
@@ -180,6 +224,9 @@ func _process(delta: float) -> void:
 		_action_time = maxf(0.0, _action_time - delta)
 	if health <= 0:
 		_play("Death", 0.1)
+	elif charge_left > 0.0:
+		_play("Run_Weapon", 0.05, RUN_ANIMATION_SPEED)
+		animation.speed_scale = 2.0
 	elif _action_time <= 0.0:
 		var moving := Vector2(velocity.x, velocity.z)
 		if not grounded:
@@ -189,7 +236,7 @@ func _process(delta: float) -> void:
 		elif moving.dot(Vector2(sin(facing), cos(facing))) < -0.1:
 			_play("Walk", 0.12, -1.5)
 		else:
-			_play("Run_Weapon")
+			_play("Run_Weapon", 0.1, RUN_ANIMATION_SPEED)
 
 func _play(clip: String, blend: float = 0.15, speed: float = 1.0) -> void:
 	if animation == null:
@@ -233,7 +280,7 @@ func replay_attack(command: Dictionary) -> void:
 
 func simulate_command(command: Dictionary, delta: float, allow_input: bool = true) -> void:
 	if allow_input: replay_attack(command.get("attack", {}))
-	simulate(command.motion if allow_input else Vector2.ZERO, command.yaw, delta, allow_input and command.get("jump", false))
+	simulate(command.motion if allow_input else Vector2.ZERO, command.yaw, delta, allow_input and command.get("jump", false), allow_input and command.get("charge", false))
 
 func _attack_animation(step: int, age: float = 0.0) -> void:
 	_action_time = maxf(0.0, Combat.DURATION - age)
@@ -304,6 +351,7 @@ func remote_state(state: Dictionary) -> void:
 	velocity = state.v
 	set_health(state.hp)
 	_restore_jump(state.jump)
+	_restore_charge(state.get("charge", {}))
 	attack_yaw = state.attack_yaw
 	attack_remaining = state.attack_left
 	show_attack(state.attack, state.attack_step, state.attack_request, Combat.DURATION - state.attack_left)
@@ -311,6 +359,10 @@ func remote_state(state: Dictionary) -> void:
 func reset_for_round(spawn: Vector3) -> void:
 	cast_remaining=0
 	cast_serial=0
+	charge_left = 0.0
+	charge_cooldown = 0.0
+	_charge_held = false
+	collision_mask = 5
 	position = spawn
 	velocity = Vector3.ZERO
 	reset_jump()
@@ -334,6 +386,7 @@ func correct_prediction(state: Dictionary, pending: Array, allow_input: bool = t
 	facing = state.y
 	set_health(state.hp)
 	_restore_jump(state.jump)
+	_restore_charge(state.get("charge", {}))
 	show_attack(state.attack, state.attack_step, state.attack_request, Combat.DURATION - state.attack_left)
 	attack_yaw = state.attack_yaw
 	attack_remaining = state.attack_left

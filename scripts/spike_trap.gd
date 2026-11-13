@@ -104,7 +104,7 @@ func simulate(enemies: Dictionary, delta: float) -> void:
 				_visual_flash = 0.4
 				for enemy in _targets(enemies):
 					var previous: int = enemy.health
-					enemy.damage(damage)
+					enemy.damage(damage, "trap")
 					var dealt: int = previous-enemy.health
 					if dealt>0:
 						hit_count += 1

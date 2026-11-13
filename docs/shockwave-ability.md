@@ -3,8 +3,8 @@
 **F5 → Play solo**, then press **Q during combat** while standing on the ground. Aim with the camera before casting. The player plants their feet and commits to the cast; walking, jumping and normal sword swings resume after recovery. The HUD shows Ready or the cooldown remaining.
 
 - 30 damage to each enemy hit, once per cast.
-- A ground-following wave travels forward up to 10 m in a 70° cone, with visible blue energy.
-- A hit staggers for 0.45 seconds with modest knockback. Walls block the wave.
+- A ground-following wave travels forward up to 10 m in a 70° cone, with a raised blue crest and a fading trail.
+- A hit interrupts enemy attacks and staggers for 0.7 seconds. Enemies can slide roughly 2.3 m on open ground. Walls block the wave, and knockback respects collisions.
 - 12-second cooldown starts when the cast is accepted; no mana or per-wave charges.
 - Animation runs at 1.4× speed, about 2.12 seconds total. Impact is at source frame 50, about 1.19 seconds after acceptance.
 - Death before impact cancels the cast; cooldown is retained until restart. Build phase and round end do not permit casting. Restart clears casts, waves and cooldowns.
@@ -17,7 +17,7 @@ Original download is preserved as `assets/animations/source/sword_cast.fbx` with
 
 Open `scenes/previews/character_preview.tscn` and press F6 to preview the cast. The selector includes both versions. Raw FBX sampling: Blender `--background --python tools/animations/sample_sword_source.py -- sword_cast.fbx`. Retarget: Godot `--headless --path . --script res://tools/animations/build_sword_library.gd -- --casting`. Rebuilding the base sword library preserves the cast clips.
 
-Tune damage, cooldown, range, speed, arc and impact timing in `scripts/shockwave_ability.gd`. Animation speed/duration must agree with `show_cast` in `scripts/warrior.gd`.
+Tune base damage and cooldown in `scripts/player_stats.gd`. Tune range, travel speed, push strength, arc and impact timing in `scripts/shockwave_ability.gd`. Animation speed/duration must agree with `show_cast` in `scripts/warrior.gd`.
 
 ## Focused validation
 

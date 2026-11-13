@@ -27,6 +27,9 @@ func run() -> void:
 	var hud = ui.get_node("Root/HUD")
 	var content = hud.get_node("Margin/Content")
 	await settle()
+	# These checks cover the classic boxed panels (F3); the drawn CombatHud replaces them by default.
+	checks.drawn_hud_present = hud.modern and hud.has_node("CombatHud")
+	hud.modern = false
 	checks.home_hides_hud = ui.menu.visible and not hud.visible
 	checks.blood_explained_before_play = "BLOOD RELIC" in ui.loadout.get_node("Margin/Column/RelicInfo").text
 	checks.home_loadout_selects_knight_and_blood = ui.loadout.visible and ui.header.visible and ui.loadout.character == "knight" and ui.loadout.relic == "blood" and session.character == "knight" and session.relic == "blood"
@@ -67,7 +70,7 @@ func run() -> void:
 	checks.combat_layout = not content.get_node("BuildPanel").visible and content.get_node("TargetPanel").visible and content.get_node("TargetBar").value == 90
 	checks.cooldown_meter = content.get_node("AbilityStatus").text == "6.0 s" and content.get_node("AbilityBar").value < 1
 	checks.blood_hud_and_target = "BLOOD" in content.get_node("RelicStatus").text and "BLEED" in content.get_node("TargetStatus").text
-	checks.blood_kit_panel = content.get_node("BloodPanel").visible and "BLOOD" in content.get_node("BloodTitle").text and "Red Harvest" in content.get_node("HarvestStatus").text and "Blood Oath" in content.get_node("OathStatus").text and not content.get_node("BloodPanel").get_global_rect().intersects(content.get_node("AbilityPanel").get_global_rect())
+	checks.blood_kit_panel = content.get_node("BloodPanel").visible and "BLOOD" in content.get_node("BloodTitle").text and "Crimson Sweep" in content.get_node("HarvestStatus").text and "Sanguine Charge" in content.get_node("ChargeStatus").text and "Blood Tide" in content.get_node("TideStatus").text and "Blood Oath" in content.get_node("OathStatus").text and not content.get_node("BloodPanel").get_global_rect().intersects(content.get_node("AbilityPanel").get_global_rect())
 	await capture("ui-combat")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await settle()

@@ -11,13 +11,20 @@ const CHARACTERS := [
 	{"id": "", "name": "LOCKED", "role": "Coming soon"},
 ]
 const RELICS := [
-	{"id": "blood", "name": "BLOOD", "role": "Bleed and punish", "text": "Your attacks bleed, and bleeding kills drop Blood. Red Harvest (RMB) sweeps wounded foes; Blood Oath (E) spends Blood to empower a nearby defense.", "accent": "ee8497", "emblem": "drop"},
+	{"id": "blood", "name": "BLOOD", "role": "Bleed and punish", "text": "Your hits bleed; bleeding kills drop Blood Essence. Crimson Sweep (RMB), Blood Oath (E) on a defense, Sanguine Charge (Shift), and the Blood Tide ultimate (R).", "accent": "ee8497", "emblem": "drop"},
 	{"id": "", "name": "DEATH", "role": "Coming soon", "emblem": "lock"},
 	{"id": "", "name": "LOCKED", "role": "Coming soon", "emblem": "lock"},
 ]
 
+const MODES := [
+	{"id": "trial", "name": "BLOOD TRIAL", "role": "3 waves · 2 lanes · Blood upgrades"},
+	{"id": "", "name": "FULL SIEGE", "role": "5 waves · 3 lanes · all Awakenings"},
+]
+
 var character := "knight"
 var relic := "blood"
+var mode := "trial"
+var _mode_cards: Array[Button] = []
 var _character_cards: Array[Button] = []
 var _relic_cards: Array[Button] = []
 @onready var details: Label = $Margin/Column/RelicInfo
@@ -42,8 +49,26 @@ func _ready() -> void:
 		card.get_node("Column").add_child(emblem)
 		card.get_node("Column").move_child(emblem, 0)
 		card.pressed.connect(_select_relic.bind(str(entry.id)))
+	var mode_label: Label = $Margin/Column/RelicLabel.duplicate()
+	mode_label.name = "ModeLabel"
+	mode_label.text = "CHOOSE A MODE"
+	$Margin/Column.add_child(mode_label)
+	$Margin/Column.move_child(mode_label, details.get_index())
+	var modes := HBoxContainer.new()
+	modes.name = "Modes"
+	modes.add_theme_constant_override("separation", 10)
+	$Margin/Column.add_child(modes)
+	$Margin/Column.move_child(modes, details.get_index())
+	var mode_group := ButtonGroup.new()
+	for entry in MODES:
+		var card := _card({"id": "mode", "name": entry.name, "role": entry.role, "text": entry.role, "accent": "ee8497" if entry.id == "trial" else "e5bd79"}, mode_group, Vector2(251, 52))
+		card.name = "Trial" if entry.id == "trial" else "Siege"
+		modes.add_child(card)
+		_mode_cards.append(card)
+		card.pressed.connect(_select_mode.bind(str(entry.id)))
 	_select_character(character)
 	_select_relic(relic)
+	_select_mode(mode)
 
 func _card(entry: Dictionary, group: ButtonGroup, size: Vector2) -> Button:
 	var locked: bool = str(entry.id).is_empty()
@@ -163,6 +188,12 @@ func _select_relic(id: String) -> void:
 	relic = id
 	for i in RELICS.size(): _relic_cards[i].button_pressed = RELICS[i].id == id
 	_update_details()
+
+func _select_mode(id: String) -> void:
+	mode = id
+	for i in MODES.size(): _mode_cards[i].button_pressed = MODES[i].id == id
+	# Interface applies the mode to Session when this player hosts or plays solo.
+	changed.emit()
 
 func _entry(list: Array, id: String) -> Dictionary:
 	for entry in list:

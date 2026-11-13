@@ -164,7 +164,7 @@ func _start_attack(id: int, yaw: float, request: int) -> void:
 	actor.facing = actor.attack_yaw
 	actor.attack_remaining = Combat.DURATION
 	actor.show_attack(actor.attack_serial + 1, step, request)
-	_hits.append({"id": id, "start": arena.now() + Combat.ACTIVE_START[step], "end": arena.now() + Combat.ACTIVE_END[step], "serial": actor.attack_serial})
+	_hits.append({"id": id, "start": arena.now() + Combat.ACTIVE_START[step], "end": arena.now() + Combat.ACTIVE_END[step], "serial": actor.attack_serial, "step": step})
 
 func resolve_hits() -> void:
 	for index in range(_hits.size() - 1, -1, -1):
@@ -187,10 +187,11 @@ func resolve_hits() -> void:
 			if direction.length() > Combat.REACH or Combat.forward(actor.attack_yaw).dot(direction.normalized()) < cos(deg_to_rad(Combat.HALF_ARC)): continue
 			var ray := PhysicsRayQueryParameters3D.create(actor.global_position + Vector3.UP, sentinel.global_position + Vector3.UP, 1)
 			if not actor.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): continue
-			var damage: int = actor.stats.melee_damage
+			var damage: int = roundi(actor.stats.melee_damage * arena.relic_for(hit.id).damage_multiplier(hit.id))
 			sentinel.damage(damage)
 			strike.emit(sentinel, hit.id)
-			sentinel.stagger(direction.normalized())
+			var step: int = clampi(int(hit.get("step", 0)), 0, Combat.KNOCKBACK.size() - 1)
+			sentinel.knockback(direction.normalized(), Combat.KNOCKBACK_TIME[step], Combat.KNOCKBACK[step])
 			hit_count += 1
 			var contact: Vector3 = sentinel.global_position + Vector3.UP * 1.3 - direction.normalized() * 0.45
 			arena.report_hit(hit.id, sentinel, contact, damage)

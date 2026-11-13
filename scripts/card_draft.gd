@@ -42,8 +42,14 @@ func _process(_delta: float) -> void:
 		if not Session.overlay_active and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_offer = progression.offers.get(peer, [])
 	var picked: bool = progression.chosen.has(peer)
-	column.get_node("Title").text = "Awakening chosen" if picked else "Choose an Awakening"
-	column.get_node("Subtitle").text = "%s RELIC  ·  WAVE %d CLEARED  ·  NEXT %d / %d  ·  Lasts this run" % [arena.relic_for(peer).display_name().to_upper(), progression.wave, progression.wave + 1, arena.wave_count]
+	var trial: bool = arena.is_trial()
+	var owned: Array = progression.picks.get(peer, [])
+	if trial:
+		column.get_node("Title").text = "Upgrade chosen" if picked else "Wave %d cleared  ·  choose a Blood upgrade" % progression.wave
+		column.get_node("Subtitle").text = "NEXT: WAVE %d / %d  ·  Each upgrade changes an ability or defense for this run.\n◆ %s: own one KNIGHT and one DEFENSE upgrade. %s" % [progression.wave + 1, arena.wave_count, CardCatalog.COVENANT_TITLE.to_upper(), CardCatalog.COVENANT_TEXT]
+	else:
+		column.get_node("Title").text = "Awakening chosen" if picked else "Choose an Awakening"
+		column.get_node("Subtitle").text = "%s RELIC  ·  WAVE %d CLEARED  ·  NEXT %d / %d  ·  Lasts this run" % [arena.relic_for(peer).display_name().to_upper(), progression.wave, progression.wave + 1, arena.wave_count]
 	for i in range(3):
 		var card = column.get_node("Cards/Card%d/Column" % (i + 1))
 		var available := i < _offer.size()
@@ -56,7 +62,15 @@ func _process(_delta: float) -> void:
 		card.get_node("Title").text = CardCatalog.title(id) if available else "Receiving offer…"
 		card.get_node("Description").text = CardCatalog.text(id) if available else "Waiting for the host."
 		var stacks: int = progression.stacks(peer, id)
-		card.get_node("Stacks").text = ("OWNED ×%d" % stacks if picked and progression.chosen[peer] == id else "STACK %d → %d" % [stacks, stacks + 1]) if available else ""
+		var side := CardCatalog.side(id) if available else ""
+		if not side.is_empty():
+			var before := owned.filter(func(card): return card != id)
+			var completes := not CardCatalog.has_covenant(before) and CardCatalog.has_covenant(before + [id])
+			card.get_node("Stacks").text = "%s UPGRADE" % side.to_upper() + ("\n◆ COMPLETES THE COVENANT" if completes else "")
+			card.get_node("Stacks").modulate = Color("ffb36b") if completes else Color.WHITE
+		else:
+			card.get_node("Stacks").text = ("OWNED ×%d" % stacks if picked and progression.chosen[peer] == id else "STACK %d → %d" % [stacks, stacks + 1]) if available else ""
+			card.get_node("Stacks").modulate = Color.WHITE
 		card.get_node("Choose").disabled = not available or picked or _pending
 		card.get_node("Choose").text = "Chosen" if picked and progression.chosen[peer] == id else "Choose [%d]" % (i + 1)
 	var ready := 0
@@ -65,6 +79,7 @@ func _process(_delta: float) -> void:
 	column.get_node("Status").text = "%d / %d ready  ·  " % [ready, arena.actors.size()] + ("Waiting for the party" if picked else ("Confirming choice…" if _pending else "Choose one card to continue"))
 	var summary: String = progression.summary(peer)
 	column.get_node("Owned").text = "Your run: " + (summary if not summary.is_empty() else "No upgrades yet")
+	if trial and CardCatalog.has_covenant(owned): column.get_node("Owned").text += "  ·  ◆ BLOOD COVENANT ACTIVE"
 
 func _choose(index: int) -> void:
 	if not arena or arena.round_state != RoundState.DRAFTING or _pending or index >= _offer.size(): return
