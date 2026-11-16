@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3 uid="uid://c1c8qqilligoq"]
+
+[ext_resource type="ArrayMesh" uid="uid://dyod214i2pnn5" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Env_Flowers_01.res" id="1_5xr52"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_j8b8e"]
+
+[node name="SM_Env_Flowers_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_5xr52")
+surface_material_override/0 = ExtResource("2_j8b8e")

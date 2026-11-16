@@ -1,0 +1,23 @@
+[gd_scene load_steps=6 format=3 uid="uid://bx3tx1do2yikn"]
+
+[ext_resource type="ArrayMesh" uid="uid://ddpumk6ege6tl" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Church_01_A_Optimized.res" id="1_4g78m"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_ogwfg"]
+[ext_resource type="ArrayMesh" uid="uid://ca15ohjjnnk7e" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Church_01_A_Glass_Optimized.res" id="3_ogwfg"]
+[ext_resource type="Shape3D" uid="uid://b0mggl2vjo4o1" path="res://assets/synty/fantasy_kingdom/Models/Collision/extracted/SM_Bld_Preset_Church_01_A_Optimized_Collision.res" id="3_ua6u3"]
+[ext_resource type="Material" uid="uid://c0ck44xqfw3ke" path="res://assets/synty/fantasy_kingdom/Materials/Misc/PolygonFantasyKingdom_Mat_Glass_mat.tres" id="4_l8xgr"]
+
+[node name="SM_Bld_Preset_Church_01_A_Optimized" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_4g78m")
+surface_material_override/0 = ExtResource("2_ogwfg")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = ExtResource("3_ua6u3")
+
+[node name="SM_Bld_Preset_Church_01_A_Glass_Optimized" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("3_ogwfg")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("4_l8xgr")

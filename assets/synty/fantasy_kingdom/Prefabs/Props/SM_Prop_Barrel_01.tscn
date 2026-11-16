@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3 uid="uid://xoridp6chghp"]
+
+[ext_resource type="ArrayMesh" uid="uid://dvygilmfuy2ve" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Prop_Barrel_01.res" id="1_uv4jn"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_60aq6"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_uv4jn"]
+points = PackedVector3Array(-0.15347491, 0.2748232, -0.35159108, -0.08396739, 0.52402675, 0.35442358, 0.121582225, 0.68679565, 0.33599293, 0.26130667, 0.013088128, 0.13295332, 0.12425293, 0.90050775, -0.26963186, -0.29563174, 0.9039841, 0.106990755, -0.29561347, 0.005934769, 0.10698408, 0.12261317, 0.014908381, -0.27999622, 0.29057837, 0.88540614, 0.078167036, -0.3446314, 0.688484, -0.15617426, 0.33277377, 0.21857694, -0.15808858, 0.15082413, 0.22024404, 0.34010154, -0.27612534, 0.014809705, -0.14258169, -0.1532018, 0.8975803, -0.2679174, -0.34983099, 0.2177995, 0.16220836, -0.09815318, 0.03839633, 0.30025303, 0.3351787, 0.21690865, 0.16288075, 0.13539688, 0.6734981, -0.34648693, 0.33032086, 0.6896119, -0.15693738, -0.15149684, 0.89238405, 0.2683459, -0.3446314, 0.22140637, -0.15617426, -0.34435678, 0.6882935, 0.15964027, 0.32661867, 0.6870437, 0.15886326, 0.12388824, 0.21896774, -0.35221195, -0.15517041, 0.693207, 0.34530348, 0.14937098, 0.8928314, 0.25488624, -0.16769521, 0.6910277, -0.33849835, -0.16525167, 0.22247432, 0.3369554, -0.15315247, 0.012460432, -0.26782575, 0.27514338, 0.013011685, -0.08787317, 0.14926626, 0.01735047, 0.2547178, -0.3043319, 0.88225865, -0.10154456)
+
+[node name="SM_Prop_Barrel_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_uv4jn")
+surface_material_override/0 = ExtResource("2_60aq6")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_uv4jn")

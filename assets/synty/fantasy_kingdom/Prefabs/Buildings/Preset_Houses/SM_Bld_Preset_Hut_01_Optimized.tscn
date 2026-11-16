@@ -1,0 +1,15 @@
+[gd_scene load_steps=4 format=3 uid="uid://crr1pla0jbvb5"]
+
+[ext_resource type="ArrayMesh" uid="uid://b6mhu03phrjjo" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Hut_01_Optimized.res" id="1_fgwvs"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_2lmcb"]
+[ext_resource type="Shape3D" uid="uid://chqq2axx4tjai" path="res://assets/synty/fantasy_kingdom/Models/Collision/extracted/SM_Bld_Preset_Hut_01_Optimized_Collision.res" id="3_2lmcb"]
+
+[node name="SM_Bld_Preset_Hut_01_Optimized" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_fgwvs")
+surface_material_override/0 = ExtResource("2_2lmcb")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = ExtResource("3_2lmcb")

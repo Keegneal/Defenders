@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://bcjfgf8crxlq1"]
+
+[ext_resource type="ArrayMesh" uid="uid://3t21rtvqxu76" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Stables_01_Optimized.res" id="1_0mpgh"]
+[ext_resource type="Material" uid="uid://cb4yxmbb5n5tc" path="res://assets/synty/fantasy_kingdom/Materials/Alts/PolygonFantasyKingdom_Mat_01_C_mat.tres" id="2_m2gwm"]
+[ext_resource type="ArrayMesh" uid="uid://2pajihwc2nfg" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Stables_01_Optimized_Glass.res" id="3_m2gwm"]
+[ext_resource type="Shape3D" uid="uid://doatwm24ucad1" path="res://assets/synty/fantasy_kingdom/Models/Collision/extracted/SM_Bld_Preset_Stables_01_Optimized_Collision.res" id="3_pwntm"]
+[ext_resource type="Material" uid="uid://dd7n137nwfyon" path="res://assets/synty/fantasy_kingdom/Materials/Misc/PolygonFantasyKingdom_Mat_Glass_Cross_mat.tres" id="4_v46i0"]
+[ext_resource type="ArrayMesh" uid="uid://v8lsea801u8g" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Stables_01_Optimized_Piece_01.res" id="5_pwntm"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="6_v4vqv"]
+
+[node name="SM_Bld_Preset_Stables_01_Optimized" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_0mpgh")
+surface_material_override/0 = ExtResource("2_m2gwm")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = ExtResource("3_pwntm")
+
+[node name="SM_Bld_Preset_Stables_01_Optimized_Glass" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("3_m2gwm")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("4_v46i0")
+
+[node name="SM_Bld_Preset_Stables_01_Optimized_Piece_01" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("5_pwntm")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("6_v4vqv")

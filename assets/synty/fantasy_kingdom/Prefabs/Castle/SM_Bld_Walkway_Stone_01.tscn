@@ -1,0 +1,28 @@
+[gd_scene load_steps=6 format=3 uid="uid://b2b3aeygdhqsw"]
+
+[ext_resource type="ArrayMesh" uid="uid://cv4kukybvvf3p" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Walkway_Stone_01.res" id="1_oxt1f"]
+[ext_resource type="Material" uid="uid://bsmyf0htlx0pb" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_Castle_Wall_01_mat.tres" id="2_pl0ab"]
+
+[sub_resource type="Shader" id="Shader_bxcjs"]
+resource_name = "Unidot Hidden Shader"
+code = "shader_type spatial;render_mode unshaded;void vertex() {VERTEX=vec3(1.0);}"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sqrbs"]
+resource_name = "Unidot Hidden Material"
+render_priority = 0
+shader = SubResource("Shader_bxcjs")
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oxt1f"]
+size = Vector3(5.001343, 0.17144775, 1.5034485)
+
+[node name="SM_Bld_Walkway_Stone_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_oxt1f")
+surface_material_override/0 = ExtResource("2_pl0ab")
+surface_material_override/1 = SubResource("ShaderMaterial_sqrbs")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4994507, 0.00033569336, 0.0017852783)
+shape = SubResource("BoxShape3D_oxt1f")

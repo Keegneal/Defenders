@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3 uid="uid://cng3rsrr3mmgw"]
+
+[ext_resource type="ArrayMesh" uid="uid://cabwy1loaiivs" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Chr_Attach_Soldier_01.res" id="1_kiy1d"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_yvx8c"]
+
+[node name="SM_Chr_Attach_Soldier_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_kiy1d")
+surface_material_override/0 = ExtResource("2_yvx8c")

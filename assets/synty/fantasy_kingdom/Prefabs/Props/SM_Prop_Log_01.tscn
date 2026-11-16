@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3 uid="uid://c5wjuws3neexp"]
+
+[ext_resource type="ArrayMesh" uid="uid://d2h2gmvyuy8sj" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Prop_Log_01.res" id="1_cafdd"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_7bc8n"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_cafdd"]
+points = PackedVector3Array(0.044817, -0.3750764, -2.1601481, -0.16378406, -0.28541422, -2.0759792, -0.13262855, -0.25877815, -2.2137558, 0.04463339, -0.3321586, -2.2117517, 0.22183412, -0.25877815, -2.2152588, 0.2541526, -0.28473893, -2.0579429, 0.010417432, -0.19650233, 2.6986084, -0.19885695, -0.11539367, 2.5984073, -0.25070116, -0.07982892, -2.1696672, -0.20607963, -0.081704706, -2.2197678, 0.044266135, -0.08463091, -2.3004298, 0.34027398, -0.07982892, -2.1716714, 0.295224, -0.081704706, -2.221772, 0.3058744, 0.09882021, 2.686584, 0.21914089, -0.11231738, 2.6309724, 0.18786299, -0.07645252, 2.743699, 0.010662258, -0.14983296, 2.7472057, -0.16659968, -0.07645252, 2.745202, -0.28503954, 0.09882021, 2.6885881, -0.16402888, 0.13048333, -2.1350977, -0.13268976, 0.095443815, -2.2267818, -0.1985509, 0.3075568, 2.680572, 0.22177291, 0.095443815, -2.2282848, 0.04451096, 0.16882426, -2.230289, 0.25409138, 0.13265926, -2.078484, 0.21932453, 0.3075568, 2.679069, 0.18780178, 0.27776945, 2.7306728, 0.26125288, 0.100620955, 2.7366848, 0.010907114, 0.103547156, 2.8178477, -0.24005076, 0.100620955, 2.738689, -0.16666089, 0.27776945, 2.7321758, 0.044755816, 0.21541858, -2.1816914, 0.010050178, 0.39144158, 2.6044192, 0.0105398595, 0.35114992, 2.7286687)
+
+[node name="SM_Prop_Log_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_cafdd")
+surface_material_override/0 = ExtResource("2_7bc8n")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_cafdd")

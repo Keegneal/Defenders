@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3 uid="uid://dhqc1hup8xgfx"]
+
+[ext_resource type="ArrayMesh" uid="uid://d3g5xecsw17wm" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Prop_Barrel_Stack_01.res" id="1_kgus1"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_ktspu"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_ir05x"]
+points = PackedVector3Array(-0.31732732, 0, -1.8251692, -0.5649475, 0.07815355, -1.5438273, -0.5059955, 1.254288, -1.1912642, 0.5524057, 0.6076056, -1.77946, 0.47311032, 0.0026817396, -1.8205628, -0.31732732, 0, 1.7947153, -0.5649475, 0.07815355, 1.5133735, -0.5649475, 1.430708, -0.77952707, -0.31032747, 1.8463777, -0.8992923, 0.5180626, 1.8452284, -0.8433074, 0.5229844, 1.7975317, 0.9871863, 0.5524057, 0.07815355, 1.6898323, 0.5167501, 0.0812184, -1.5013071, -0.2577191, 0.514894, 1.7723924, -0.5059955, 1.7247417, 0.8075386, 0.021291077, 1.9569037, 0.8135623)
+
+[node name="SM_Prop_Barrel_Stack_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_kgus1")
+surface_material_override/0 = ExtResource("2_ktspu")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_ir05x")

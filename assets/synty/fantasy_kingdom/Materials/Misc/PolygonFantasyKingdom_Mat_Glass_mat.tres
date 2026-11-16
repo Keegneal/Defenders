@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c0ck44xqfw3ke"]
+
+[ext_resource type="Texture2D" uid="uid://ckfuf8apce4sm" path="res://assets/synty/fantasy_kingdom/Textures/PolygonFantasyKingdom_Texture_01_A.png" id="1_w5fua"]
+
+[resource]
+resource_name = "PolygonFantasyKingdom_Mat_Glass_mat"
+transparency = 1
+depth_draw_mode = 1
+albedo_color = Color(1, 1, 1, 0.497)
+albedo_texture = ExtResource("1_w5fua")
+metallic = 0.271
+roughness = 0.258
+uv1_scale = Vector3(1, 1, 0)

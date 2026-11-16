@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3 uid="uid://co6jxlf0u5v5o"]
+
+[ext_resource type="ArrayMesh" uid="uid://diewa2eq3db12" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Castle_Battlements_01.res" id="1_18d3k"]
+[ext_resource type="Material" uid="uid://bsmyf0htlx0pb" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_Castle_Wall_01_mat.tres" id="2_uhm1n"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_18d3k"]
+points = PackedVector3Array(4.5879107, 1.3821788, 0.19030927, 5.0000095, 0.76090187, 0.25001955, 4.5879107, 1.3821788, -0.24998046, 4.3524957, 1.3821788, 0.25001955, 4.5879107, 1.2171183, 0.25001955, 5.0000095, 0, 0.25001955, 5.0000095, 0.76090187, -0.24998046, 0.41700274, 1.3821788, -0.24998046, 0.6529072, 1.3821788, 0.25001955, 5.0000095, 0, -0.24998046, 9.765625e-06, 0, 0.25001955, 9.765625e-06, 0.76090187, -0.24998046, 0.41700274, 1.3821788, -0.057194635, 0.48111784, 1.3821788, 0.18247841, 0.41700274, 1.3031663, 0.25001955, 9.765625e-06, 0, -0.24998046, 9.765625e-06, 0.76090187, 0.25001955)
+
+[node name="SM_Bld_Castle_Battlements_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_18d3k")
+surface_material_override/0 = ExtResource("2_uhm1n")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_18d3k")

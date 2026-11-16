@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3 uid="uid://bmnqrrdp8mw71"]
+
+[ext_resource type="ArrayMesh" uid="uid://8tteo1ati313" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Prop_Battle_Banner_01.res" id="1_c2mwi"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_tfu6w"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_pgqnp"]
+points = PackedVector3Array(-0.40730155, 1.6359963, 0.026458606, -0.023868382, 1.9556532, -0.0054795593, -0.3754009, 1.6680222, -0.06938092, -0.31152144, 0.3263436, -0.0054795593, -0.3754009, 1.572145, 0.058421798, 0.039932907, 1.8277504, 0.058421798, 0.39146543, 1.6359963, 0.058421798, 0.35948658, 1.6680222, -0.06938092, -0.02379018, -0.08919042, -0.037430238, 0.008032262, -0.08919042, 0.058421798, -0.27047282, 0.40840957, 0.04977735, 0.39146543, 1.572145, 0.026458606, 0.39146543, 1.572145, -0.03741773, 0.28208065, 0.43603176, 0.04977735, 0.3275078, 0.35836935, -0.0054795593, 0.039854705, -0.08919042, -0.037430238)
+
+[node name="SM_Prop_Battle_Banner_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_c2mwi")
+surface_material_override/0 = ExtResource("2_tfu6w")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_pgqnp")

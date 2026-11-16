@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3 uid="uid://dh5cfvw3q8m6u"]
+
+[ext_resource type="Texture2D" uid="uid://1l8wgis5ic1s" path="res://assets/synty/fantasy_kingdom/Textures/PolygonFantasyKingdom_Texture_04_A.png" id="1_oqpcx"]
+[ext_resource type="Texture2D" uid="uid://hgps06tsi10e" path="res://assets/synty/fantasy_kingdom/Textures/Misc/PolygonFantasyKingdom_Texture_Normal_02.png" id="2_1gs8u"]
+
+[resource]
+resource_name = "PolygonFantasyKingdom_Mat_04_A_mat"
+depth_draw_mode = 1
+albedo_texture = ExtResource("1_oqpcx")
+roughness = 0.8
+normal_enabled = true
+normal_texture = ExtResource("2_1gs8u")
+uv1_scale = Vector3(1, 1, 0)

@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3 uid="uid://dvigv1tv3ptp8"]
+
+[ext_resource type="ArrayMesh" uid="uid://dpnm0l6q13jsv" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Castle_Archway_Small_01.res" id="1_pylay"]
+[ext_resource type="Material" uid="uid://bsmyf0htlx0pb" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_Castle_Wall_01_mat.tres" id="2_6itfh"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pylay"]
+size = Vector3(2.513733, 1.2532959, 0.24731445)
+
+[node name="SM_Bld_Castle_Archway_Small_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_pylay")
+surface_material_override/0 = ExtResource("2_6itfh")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2461853, -0.6243286, -0.00012207031)
+shape = SubResource("BoxShape3D_pylay")

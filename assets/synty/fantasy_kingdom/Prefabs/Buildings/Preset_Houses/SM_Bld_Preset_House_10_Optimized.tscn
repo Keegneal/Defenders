@@ -1,0 +1,44 @@
+[gd_scene format=3 uid="uid://bku307vrca0t"]
+
+[ext_resource type="ArrayMesh" uid="uid://cn4uakk2s01gp" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_House_10_Optimized.res" id="1_qmfe7"]
+[ext_resource type="Material" uid="uid://dhkud5tj4n3ar" path="res://assets/synty/fantasy_kingdom/Materials/Alts/PolygonFantasyKingdom_Mat_04_C_mat.tres" id="2_lmlod"]
+[ext_resource type="Shape3D" uid="uid://0vqh8ax5oapl" path="res://assets/synty/fantasy_kingdom/Models/Collision/extracted/SM_Bld_Preset_House_10_Optimized_Collision.res" id="3_8dyf5"]
+[ext_resource type="ArrayMesh" uid="uid://trsvggb58vgp" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_House_10_Base_Optimized.res" id="3_lmlod"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="4_2p07o"]
+[ext_resource type="ArrayMesh" uid="uid://bgmpjldrcbjpx" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_House_10_Glass_Optimized.res" id="5_8dyf5"]
+[ext_resource type="Material" uid="uid://c0ck44xqfw3ke" path="res://assets/synty/fantasy_kingdom/Materials/Misc/PolygonFantasyKingdom_Mat_Glass_mat.tres" id="6_j7vul"]
+[ext_resource type="ArrayMesh" uid="uid://bb5mrv4ehtnpo" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_House_10_Stairs_Optimized.res" id="7_2p07o"]
+[ext_resource type="Shape3D" uid="uid://bqwv1wqy310rt" path="res://assets/synty/fantasy_kingdom/Models/Collision/extracted/SM_Bld_Preset_House_10_Stairs_Optimized_Collision.res" id="9_8dyf5"]
+
+[node name="SM_Bld_Preset_House_10_Optimized" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_qmfe7")
+surface_material_override/0 = ExtResource("2_lmlod")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = ExtResource("3_8dyf5")
+
+[node name="SM_Bld_Preset_House_10_Base_Optimized" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("3_lmlod")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("4_2p07o")
+
+[node name="SM_Bld_Preset_House_10_Glass_Optimized" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("5_8dyf5")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("6_j7vul")
+
+[node name="SM_Bld_Preset_House_10_Stairs_Optimized" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("7_2p07o")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("4_2p07o")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="SM_Bld_Preset_House_10_Stairs_Optimized"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SM_Bld_Preset_House_10_Stairs_Optimized/StaticBody3D"]
+shape = ExtResource("9_8dyf5")

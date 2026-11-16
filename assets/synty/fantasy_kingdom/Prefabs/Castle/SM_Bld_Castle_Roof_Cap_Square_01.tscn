@@ -1,0 +1,19 @@
+[gd_scene load_steps=5 format=3 uid="uid://detgmrt708jbp"]
+
+[ext_resource type="ArrayMesh" uid="uid://b3c202cf43pce" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Castle_Roof_Cap_Square_01.res" id="1_htnyj"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_6pbl0"]
+[ext_resource type="Material" uid="uid://dd15nb1jpbcww" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_Castle_Roof_mat.tres" id="3_wg6e8"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_htnyj"]
+points = PackedVector3Array(-1.2233984, 0, -1.2232617, -1.2233984, 0, 1.2233592, -1.2233984, 0.38519317, -1.2232617, 1.2233398, 0, -1.2232617, -1.2233984, 0.38519317, 1.2233592, 1.2233398, 0, 1.2233592, -0.3497002, 1.0664319, -0.34960532, 1.2233398, 0.38519317, -1.2232617, 1.2233398, 0.38519317, 1.2233592, -0.3497002, 1.0664319, 0.34970295, 0.34940207, 1.0664319, -0.34960532, 0.34940207, 1.0664319, 0.34970295)
+
+[node name="SM_Bld_Castle_Roof_Cap_Square_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_htnyj")
+surface_material_override/0 = ExtResource("2_6pbl0")
+surface_material_override/1 = ExtResource("3_wg6e8")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_htnyj")

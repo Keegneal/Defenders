@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://basuohibrh0q"]
 
-[ext_resource type="Script" path="res://scripts/dev/combat_sandbox.gd" id="1_sandbox"]
+[ext_resource type="Script" uid="uid://qcei1kl7nouw" path="res://scripts/dev/combat_sandbox.gd" id="1_sandbox"]
 
-[node name="CombatSandbox" type="Node"]
+[node name="CombatSandbox" type="Node" unique_id=1967697872]
 script = ExtResource("1_sandbox")

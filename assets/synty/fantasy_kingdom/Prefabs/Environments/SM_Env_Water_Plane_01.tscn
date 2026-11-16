@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3 uid="uid://c0fjkyerpenxe"]
+
+[ext_resource type="ArrayMesh" uid="uid://drrvix47tmq7o" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Env_Water_Plane_01.res" id="1_gcwkf"]
+[ext_resource type="Material" uid="uid://dgl0wy32yiujq" path="res://assets/synty/fantasy_kingdom/Materials/Misc/PolygonFantasyKingdom_Mat_Water_mat.tres" id="2_ky6vd"]
+
+[node name="SM_Env_Water_Plane_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_gcwkf")
+surface_material_override/0 = ExtResource("2_ky6vd")

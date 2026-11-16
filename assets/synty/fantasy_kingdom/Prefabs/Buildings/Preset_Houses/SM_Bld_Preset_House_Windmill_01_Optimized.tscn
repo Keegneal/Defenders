@@ -1,0 +1,38 @@
+[gd_scene load_steps=8 format=3 uid="uid://fh2dh66nbkpr"]
+
+[ext_resource type="ArrayMesh" uid="uid://b4ii82rxvnko6" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_House_Windmill_01_Optimized.res" id="1_2ox0i"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_c3h5u"]
+[ext_resource type="Shape3D" uid="uid://cy5tog7kqi3m0" path="res://assets/synty/fantasy_kingdom/Models/Collision/extracted/SM_Bld_Preset_House_Windmill_01_Optimized_Collision.res" id="3_7iwjd"]
+[ext_resource type="ArrayMesh" uid="uid://bn1xbbr84ws4m" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_House_Windmill_01_Base_Optimized.res" id="3_c3h5u"]
+[ext_resource type="ArrayMesh" uid="uid://b0c63yirkhrry" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_House_Windmill_01_Blades_Optimized.res" id="4_7iwjd"]
+[ext_resource type="ArrayMesh" uid="uid://c8h3x4y84e56x" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_House_Windmill_01_Glass_Optimized.res" id="5_j53jt"]
+[ext_resource type="Material" uid="uid://c0ck44xqfw3ke" path="res://assets/synty/fantasy_kingdom/Materials/Misc/PolygonFantasyKingdom_Mat_Glass_mat.tres" id="6_1q4uc"]
+
+[node name="SM_Bld_Preset_House_Windmill_01_Optimized" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_2ox0i")
+surface_material_override/0 = ExtResource("2_c3h5u")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = ExtResource("3_7iwjd")
+
+[node name="SM_Bld_Preset_House_Windmill_01_Base_Optimized" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("3_c3h5u")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("2_c3h5u")
+
+[node name="SM_Bld_Preset_House_Windmill_01_Blades_Optimized" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 10.25, 2.659)
+gi_mode = 2
+mesh = ExtResource("4_7iwjd")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("2_c3h5u")
+
+[node name="SM_Bld_Preset_House_Windmill_01_Glass_Optimized" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("5_j53jt")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("6_1q4uc")

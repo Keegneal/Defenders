@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3 uid="uid://davxhomiymokl"]
+
+[ext_resource type="ArrayMesh" uid="uid://cxx6pfkyh581u" path="res://assets/synty/fantasy_kingdom/Models/Bonus/extracted/SM_Prop_Gravestone_01.res" id="1_7e5ab"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_gb3er"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7hfe4"]
+size = Vector3(0.83174896, 1.2852802, 0.284073)
+
+[node name="SM_Prop_Gravestone_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_7e5ab")
+surface_material_override/0 = ExtResource("2_gb3er")
+
+[node name="BoxCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BoxCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5218812, 0)
+shape = SubResource("BoxShape3D_7hfe4")

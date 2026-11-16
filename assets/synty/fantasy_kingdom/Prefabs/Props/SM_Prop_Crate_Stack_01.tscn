@@ -1,0 +1,32 @@
+[gd_scene load_steps=6 format=3 uid="uid://dx543kt178ohr"]
+
+[ext_resource type="ArrayMesh" uid="uid://buqdm5n7yw1ct" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Prop_Crate_Stack_01.res" id="1_4b20e"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_04v5g"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4b20e"]
+size = Vector3(1.0644226, 1.0718384, 1.0610962)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_04v5g"]
+size = Vector3(2.1746826, 1.0604858, 1.0856323)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rd4k3"]
+size = Vector3(1.0765991, 1.0773926, 1.1047974)
+
+[node name="SM_Prop_Crate_Stack_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_4b20e")
+surface_material_override/0 = ExtResource("2_04v5g")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(0.9938745, 0, -0.11051494, 0, 1, 0, 0.11051494, 0, 0.9938745, -0.29144832, 1.6048279, -0.039274313)
+shape = SubResource("BoxShape3D_4b20e")
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5088501, 0.5272522, -0.041656494)
+shape = SubResource("BoxShape3D_04v5g")
+
+[node name="CollisionShape3D3" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1042786, 0.53601074, -0.12826538)
+shape = SubResource("BoxShape3D_rd4k3")

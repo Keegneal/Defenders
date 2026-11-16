@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3 uid="uid://dd15nb1jpbcww"]
+
+[ext_resource type="Texture2D" uid="uid://cv4eqyc5yojl8" path="res://assets/synty/fantasy_kingdom/Textures/Castle/PolygonFantasyKingdon_Texture_Roof_Tile_01.png" id="1_62evt"]
+[ext_resource type="Texture2D" uid="uid://qtpgl6sarau1" path="res://assets/synty/fantasy_kingdom/Textures/Castle/PolygonFantasyKingdon_Texture_Roof_Tile_Normal.png" id="2_3tas7"]
+
+[resource]
+resource_name = "PolygonFantasyKingdom_Mat_Castle_Roof_mat"
+depth_draw_mode = 1
+albedo_texture = ExtResource("1_62evt")
+roughness = 0.8
+normal_enabled = true
+normal_texture = ExtResource("2_3tas7")
+uv1_scale = Vector3(1, 1, 0)

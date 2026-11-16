@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3 uid="uid://buuctxfr1hk8a"]
+
+[ext_resource type="ArrayMesh" uid="uid://b0qbfhtt4r6l4" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Env_Tree_Pine_Cluster_02.res" id="1_8qpqw"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_vyyuq"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_a0rwd"]
+points = PackedVector3Array(-7.04185, 11.49332, -2.2292752, -4.7349825, 14.517345, 1.2359371, -2.7176738, 21.795252, -4.0131226, -3.9266865, 13.307735, -5.2237053, -5.9467397, -4.057003, -1.5876877, 3.745947, 20.173159, 1.6415997, -3.2638566, 6.2525196, 2.2661066, 3.745947, 10.478564, 5.682212, 6.9777575, 13.707565, -1.9922829, 0.09146261, 11.08843, -5.167126, -3.0223284, -3.649582, -3.8850188, 4.152154, -4.057003, -2.8004053, 4.1507816, -4.0544724, 4.0638323, 5.717969, 9.990165, 4.522871, 6.9009085, 7.4342937, -1.4072747, 6.870717, 7.439355, -0.6877575)
+
+[node name="SM_Env_Tree_Pine_Cluster_02" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_8qpqw")
+surface_material_override/0 = ExtResource("2_vyyuq")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_a0rwd")

@@ -1,0 +1,35 @@
+[gd_scene load_steps=7 format=3 uid="uid://bvtychosq2d1q"]
+
+[ext_resource type="ArrayMesh" uid="uid://db7qt0r8srssx" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Castle_Wall_Archway_01.res" id="1_lhoya"]
+[ext_resource type="Material" uid="uid://bsmyf0htlx0pb" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_Castle_Wall_01_mat.tres" id="2_p0len"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_8c4oj"]
+points = PackedVector3Array(3.849207, 3.4513636, -0.28970206, 4.2461486, -0.03931737, -0.28970206, 3.849207, 3.4513636, 0.26585352, 3.849207, 3.6901112, -0.28970206, 5.0394497, -0.03931737, -0.28970206, 4.25745, 0.066914394, 0.24997431, 3.849207, 3.6901112, 0.26585352, 4.9999537, 0.084072106, 0.2474184, 5.0394497, 3.6901112, -0.28970206, 4.9999537, 3.5663567, 0.2474184)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_0if52"]
+points = PackedVector3Array(5.0391693, 5.0395503, -0.28970206, 4.9620256, 4.9998055, 0.24948484, 4.964332, 3.7290325, 0.24997431, 5.0391693, 3.6906083, -0.28970206, 2.4208915, 5.0395503, -0.28970206, 3.7694993, 3.6906083, 0.26585352, 2.4977791, 4.9998055, 0.24948484, 2.4208915, 4.3254666, 0.26585352, 3.7694993, 3.6906083, -0.28970206, 2.4208915, 4.3254666, -0.28970206)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_hmxym"]
+points = PackedVector3Array(-0.039682508, -0.03931737, -0.28970206, 0.75377405, -0.03931737, -0.28970206, 0.7424706, 0.066914394, 0.24997431, -6.2119216e-05, 0.08480222, 0.24730963, -0.039682508, 3.6901112, -0.28970206, 1.1507937, 3.4513636, -0.28970206, 1.1507937, 3.4513636, 0.26585352, -6.2119216e-05, 3.5656266, 0.24730963, 1.1507937, 3.6901112, 0.26585352, 1.1507937, 3.6901112, -0.28970206)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_8ps3d"]
+points = PackedVector3Array(2.420635, 5.0395503, -0.28970206, 2.3481524, 4.9998055, 0.24948484, 2.420635, 4.3254666, 0.26585352, 2.420635, 4.3254666, -0.28970206, -0.039441824, 5.0395503, -0.28970206, 0.032800056, 4.9998055, 0.24948484, 1.229848, 3.6906083, 0.26585352, 1.229848, 3.6906083, -0.28970206, -0.039441824, 3.6906083, -0.28970206, 0.030632801, 3.7290325, 0.24997431)
+
+[node name="SM_Bld_Castle_Wall_Archway_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_lhoya")
+surface_material_override/0 = ExtResource("2_p0len")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_8c4oj")
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_0if52")
+
+[node name="CollisionShape3D3" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_hmxym")
+
+[node name="CollisionShape3D4" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_8ps3d")

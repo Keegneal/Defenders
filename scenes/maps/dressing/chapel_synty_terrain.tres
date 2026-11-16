@@ -1,0 +1,37 @@
+[gd_resource type="Terrain3DAssets" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/synty/fantasy_kingdom/Textures/Ground/PFK_Texture_Ground_Grass_01.png" id="1_275io"]
+[ext_resource type="Texture2D" path="res://assets/synty/fantasy_kingdom/Textures/Ground/PFK_Texture_Ground_Mud_01.png" id="2_csfmi"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mn71b"]
+transparency = 4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+backlight_enabled = true
+backlight = Color(0.5, 0.5, 0.5, 1)
+distance_fade_mode = 1
+distance_fade_min_distance = 128.0
+distance_fade_max_distance = 96.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_k7eii"]
+generated_type = 1
+height_offset = 0.5
+material_override = SubResource("StandardMaterial3D_mn71b")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 128.0
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_kdou0"]
+name = "Ground"
+albedo_texture = ExtResource("1_275io")
+uv_scale = 0.12
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_ppjrg"]
+name = "Path"
+id = 1
+albedo_texture = ExtResource("2_csfmi")
+uv_scale = 0.18
+
+[resource]
+mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_k7eii")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_kdou0"), SubResource("Terrain3DTextureAsset_ppjrg")])

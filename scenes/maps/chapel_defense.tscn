@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/buildings/house_tall.tscn" id="8_t3j7q"]
 [ext_resource type="Script" path="res://scripts/graybox_block.gd" id="9_deb7j"]
 [ext_resource type="Script" path="res://scripts/defense_core.gd" id="10_n6avd"]
+[ext_resource type="PackedScene" path="res://scenes/maps/dressing/chapel_synty_dressing.tscn" id="11_synty"]
 
 [sub_resource type="Gradient" id="Gradient_u7ltd"]
 offsets = PackedFloat32Array(0.2, 1)
@@ -3621,3 +3622,5 @@ transform = Transform3D(1, 0, 0, 0, 0.6571352, 0.75377274, 0, -0.75377274, 0.657
 current = true
 fov = 58.0
 far = 400.0
+
+[node name="SyntyDressing" parent="." instance=ExtResource("11_synty")]

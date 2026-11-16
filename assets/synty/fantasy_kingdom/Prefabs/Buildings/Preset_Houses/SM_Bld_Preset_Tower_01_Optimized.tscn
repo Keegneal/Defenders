@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3 uid="uid://cawlvg8n8fcmf"]
+
+[ext_resource type="ArrayMesh" uid="uid://bjnymogw1em1y" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Tower_01_Optimized.res" id="1_rkj7f"]
+[ext_resource type="ArrayMesh" uid="uid://ykc03wlji7c2" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Tower_01_Glass.res" id="2_6exb2"]
+[ext_resource type="Material" uid="uid://c0ck44xqfw3ke" path="res://assets/synty/fantasy_kingdom/Materials/Misc/PolygonFantasyKingdom_Mat_Glass_mat.tres" id="2_rkj7f"]
+[ext_resource type="Shape3D" uid="uid://bw8bmdq6aiswl" path="res://assets/synty/fantasy_kingdom/Models/Collision/extracted/SM_Bld_Preset_Tower_01_Optimized_Collision.res" id="2_uao2k"]
+
+[node name="SM_Bld_Preset_Tower_01_Optimized" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_rkj7f")
+skeleton = NodePath("")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = ExtResource("2_uao2k")
+
+[node name="SM_Bld_Preset_Tower_01_Glass" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("2_6exb2")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("2_rkj7f")

@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3 uid="uid://cmopep5twtk5r"]
+
+[ext_resource type="ArrayMesh" uid="uid://dp8my1o2itlum" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Prop_Crate_Wood_01.res" id="1_e23ig"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_mqegd"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_e23ig"]
+size = Vector3(1.083252, 1.0891113, 1.0892944)
+
+[node name="SM_Prop_Crate_Wood_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_e23ig")
+surface_material_override/0 = ExtResource("2_mqegd")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0057373047, 0.53015137, -0.008636475)
+shape = SubResource("BoxShape3D_e23ig")

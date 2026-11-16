@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dd7n137nwfyon"]
+
+[ext_resource type="Texture2D" uid="uid://cplxt57cai6or" path="res://assets/synty/fantasy_kingdom/Textures/Misc/PolygonFantasyKingdom_Texture_Glass_Crossed.png" id="1_w13sg"]
+
+[resource]
+resource_name = "PolygonFantasyKingdom_Mat_Glass_Cross_mat"
+transparency = 1
+depth_draw_mode = 1
+albedo_texture = ExtResource("1_w13sg")
+metallic = 0.271
+roughness = 0.258
+uv1_scale = Vector3(1, 1, 0)

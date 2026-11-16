@@ -1,0 +1,63 @@
+[gd_scene load_steps=11 format=3 uid="uid://bu14utoxw4ish"]
+
+[ext_resource type="ArrayMesh" uid="uid://deg0jfjryouss" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Waterwheel_01.res" id="1_ieho3"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_h5gxu"]
+[ext_resource type="ArrayMesh" uid="uid://ds8o5xfsrd6ho" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Waterwheel_Spin_01.res" id="3_h5gxu"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_ilc6q"]
+points = PackedVector3Array(2.405556, 5.4500427, -1.3125086, 1.7372715, 5.4500427, -1.3125086, 2.405556, 2.99862, -1.3125086, 2.405556, 5.4500427, -1.5356407, 1.7372715, 5.4500427, -1.5356407, 1.7372715, 2.99862, -1.3125086, 2.405556, -4.5739384, -3.9852753, 2.405556, 3.4434013, -2.4263158, 1.7372715, 3.4434013, -2.4263158, 1.7372715, -4.5739384, -3.9852753, 2.405556, -5.019745, -4.208037, 2.405556, -4.3515477, -5.0990825, 1.7372715, -4.3515477, -5.0990825, 1.7372715, -5.019745, -4.208037, 2.405556, -4.7963295, -5.0990825, 1.7372715, -4.7963295, -5.0990825)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_q4m5e"]
+points = PackedVector3Array(-1.6041498, 5.4500427, -1.3125086, -2.272434, 5.4500427, -1.3125086, -1.6041498, 2.99862, -1.3125086, -1.6041498, 5.4500427, -1.5356407, -2.272434, 5.4500427, -1.5356407, -2.272434, 2.99862, -1.3125086, -1.6041498, -4.5739384, -3.9852753, -1.6041498, 3.4434013, -2.4263158, -2.272434, 3.4434013, -2.4263158, -2.272434, -4.5739384, -3.9852753, -1.6041498, -5.019745, -4.208037, -1.6041498, -4.3515477, -5.0990825, -2.272434, -4.3515477, -5.0990825, -2.272434, -5.019745, -4.208037, -1.6041498, -4.7963295, -5.0990825, -2.272434, -5.019745, -4.8759503)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_o24ma"]
+points = PackedVector3Array(2.405556, 5.4505215, 1.58376, 1.7371844, 5.4505215, 1.58376, 2.405556, 3.000887, 1.58376, 2.405556, 8.790155, 1.13815, 1.7371844, 8.12174, 1.360955, 1.5145102, 7.67674, 0.4697349, 1.7565473, 3.271305, 1.4579008, 2.405556, 3.000887, -1.3121383, 2.405556, 9.236986, 0.4697349, 1.7371844, 8.790155, 1.13815, 1.7565473, 3.271305, -1.1865624, 1.5145102, 8.12174, -0.4206348, 2.405556, 8.344545, -1.3121383, 2.405556, 9.236986, -0.4206348, 1.7596, 8.923838, -0.3650753, 1.7634377, 8.082672, -1.1417747)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_tfs75"]
+points = PackedVector3Array(2.405556, -4.5724993, 5.147943, 1.7372715, -4.5724993, 5.147943, 2.405556, -5.019745, 4.9248233, 2.405556, 3.4441643, 2.4745455, 1.7372715, -5.019745, 4.256566, 1.7372715, 3.4441643, 2.4745455, 2.405556, -4.796591, 4.0334463, 2.405556, 2.9987936, 1.5835354, 2.182751, 4.558996, 1.5835354, 1.7372715, 4.558996, 1.8066549, 1.7372715, -4.796591, 4.0334463, 2.194264, 3.0878677, 1.3989481, 2.405556, 0.54785156, 2.25216, 1.7372715, 4.558996, 1.5835354, 1.7372715, -2.7919562, 3.3655558, 1.7372715, 2.7765775, 1.5835354)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_0auhw"]
+points = PackedVector3Array(-1.604237, 5.4505215, 1.58376, -2.272303, 5.4505215, 1.58376, -1.604237, 3.000887, 1.58376, -1.604237, 9.01296, 0.91534495, -2.272303, 8.12174, 1.360955, -2.4951081, 7.23113, 1.13815, -2.272303, 3.000887, 1.58376, -1.604237, 3.000887, -1.3121383, -1.604237, 9.236986, -0.4206348, -2.4951081, 9.236986, 0.24692988, -2.4951081, 6.5627155, -0.19782972, -2.272303, 3.000887, -1.3121383, -1.604237, 8.344545, -1.3121383, -1.604237, 8.790155, -1.0893333, -2.2513742, 8.741322, -0.77241725, -2.4951081, 8.12174, -1.3121383)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_dn8bn"]
+points = PackedVector3Array(-1.6041498, -4.5724993, 5.147943, -2.272434, -4.5724993, 5.147943, -1.6041498, -5.019745, 4.9250073, -1.6041498, 3.4441643, 2.4748058, -2.272434, -5.019745, 4.9250073, -2.272434, 3.4441643, 2.4748058, -1.6041498, -5.019745, 4.2568974, -1.6041498, 4.558996, 1.806696, -2.272434, -4.796591, 4.0336127, -2.272434, 4.558996, 1.806696, -1.6041498, -4.796591, 4.0336127, -1.6041498, 4.558996, 1.5837601, -1.6041498, -2.7919562, 3.3658516, -2.272434, 2.7765775, 1.5837601, -2.272434, 4.558996, 1.5837601, -1.6041498, 2.7765775, 1.5837601)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_bj7ih"]
+points = PackedVector3Array(-1.5032768, 0.45027542, 7.2121024, -1.5032768, 2.7051654, 6.7631106, -1.5777148, -3.4904869, 5.745115, -1.4841268, -2.6715536, 6.6741595, 1.577406, -3.661333, 6.0274987, 1.5307666, 0.41780043, 6.6911025, 1.577406, 3.661058, 6.028911, -1.4760962, 5.0885425, 5.08857, -1.5777148, 5.7479253, 3.4874501, -1.5777148, -5.7482004, -3.4888597, -1.502968, -7.212396, 0.44899273, -1.4974083, -5.1636515, 5.1619906, 1.577406, -6.030591, 3.6597047, 1.577406, 6.030316, 3.6582923, -1.5032768, 6.763119, 2.7010093, -1.502968, 7.2121205, -0.45181417, -1.5777148, 3.490211, -5.747936, -1.502968, -1.5801139, -6.9890156, -1.4705365, -5.069051, -5.068801, -1.5035857, -6.7648067, -2.7038307, 1.5307666, -6.692797, -0.41792774, 1.577406, -6.030591, -3.6611142, 1.577406, 6.030316, -3.6611142, 1.5307666, 6.69111, -0.41792774, 1.4161752, 6.713701, 2.6812425, -1.4791849, 6.6515746, -2.6614728, -1.4970994, 5.161964, -5.1633997, -1.4794937, 2.6599822, -6.652978, -1.5032768, 0.45027542, -7.2120996, 1.5307666, -0.41807604, -6.692512, 1.577406, -3.661333, -6.0289083, 1.577406, 3.6624694, -6.03032)
+
+[node name="SM_Bld_Waterwheel_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_ieho3")
+surface_material_override/0 = ExtResource("2_h5gxu")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_ilc6q")
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_q4m5e")
+
+[node name="CollisionShape3D3" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_o24ma")
+
+[node name="CollisionShape3D4" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_tfs75")
+
+[node name="CollisionShape3D5" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_0auhw")
+
+[node name="CollisionShape3D6" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_dn8bn")
+
+[node name="SM_Bld_Waterwheel_Spin_01" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.913701, 0)
+gi_mode = 2
+mesh = ExtResource("3_h5gxu")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("2_h5gxu")
+
+[node name="MeshCollider" type="StaticBody3D" parent="SM_Bld_Waterwheel_Spin_01"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SM_Bld_Waterwheel_Spin_01/MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_bj7ih")

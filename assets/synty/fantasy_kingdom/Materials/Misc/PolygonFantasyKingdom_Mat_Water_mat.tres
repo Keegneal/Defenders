@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dgl0wy32yiujq"]
+
+[resource]
+resource_name = "PolygonFantasyKingdom_Mat_Water_mat"
+transparency = 1
+depth_draw_mode = 1
+albedo_color = Color(0.28564942, 0.47840154, 0.5041224, 0.8235294)
+roughness = 0.8
+uv1_scale = Vector3(1, 1, 0)

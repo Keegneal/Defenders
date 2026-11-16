@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3 uid="uid://bla3yjxqc6uo6"]
+
+[ext_resource type="ArrayMesh" uid="uid://dkyuaot603rib" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Prop_Street_Lamp_01.res" id="1_saat5"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_n2tep"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uo5ai"]
+size = Vector3(0.3201914, 2.9430902, 0.16135836)
+
+[node name="SM_Prop_Street_Lamp_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_saat5")
+surface_material_override/0 = ExtResource("2_n2tep")
+
+[node name="BoxCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BoxCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00028043985, 1.2215451, 0.016531229)
+shape = SubResource("BoxShape3D_uo5ai")

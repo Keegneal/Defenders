@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3 uid="uid://cyxl2qp1qmu5r"]
+
+[ext_resource type="ArrayMesh" uid="uid://bxk0f0s5cfdec" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Generic_Tree_03.res" id="1_il13y"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_eu6dv"]
+
+[node name="SM_Generic_Tree_03" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_il13y")
+surface_material_override/0 = ExtResource("2_eu6dv")

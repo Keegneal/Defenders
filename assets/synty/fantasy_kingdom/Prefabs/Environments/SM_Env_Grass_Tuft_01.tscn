@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3 uid="uid://bx8yml1wls3mg"]
+
+[ext_resource type="ArrayMesh" uid="uid://dwv4xi1xiw3wx" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Env_Grass_Tuft_01.res" id="1_cq3a8"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_ii4ot"]
+
+[node name="SM_Env_Grass_Tuft_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_cq3a8")
+surface_material_override/0 = ExtResource("2_ii4ot")

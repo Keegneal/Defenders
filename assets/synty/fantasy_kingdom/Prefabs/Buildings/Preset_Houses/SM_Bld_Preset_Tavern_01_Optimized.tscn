@@ -1,0 +1,37 @@
+[gd_scene load_steps=8 format=3 uid="uid://f2joes553o1v"]
+
+[ext_resource type="ArrayMesh" uid="uid://dnim1k6n5ko8e" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Tavern_01_Optimized.res" id="1_i87jf"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_xt4xk"]
+[ext_resource type="Shape3D" uid="uid://cwvn705vdfh7r" path="res://assets/synty/fantasy_kingdom/Models/Collision/extracted/SM_Bld_Preset_Tavern_01_Optimized_Collision.res" id="3_erpeq"]
+[ext_resource type="ArrayMesh" uid="uid://br5q7vaypc3wj" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Tavern_01_Base_Optimized.res" id="3_xt4xk"]
+[ext_resource type="ArrayMesh" uid="uid://igftr1wcvjpy" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Tavern_01_Glass_Optimized.res" id="4_erpeq"]
+[ext_resource type="Material" uid="uid://dd7n137nwfyon" path="res://assets/synty/fantasy_kingdom/Materials/Misc/PolygonFantasyKingdom_Mat_Glass_Cross_mat.tres" id="5_vq6k6"]
+[ext_resource type="ArrayMesh" uid="uid://0u3yifvxjvj2" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_Tavern_01_Stairs_Optimized.res" id="6_qsv3m"]
+
+[node name="SM_Bld_Preset_Tavern_01_Optimized" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_i87jf")
+surface_material_override/0 = ExtResource("2_xt4xk")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = ExtResource("3_erpeq")
+
+[node name="SM_Bld_Preset_Tavern_01_Base_Optimized" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("3_xt4xk")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("2_xt4xk")
+
+[node name="SM_Bld_Preset_Tavern_01_Glass_Optimized" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("4_erpeq")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("5_vq6k6")
+
+[node name="SM_Bld_Preset_Tavern_01_Stairs_Optimized" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("6_qsv3m")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("2_xt4xk")

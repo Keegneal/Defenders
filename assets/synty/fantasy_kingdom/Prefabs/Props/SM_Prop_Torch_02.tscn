@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3 uid="uid://c24prkegn0rem"]
+
+[ext_resource type="ArrayMesh" uid="uid://3kcap2sfqvtx" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Prop_Torch_02.res" id="1_304a7"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_jrn5w"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_uosj8"]
+points = PackedVector3Array(0.032483563, 0.20004487, 0.37642995, 0.09414227, 0.21035838, 0.34563267, -0.03660506, 0.26502627, 0.37261042, -0.09066498, 0.21035838, 0.34563267, -0.008501619, -0.30310196, 0.037539333, 0.04278414, -0.24141079, 0.037539333, 0.1249475, 0.24117231, 0.28399792, 0.05134785, 0.34329492, 0.21102527, -0.05679612, 0.3377269, 0.21042219, -0.05612067, 0.26654482, 0.3642477, -0.039330974, -0.2517243, -0.034267362, -0.12149434, 0.271923, 0.2429483, 0.04278414, -0.24141079, -0.034267362, 0.04278414, 0.24110907, -0.03430757, -0.039330974, 0.24110907, -0.03430757, 0.032507688, 0.015287757, -0.03430757)
+
+[node name="SM_Prop_Torch_02" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_304a7")
+surface_material_override/0 = ExtResource("2_jrn5w")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = SubResource("ConvexPolygonShape3D_uosj8")

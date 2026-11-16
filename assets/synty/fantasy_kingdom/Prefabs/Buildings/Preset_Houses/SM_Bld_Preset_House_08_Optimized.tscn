@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://xjxf7ea73qpt"]
+
+[ext_resource type="ArrayMesh" uid="uid://bvet2ldy0pjjb" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_House_08_Optimized.res" id="1_wi5vc"]
+[ext_resource type="Material" uid="uid://dh5cfvw3q8m6u" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_04_A_mat.tres" id="2_gydef"]
+[ext_resource type="Shape3D" uid="uid://5nxkyst8pt17" path="res://assets/synty/fantasy_kingdom/Models/Collision/extracted/SM_Bld_Preset_House_08_Optimized_Collision.res" id="3_6ktbg"]
+[ext_resource type="ArrayMesh" uid="uid://2rbel7lvoo1" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Bld_Preset_House_08_Glass_Optimized.res" id="3_gydef"]
+[ext_resource type="Material" uid="uid://c0ck44xqfw3ke" path="res://assets/synty/fantasy_kingdom/Materials/Misc/PolygonFantasyKingdom_Mat_Glass_mat.tres" id="4_peetf"]
+
+[node name="SM_Bld_Preset_House_08_Optimized" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_wi5vc")
+surface_material_override/0 = ExtResource("2_gydef")
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+shape = ExtResource("3_6ktbg")
+
+[node name="SM_Bld_Preset_House_08_Glass_Optimized" type="MeshInstance3D" parent="."]
+gi_mode = 2
+mesh = ExtResource("3_gydef")
+skeleton = NodePath("")
+surface_material_override/0 = ExtResource("4_peetf")

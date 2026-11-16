@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3 uid="uid://b7dv7bpaxrehu"]
+
+[ext_resource type="ArrayMesh" uid="uid://cw3w36b3jtj5w" path="res://assets/synty/fantasy_kingdom/Models/extracted/SM_Env_Hedge_01.res" id="1_p3dj3"]
+[ext_resource type="Material" uid="uid://dp6l4j2v4w6o1" path="res://assets/synty/fantasy_kingdom/Materials/PolygonFantasyKingdom_Mat_01_A_mat.tres" id="2_hp4yc"]
+
+[node name="SM_Env_Hedge_01" type="MeshInstance3D"]
+gi_mode = 2
+mesh = ExtResource("1_p3dj3")
+surface_material_override/0 = ExtResource("2_hp4yc")
