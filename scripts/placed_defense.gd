@@ -8,6 +8,11 @@ signal struck(enemy: Node3D, amount: int)
 @export var attack_range := 18.0
 @export var half_arc_degrees := 45.0
 const BOLT_SPEED := 32.0
+## Kill zone: an enemy stopped at a barricade is pinned, and ballistas hit pinned enemies harder.
+const KILL_ZONE_BONUS := 0.5
+const KILL_ZONE_PRIORITY := 6.0 # metres: a ballista prefers a pinned target this much farther away
+const EMBER := Color("ff7a2a")
+const WOOD := Color("c9a463")
 var health := 600
 var _base_max_health := 600
 var _base_shot_damage := 40
@@ -34,6 +39,41 @@ var _bolt_p := Vector3.ZERO
 var _bolt_v := Vector3.ZERO
 var _bolt_life := 0.0
 var _since_snapshot := 0.0
+var kills := 0 # ballista: enemies its bolts finished
+var zone_covered := false # barricade: inside a ballista's arc (set by the builder on every peer)
+var zone_preview := false # barricade: the ballista being placed would cover it; ghost barricade: this spot is covered
+var impact_serial := 0 # ballista: last bolt impact, replicated so every peer shows it
+var impact_p := Vector3.ZERO
+var impact_zone := false
+var _shown_shot := -1
+var _shown_impact := -1
+var _recoil := 0.0
+var _shake := 0.0
+var _stage := -1
+var _base := {} # visual mesh -> rest transform (barricade damage stages and shake)
+var _weapon_rest := Vector3.ZERO
+var _zone_plate: MeshInstance3D
+var _zone_material: StandardMaterial3D
+var _tally: Label3D
+static var _chip_mesh: BoxMesh
+static var _flash_mesh: SphereMesh
+
+## Enemies stopped at a living barricade: fighting it or queueing behind it.
+static func pinned(enemy: Node) -> bool:
+	return enemy._melee.kind == "defense" and is_instance_valid(enemy._melee.target) and enemy._melee.target.kind == "barricade" and enemy._melee.target.health > 0
+
+## Ballista: would a target at this point be inside the firing arc, in range and in sight?
+func covers(point: Vector3) -> bool:
+	if kind != "ballista" or (health <= 0 and not ghost): return false
+	var offset := point - global_position
+	offset.y = 0
+	var distance := offset.length()
+	if distance > attack_range or distance < 0.05: return false
+	var forward := Vector3(sin(global_rotation.y), 0, cos(global_rotation.y))
+	if forward.dot(offset / distance) < cos(deg_to_rad(half_arc_degrees)): return false
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.85, point + Vector3.UP * 0.9, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.is_empty() or (hit.collider is Node and hit.collider.is_in_group("placed_defenses"))
 
 static func footprint(defense_kind: String) -> Vector2:
 	return Vector2(4.2,1.2) if defense_kind=="barricade" else Vector2(2.4,3.2)
@@ -62,7 +102,23 @@ func _ready() -> void:
 		_ghost_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		_ghost_material.no_depth_test=false
 		for mesh in find_children("*","MeshInstance3D",true,false):mesh.material_override=_ghost_material
+		_add_zone_plate()
 	else:
+		for mesh in find_children("*","MeshInstance3D",true,false):
+			if mesh.name not in ["Bolt","Direction"]: _base[mesh]=mesh.transform
+		if has_node("Weapon"): _weapon_rest=$Weapon.position
+		_add_zone_plate()
+		if kind=="ballista":
+			_tally=Label3D.new()
+			_tally.name="Tally"
+			_tally.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			_tally.font_size=24
+			_tally.pixel_size=0.004
+			_tally.outline_size=6
+			_tally.modulate=Color("eadfc8")
+			_tally.position=Vector3(0,2.35,0)
+			_tally.visible=false
+			add_child(_tally)
 		var ring := TorusMesh.new()
 		var half := footprint(kind) * 0.5
 		ring.inner_radius = half.length() + 0.15
@@ -81,6 +137,25 @@ func _ready() -> void:
 		_oath_ring.visible = false
 		add_child(_oath_ring)
 	_update_collision()
+
+func _add_zone_plate() -> void:
+	# Barricades show an ember strip on the ground while a ballista covers them.
+	if kind!="barricade":return
+	var plate:=BoxMesh.new()
+	var size:=footprint(kind)
+	plate.size=Vector3(size.x+0.8,0.02,size.y+2.2)
+	_zone_material=StandardMaterial3D.new()
+	_zone_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	_zone_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	_zone_material.albedo_color=Color(EMBER,0.0)
+	_zone_plate=MeshInstance3D.new()
+	_zone_plate.name="KillZone"
+	_zone_plate.mesh=plate
+	_zone_plate.material_override=_zone_material
+	_zone_plate.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_zone_plate.position.y=0.05
+	_zone_plate.visible=false
+	add_child(_zone_plate)
 
 func set_upgrade_stats(damage_multiplier: float, health_multiplier: float) -> void:
 	var previous_max := max_health
@@ -107,6 +182,7 @@ func receive_damage(amount: int, attacker: Node = null) -> void:
 	if tide_remaining>0:amount=ceili(amount*0.5)
 	health=maxi(0,health-maxi(0,amount))
 	_flash=0.15
+	_on_hit_visual()
 	_update_collision()
 
 func heal(amount: int) -> void:
@@ -124,18 +200,23 @@ func simulate(enemies: Dictionary,delta: float) -> void:
 	if kind!="ballista" or _cooldown>0 or _bolt_active:return
 	var target:Node3D
 	var nearest:=attack_range
+	var best:=INF
 	var forward:=Vector3(sin(rotation.y),0,cos(rotation.y))
 	for enemy in enemies.values():
 		if not enemy.active or enemy.health<=0:continue
 		var offset:Vector3=enemy.global_position-global_position
 		offset.y=0
 		var distance:=offset.length()
-		if distance>nearest or distance<0.05 or forward.dot(offset/distance)<cos(deg_to_rad(half_arc_degrees)):continue
+		if distance>attack_range or distance<0.05 or forward.dot(offset/distance)<cos(deg_to_rad(half_arc_degrees)):continue
+		# Pinned enemies come first: the ballista punishes whatever the barricade holds.
+		var score:=distance-(KILL_ZONE_PRIORITY if pinned(enemy) else 0.0)
+		if score>=best:continue
 		var origin:=global_position+Vector3.UP*1.85
 		var query:=PhysicsRayQueryParameters3D.create(origin,enemy.global_position+Vector3.UP*1.6,1,[get_rid()])
 		if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():continue
 		target=enemy
 		nearest=distance
+		best=score
 	if not target:return
 	var muzzle:=global_position+Vector3.UP*1.85
 	var lead:Vector3=target.global_position+Vector3.UP*1.6+target.velocity*(nearest/BOLT_SPEED)
@@ -157,10 +238,16 @@ func _step_bolt(enemies: Dictionary,delta: float) -> void:
 	if not hit.is_empty():
 		_bolt_p=hit.position
 		_bolt_active=false
+		impact_serial+=1
+		impact_p=hit.position
+		impact_zone=false
 		if hit.collider in enemies.values() and hit.collider.health>0:
+			impact_zone=pinned(hit.collider)
 			var multiplier := relic.defense_damage_multiplier(self, hit.collider) if relic else 1.0
+			if impact_zone: multiplier *= 1.0 + KILL_ZONE_BONUS
 			var damage := roundi(shot_damage * multiplier)
 			hit.collider.damage(damage, "ballista")
+			if hit.collider.health<=0: kills+=1
 			if relic: relic.on_defense_hit(self, hit.collider)
 			struck.emit(hit.collider,damage)
 	else:
@@ -184,10 +271,16 @@ func _process(delta: float) -> void:
 	if bound:lines+="\nBLOOD OATH  %ds"%ceili(oath_remaining)
 	if tide:lines+="\nBLOOD TIDE  %ds"%ceili(tide_remaining)
 	if covenant:lines+="\n◆ COVENANT"
+	if zone_covered:lines+="\nKILL ZONE"
 	$Nameplate.text=lines
 	$Nameplate.visible = (health < max_health or bound or tide or covenant) and health > 0
+	_update_feel(delta)
 	if kind=="ballista":
 		$Weapon.rotation.y=lerp_angle($Weapon.rotation.y,wrapf(aim-rotation.y,-PI,PI),1-exp(-14*delta))
+		# Recoil: the weapon kicks back along its aim and tips up, then settles.
+		var back:=Vector3(sin($Weapon.rotation.y),0,cos($Weapon.rotation.y))
+		$Weapon.position=_weapon_rest-back*0.38*_recoil+Vector3.UP*0.05*_recoil
+		$Weapon.rotation.x=-0.16*_recoil
 	if _remote and _bolt_active:
 		var step:=minf(delta,maxf(0,0.1-_since_snapshot))
 		_since_snapshot+=delta
@@ -197,12 +290,129 @@ func _process(delta: float) -> void:
 		$Bolt.global_position=_bolt_p
 		$Bolt.look_at(_bolt_p+_bolt_v,Vector3.UP,true)
 
+# --- Feel -----------------------------------------------------------------
+
+func _update_feel(delta: float) -> void:
+	_recoil=maxf(0.0,_recoil-delta*4.5)
+	_shake=maxf(0.0,_shake-delta)
+	if _shown_shot<0:_shown_shot=shot_serial
+	if _shown_impact<0:_shown_impact=impact_serial
+	if shot_serial!=_shown_shot:
+		_shown_shot=shot_serial
+		_recoil=1.0
+		_burst(global_position+Vector3.UP*1.9+Vector3(sin(aim),0,cos(aim))*1.2,Color(1,0.9,0.7),4,2.5,0.06)
+	if impact_serial!=_shown_impact:
+		_shown_impact=impact_serial
+		if impact_zone:
+			_burst(impact_p,EMBER,12,6.0,0.11)
+			_flash_at(impact_p,EMBER,0.9)
+		else:
+			_burst(impact_p,WOOD,6,4.0,0.08)
+	if _tally:
+		_tally.visible=kills>0 and health>0
+		_tally.text="✕ %d"%kills
+	if _zone_plate:
+		var show:=(zone_covered or zone_preview) and (health>0 or ghost)
+		_zone_plate.visible=show
+		var pulse:=0.5+0.5*sin(Time.get_ticks_msec()*0.006)
+		_zone_material.albedo_color=Color(EMBER,(0.32+0.25*pulse) if zone_preview else 0.2)
+	if kind=="barricade" and not ghost:_pose()
+
+## Barricade: palings lean and break as it loses health, and it shudders when struck.
+func _pose() -> void:
+	var fraction:=float(health)/maxf(1.0,max_health)
+	var stage:=0 if fraction>0.66 else (1 if fraction>0.33 else 2)
+	if stage==_stage and _shake<=0.0:return
+	_stage=stage
+	var i:=0
+	for mesh in _base:
+		var rest:Transform3D=_base[mesh]
+		var pose:=rest
+		var side:=1.0 if hash(str(name)+str(i))%2==0 else -1.0
+		if stage>=1 and str(mesh.name).begins_with("Paling"):
+			pose=pose.rotated_local(Vector3.FORWARD,0.09*side)
+		if stage>=2:
+			if mesh.name in ["Paling1","Paling3"]:
+				pose=Transform3D(pose.basis.scaled_local(Vector3(1,0.55,1)),pose.origin-Vector3(0,0.3,0)).rotated_local(Vector3.RIGHT,0.3*side)
+			elif mesh.name=="UpperBeam":
+				pose=pose.rotated_local(Vector3.FORWARD,0.1)
+		if _shake>0.0:
+			var s:=_shake*0.25
+			pose.origin+=Vector3(sin(Time.get_ticks_msec()*0.09+i)*s,0,cos(Time.get_ticks_msec()*0.07+i)*s)
+		mesh.transform=pose
+		i+=1
+
+func _on_hit_visual() -> void:
+	if kind!="barricade":return
+	_shake=0.22
+	var along:=global_basis.x*randf_range(-1.6,1.6)
+	_burst(global_position+along+Vector3.UP*randf_range(0.6,1.2),WOOD,5,3.0,0.09)
+
+func _effect_parent() -> Node:
+	return get_parent() if get_parent() else self
+
+## A short spray of chips: wood splinters, sparks or embers.
+func _burst(at: Vector3, color: Color, count: int, speed: float, size: float) -> void:
+	if not is_inside_tree():return
+	if _chip_mesh==null:
+		_chip_mesh=BoxMesh.new()
+		_chip_mesh.size=Vector3.ONE
+	var material:=StandardMaterial3D.new()
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color=color
+	for i in range(count):
+		var chip:=MeshInstance3D.new()
+		chip.mesh=_chip_mesh
+		chip.material_override=material
+		chip.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		chip.top_level=true
+		_effect_parent().add_child(chip)
+		chip.global_position=at
+		chip.scale=Vector3.ONE*size*randf_range(0.6,1.3)
+		var velocity:=Vector3(randf_range(-1,1),randf_range(0.4,1.4),randf_range(-1,1)).normalized()*speed*randf_range(0.5,1.0)
+		var life:=randf_range(0.35,0.6)
+		var tween:=chip.create_tween()
+		tween.tween_method(func(t: float) -> void: _fly(chip, at, velocity, t), 0.0, life, life)
+		tween.parallel().tween_property(material,"albedo_color:a",0.0,life)
+		tween.tween_callback(chip.queue_free)
+
+static func _fly(chip: Node3D, from: Vector3, velocity: Vector3, t: float) -> void:
+	if is_instance_valid(chip):chip.global_position=from+velocity*t+Vector3.DOWN*4.5*t*t
+
+func _flash_at(at: Vector3, color: Color, radius: float) -> void:
+	if not is_inside_tree():return
+	if _flash_mesh==null:
+		_flash_mesh=SphereMesh.new()
+		_flash_mesh.radius=0.5
+		_flash_mesh.height=1.0
+		_flash_mesh.radial_segments=12
+		_flash_mesh.rings=6
+	var material:=StandardMaterial3D.new()
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color=Color(color,0.7)
+	var flash:=MeshInstance3D.new()
+	flash.mesh=_flash_mesh
+	flash.material_override=material
+	flash.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flash.top_level=true
+	_effect_parent().add_child(flash)
+	flash.global_position=at
+	flash.scale=Vector3.ONE*radius*0.5
+	var tween:=flash.create_tween().set_parallel()
+	tween.tween_property(flash,"scale",Vector3.ONE*radius*2.0,0.18).set_ease(Tween.EASE_OUT)
+	tween.tween_property(material,"albedo_color:a",0.0,0.22)
+	tween.chain().tween_callback(flash.queue_free)
+
 func snapshot() -> Dictionary:
-	return {"k":kind,"p":position,"y":rotation.y,"hp":health,"mh":max_health,"sd":shot_damage,"blood_bonus":relic_damage_bonus,"oath":oath_remaining,"oath_peer":oath_peer,"tide":tide_remaining,"cov":covenant,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
+	return {"kills":kills,"imp":impact_serial,"ip":impact_p,"iz":impact_zone,"k":kind,"p":position,"y":rotation.y,"hp":health,"mh":max_health,"sd":shot_damage,"blood_bonus":relic_damage_bonus,"oath":oath_remaining,"oath_peer":oath_peer,"tide":tide_remaining,"cov":covenant,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
 
 func apply_snapshot(state: Dictionary) -> void:
 	_remote=true
-	if int(state.hp)<health:_flash=0.15
+	if int(state.hp)<health:
+		_flash=0.15
+		_on_hit_visual()
 	if int(state.hp)>health:_heal_flash=0.25
 	health=int(state.hp)
 	max_health=int(state.get("mh",max_health))
@@ -215,6 +425,10 @@ func apply_snapshot(state: Dictionary) -> void:
 	owner_peer=int(state.owner)
 	aim=float(state.aim)
 	shot_serial=int(state.shot)
+	kills=int(state.get("kills",0))
+	impact_serial=int(state.get("imp",impact_serial))
+	impact_p=state.get("ip",impact_p)
+	impact_zone=bool(state.get("iz",false))
 	_bolt_active=bool(state.ba)
 	_bolt_p=state.bp
 	_bolt_v=state.bv

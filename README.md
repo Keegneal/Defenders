@@ -35,7 +35,9 @@ The active game now runs **five waves**, increasing from 30 to 50 beans solo. Co
 
 ## Place defenses
 
-During the build phase, press **1** for a barricade or **2** for a ballista. Aim the green preview on nearby ground, use **R** to rotate it, and left click to place. Right click cancels and **X** reclaims your own aimed defense within reach. Placement is free, with a shared limit of 12. Enemies attack barricades that block their route. Ballistas fire physical bolts at enemies in range. See [defense placement](docs/defense-placement.md) and [starter balance](docs/starter-balance.md).
+During the build phase, press **1** for a barricade or **2** for a ballista. Aim the green preview on nearby ground, use **R** to rotate it, and left click to place. Right click cancels and **X** reclaims your own aimed defense within reach. Placement is free in the full siege (the Blood Trial charges Essence), with a shared limit of 12. Enemies attack barricades that block their route. Ballistas fire physical bolts at enemies in range.
+
+**Kill zones.** A barricade inside a ballista's firing arc becomes a kill zone: it sits on an ember strip and its nameplate says KILL ZONE. Enemies stopped at a barricade are *pinned*; ballistas aim at pinned enemies first and hit them for **+50%** damage, with an ember burst on impact. While placing, a barricade spot inside a ballista's arc lights up, and a ballista being placed lights the barricades it would cover; the build panel says so too. Ballistas recoil when they fire and keep a kill tally (✕ n). Barricades shudder and throw splinters when struck, and their palings lean and then break as they drop below two thirds and one third health. Tuning is at the top of `scripts/placed_defense.gd` (`KILL_ZONE_BONUS`, `KILL_ZONE_PRIORITY`). See [defense placement](docs/defense-placement.md) and [starter balance](docs/starter-balance.md).
 
 Select **Arena → Wave test** in *scenes/main.tscn* to adjust build time, wave size, enemy health, and batch timing. See [bean waves](docs/bean-wave.md) and [batch arrivals](docs/bean-batches.md).
 
@@ -114,7 +116,7 @@ To test combat without playing a round, open `scenes/test_scenes/combat_sandbox.
 | 6 | Reset every cooldown |
 | 7 | God mode on/off (on by default) |
 | 8 | Clear all enemies |
-| 9 | Free ballista and barricade in front of you |
+| 9 | Free kill zone: a ballista beside you and a barricade across the path in its arc |
 | 0 | All Blood upgrades on/off (forms the Covenant) |
 | Backspace | Hide the sandbox panel |
 

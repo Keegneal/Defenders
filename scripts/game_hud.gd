@@ -122,7 +122,7 @@ func _process(delta: float) -> void:
 	var invalid := false
 	if arena.builder.is_building():
 		invalid = not arena.builder.placement_reason.is_empty()
-		build_text = arena.builder.placement_reason if invalid else ("Placing…" if arena.builder._waiting else "Click to place")
+		build_text = arena.builder.placement_reason if invalid else ("Placing…" if arena.builder._waiting else ("Click to place" if arena.builder.zone_hint.is_empty() else "Click to place  ·  " + arena.builder.zone_hint))
 		build_text += "\nR rotate  ·  Right click cancel"
 	elif arena.builder._message_left > 0:
 		build_text = arena.builder.message

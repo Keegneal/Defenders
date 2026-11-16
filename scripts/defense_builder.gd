@@ -24,6 +24,8 @@ var _waiting := false
 var _wait_left := 0.0
 var _last_request: Dictionary = {}
 var _last_time: Dictionary = {}
+var zone_hint := "" # build HUD: what the defense being placed means for kill zones
+var _zone_clock := 0.0
 @onready var arena = get_parent()
 
 func is_building() -> bool:
@@ -31,6 +33,8 @@ func is_building() -> bool:
 
 func cancel() -> void:
 	selected = ""
+	zone_hint = ""
+	for defense in placed.values(): defense.zone_preview = false
 	if is_instance_valid(preview): preview.queue_free()
 	preview = null
 	if is_instance_valid(range_preview): range_preview.queue_free()
@@ -87,8 +91,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		else: return
 		get_viewport().set_input_as_handled()
 
+## Every peer works out which barricades sit in a ballista's arc; defenses never move, so a few
+## checks a second are plenty.
+func _update_kill_zones(delta: float) -> void:
+	_zone_clock -= delta
+	if _zone_clock > 0.0: return
+	_zone_clock = 0.25
+	var ballistas: Array = placed.values().filter(func(d): return d.kind == "ballista" and d.health > 0)
+	for defense in placed.values():
+		if defense.kind == "barricade": defense.zone_covered = defense.health > 0 and ballistas.any(func(b): return b.covers(defense.global_position))
+
 func _process(delta: float) -> void:
 	_message_left = maxf(0.0, _message_left - delta)
+	_update_kill_zones(delta)
 	if _waiting:
 		_wait_left -= delta
 		if _wait_left <= 0.0: _waiting = false
@@ -117,6 +132,23 @@ func _process(delta: float) -> void:
 	preview.global_rotation.y = candidate_yaw
 	preview.preview_valid(placement_reason.is_empty() and not _waiting)
 	if range_preview: _draw_range()
+	_preview_kill_zone()
+
+## Kill-zone preview: a barricade spot inside a ballista's arc, or the barricades a new ballista would cover.
+func _preview_kill_zone() -> void:
+	zone_hint = ""
+	for defense in placed.values(): defense.zone_preview = false
+	if selected == "barricade":
+		var covered := placed.values().any(func(d): return d.kind == "ballista" and d.covers(candidate))
+		preview.zone_preview = covered
+		if covered: zone_hint = "KILL ZONE: a ballista covers this spot"
+	elif selected == "ballista":
+		var count := 0
+		for defense in placed.values():
+			if defense.kind == "barricade" and defense.health > 0 and preview.covers(defense.global_position):
+				defense.zone_preview = true
+				count += 1
+		if count > 0: zone_hint = "KILL ZONE: covers %d barricade%s" % [count, "" if count == 1 else "s"]
 
 func _draw_range() -> void:
 	var mesh := ImmediateMesh.new()

@@ -6,7 +6,7 @@ extends Node
 ##   3  skeleton pack (5) that walks at you      4  training dummy (stands still, harmless)
 ##   5  fill Essence to 100                       6  reset every cooldown
 ##   7  god mode on/off                           8  clear all enemies
-##   9  free ballista + barricade in front        0  all Blood upgrades on/off
+##   9  free kill zone (ballista + barricade)     0  all Blood upgrades on/off
 ##   Backspace  hide this panel
 
 const MAIN := preload("res://scenes/main.tscn")
@@ -139,7 +139,7 @@ func _spawn_pack() -> void:
 	for i in range(PACK_SIZE):
 		var enemy := _free_enemy()
 		if enemy == null: break
-		_deploy(enemy, _ahead(7.0 + (i / 3) * 1.5, (i % 3 - 1) * 1.6), false)
+		_deploy(enemy, _ahead(14.0 + (i / 3) * 1.5, (i % 3 - 1) * 1.6), false)
 		spawned += 1
 	_say("Spawned %d skeletons" % spawned)
 
@@ -179,12 +179,13 @@ func _reset_cooldowns() -> void:
 
 func _place_defenses() -> void:
 	var own := _player()
-	var yaw: float = arena.player_camera.yaw
+	var yaw: float = wrapf(arena.player_camera.yaw + PI, -PI, PI) # facing where you look
 	var id := "Sandbox%d" % Time.get_ticks_msec()
+	# A kill zone: a ballista beside you aimed ahead, a barricade across the path in its arc.
 	# Spawned directly: the sandbox skips the build phase and its Essence costs.
-	arena.builder._spawn(id + "A", "ballista", _ahead(4.0, -3.0), yaw, own.peer_id)
-	arena.builder._spawn(id + "B", "barricade", _ahead(6.0, 2.0), yaw + PI / 2, own.peer_id)
-	_say("Ballista and barricade placed")
+	arena.builder._spawn(id + "A", "ballista", _ahead(2.0, -3.0), yaw, own.peer_id)
+	arena.builder._spawn(id + "B", "barricade", _ahead(9.0, 0.0), yaw, own.peer_id)
+	_say("Kill zone placed")
 
 func _toggle_upgrades() -> void:
 	var peer := multiplayer.get_unique_id()
@@ -224,7 +225,7 @@ func _process(_delta: float) -> void:
 3  skeleton pack      4  training dummy
 5  fill Essence        6  reset cooldowns
 7  god mode: %s
-8  clear enemies      9  ballista + barricade
+8  clear enemies      9  kill zone
 0  all upgrades: %s
 Backspace  hide
 %s
