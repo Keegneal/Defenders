@@ -4,9 +4,11 @@ Open this project in **Godot 4.6.3** and press **F5**. The included GodotSteam 4
 
 The agreed build direction is **Character → Relic → Awakenings**, with defenses central to each build. **Permanent progression is the foundation; roguelite Awakenings add variation during runs.** See [the design decision](docs/character-relic-awakenings.md) for the roles of each layer and the details still to be designed. The personal card draft now offers the first Blood Awakenings.
 
-**First relic kit: Knight + Blood, playable as the Blood Trial.** Sword hits bleed, and bleeding enemies that die drop Essence motes. **Right mouse** Crimson Sweep, **E** Blood Oath (empower a defense), **Shift** Sanguine Charge, and **R** the Blood Tide ultimate, which spends your Essence to empower you and nearby defenses. The home screen's default **Blood Trial** mode is three waves on two lanes with a choice of three Blood upgrades after waves 1 and 2; one Knight plus one Defense upgrade forms the **Blood Covenant** combo. **Full Siege** keeps the five-wave run. See [Blood relic](docs/blood-relic.md) for numbers, upgrades, co-op rules and tuning.
+**First relic kit: Knight + Blood, playable as the Blood Trial.** Sword hits bleed, and bleeding enemies that die drop Essence motes. **Right mouse** Crimson Sweep, **E** Blood Oath (empower a defense), **Shift** Sanguine Charge, and **R** the Blood Tide ultimate, which spends your Essence to empower you and nearby defenses. The home screen's default **Relic Trial** mode (formerly Blood Trial) is three waves on two lanes with a choice of three Blood upgrades after waves 1 and 2; one Knight plus one Defense upgrade forms the **Blood Covenant** combo. **Full Siege** keeps the five-wave run. See [Blood relic](docs/blood-relic.md) for numbers, upgrades, co-op rules and tuning.
 
 The current local Windows demo is `builds/Defenders-Blood-Demo-2026-11-06.zip`. Extract the entire folder and run **Play Defenders.cmd** with Steam running. Everyone in a party needs this Blood demo revision. Build outputs are local artifacts excluded from Git.
+
+**Second relic: Knight + Death, and the first co-op reaction.** Each player picks their own relic, so a party can mix Blood and Death. Death's sword hits Doom; marked enemies that die drop Souls. **Right mouse** Raise Dead turns corpses into Thralls, and **E** Haunt makes a defense raise the dead around it. When a Blood player's bleeding enemy dies near a Death player's defense or Thrall, it rises as a Blood Thrall that spreads Bleed (**Exsanguinate**). See [Death relic](docs/death-relic.md) and the [relic synergy design](docs/relic-synergy-and-loot.md).
 
 ## Blank terrain workspace
 
@@ -87,7 +89,7 @@ Install the standard Godot 4.6.3 export templates. The **Windows Desktop** prese
 | `scripts/arena/enemy_wave.gd` | Stable enemy pool, simulation, enemy queries and snapshots |
 | `scripts/run_progression.gd` | Wave scaling, personal draft offers and run resets |
 | `scripts/cards/card_catalog.gd` | Awakening IDs, descriptions, categories and owning relic |
-| `scripts/relics/` | Equipped relic hooks and the Blood implementation |
+| `scripts/relics/` | Relic hooks, Blood and Death, party-wide Thralls, and cross-relic reactions |
 | `scripts/player_stats.gd` | Knight base stats and effective stats from run Awakenings |
 | `scripts/defense_builder.gd` | Placement preview and authoritative defense placement, reclaim and simulation |
 | `scripts/combat.gd` | Shared swing cadence, animation rate, input buffer, hit windows and aim assistance |
@@ -112,12 +114,13 @@ To test combat without playing a round, open `scenes/test_scenes/combat_sandbox.
 | --- | --- |
 | 3 | Pack of 5 skeletons that walks at you |
 | 4 | Training dummy: 1000 health, stands still, never attacks |
-| 5 | Fill Essence to 100 |
+| 5 | Fill Essence (or Souls) to 100 |
 | 6 | Reset every cooldown |
 | 7 | God mode on/off (on by default) |
 | 8 | Clear all enemies |
 | 9 | Free kill zone: a ballista beside you and a barricade across the path in its arc |
-| 0 | All Blood upgrades on/off (forms the Covenant) |
+| 0 | All upgrades for your current relic on/off (Blood: forms the Covenant) |
+| - | Switch relic, Blood ↔ Death |
 | Backspace | Hide the sandbox panel |
 
 The panel also shows damage dealt over the last 5 seconds, split by source (knight, bleed, ballista, trap). From a terminal: `godot --path . res://scenes/test_scenes/combat_sandbox.tscn`.
@@ -132,6 +135,8 @@ python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --lifecycle
 python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --defense
 python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --jump
 python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --swing --impaired
+python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --relics --impaired
+& "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/death_relic.gd
 & "C:/path/to/Godot.exe" --headless --path . --script res://tests/prediction_combat.gd
 & "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/jump_behavior.gd
 & "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/defense_behavior.gd

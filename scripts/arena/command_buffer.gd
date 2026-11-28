@@ -40,7 +40,7 @@ func simulate_local(actor: CharacterBody3D, delta: float) -> Array:
 	var attack: Dictionary = arena.melee.take_outgoing_attack()
 	if not attack.is_empty(): command.attack = attack
 	if Session.is_host():
-		actor.simulate(command.motion, command.yaw, delta, command.get("jump", false), command.get("charge", false) and can_charge())
+		actor.simulate(command.motion, command.yaw, delta, command.get("jump", false), command.get("charge", false) and can_charge(actor.peer_id))
 		_last_input[actor.peer_id] = _sequence
 		return []
 	actor.simulate_command(command, delta)
@@ -53,13 +53,13 @@ func simulate_local(actor: CharacterBody3D, delta: float) -> Array:
 func simulate_remote(peer: int, actor: CharacterBody3D, delta: float) -> void:
 	var queue: Array = _queues[peer]
 	if queue.is_empty():
-		actor.simulate(Vector2.ZERO, actor.facing, delta, actor.jump_held(), actor._charge_held and can_charge())
+		actor.simulate(Vector2.ZERO, actor.facing, delta, actor.jump_held(), actor._charge_held and can_charge(peer))
 		return
 	var command: Dictionary = queue.pop_front()
 	if not arena.is_round_over() and command.has("attack"):
 		arena.melee.accept_attack(peer, command.attack.yaw, command.attack.request)
 	var can_move: bool = arena.can_move()
-	actor.simulate(command.motion if can_move else Vector2.ZERO, command.yaw, delta, can_move and command.get("jump", false), command.get("charge", false) and can_charge())
+	actor.simulate(command.motion if can_move else Vector2.ZERO, command.yaw, delta, can_move and command.get("jump", false), command.get("charge", false) and can_charge(peer))
 	_last_input[peer] = command.seq
 
 func reconcile(actor: CharacterBody3D, state: Dictionary) -> void:
@@ -67,8 +67,9 @@ func reconcile(actor: CharacterBody3D, state: Dictionary) -> void:
 	actor.correct_prediction(state, _pending, arena.can_move(), arena.melee.outgoing_attack())
 
 ## Sanguine Charge is a combat ability of the Blood relic.
-func can_charge() -> bool:
-	return arena.round_state == RoundState.DEFENDING and arena.relic_for(0).id() == "blood"
+func can_charge(peer: int = 0) -> bool:
+	if peer == 0: peer = multiplayer.get_unique_id()
+	return arena.round_state == RoundState.DEFENDING and arena.relic_id_for(peer) == "blood"
 
 func sample() -> Dictionary:
 	if not arena.can_move(): return movement_command(Vector2.ZERO)

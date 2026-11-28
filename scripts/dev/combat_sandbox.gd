@@ -6,8 +6,8 @@ extends Node
 ##   3  skeleton pack (5) that walks at you      4  training dummy (stands still, harmless)
 ##   5  fill Essence to 100                       6  reset every cooldown
 ##   7  god mode on/off                           8  clear all enemies
-##   9  free kill zone (ballista + barricade)     0  all Blood upgrades on/off
-##   Backspace  hide this panel
+##   9  free kill zone (ballista + barricade)     0  all relic upgrades on/off
+##   -  switch relic (Blood / Death)              Backspace  hide this panel
 
 const MAIN := preload("res://scenes/main.tscn")
 const PACK_SIZE := 5
@@ -84,6 +84,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_8: _clear_enemies()
 		KEY_9: _place_defenses()
 		KEY_0: _toggle_upgrades()
+		KEY_MINUS: _switch_relic()
 		KEY_BACKSPACE: _panel.visible = not _panel.visible
 		_: return
 	get_viewport().set_input_as_handled()
@@ -157,21 +158,26 @@ func _clear_enemies() -> void:
 		enemy.bleed_remaining = 0.0
 		enemy.update_collision()
 	_dummies.clear()
-	arena.relic_for(0).wounds.clear()
-	arena.relic_for(0).motes.clear()
+	arena.relic_by_id("blood").wounds.clear()
+	arena.relic_by_id("blood").motes.clear()
+	arena.relic_by_id("death").wisps.clear()
+	arena.relic_by_id("death").corpses.clear()
+	arena.thralls.clear()
 	_say("Cleared")
 
 # --- Player tools ---------------------------------------------------------
 
 func _fill_essence() -> void:
-	var relic = arena.relic_for(0)
-	relic.blood[multiplayer.get_unique_id()] = relic.MAX_BLOOD
-	_say("Essence full")
+	var peer := multiplayer.get_unique_id()
+	var relic = arena.relic_for(peer)
+	if relic.id() == "death": relic.souls[peer] = relic.MAX_SOULS
+	else: relic.blood[peer] = relic.MAX_BLOOD
+	_say(str(relic.meter(peer).name).capitalize() + " full")
 
 func _reset_cooldowns() -> void:
 	var peer := multiplayer.get_unique_id()
-	var relic = arena.relic_for(0)
-	relic.harvest_ready.erase(peer)
+	arena.relic_by_id("blood").harvest_ready.erase(peer)
+	arena.relic_by_id("death").raise_ready.erase(peer)
 	arena.abilities.ready_at.erase(peer)
 	var own := _player()
 	own.charge_cooldown = 0.0
@@ -190,9 +196,22 @@ func _place_defenses() -> void:
 func _toggle_upgrades() -> void:
 	var peer := multiplayer.get_unique_id()
 	upgrades = not upgrades
-	arena.progression.picks[peer] = CardCatalog.upgrade_cards("blood") if upgrades else []
+	var relic_id: String = arena.relic_id_for(peer)
+	arena.progression.picks[peer] = CardCatalog.upgrade_cards(relic_id) if upgrades else []
 	arena.progression.apply_upgrades()
-	_say("All Blood upgrades " + ("on" if upgrades else "off"))
+	_say("All %s upgrades " % relic_id.capitalize() + ("on" if upgrades else "off"))
+
+## Solo only: swap the equipped relic mid-session. Upgrades reset; the new meter starts full.
+func _switch_relic() -> void:
+	var peer := multiplayer.get_unique_id()
+	var next := "death" if arena.relic_id_for(peer) == "blood" else "blood"
+	Session.relic = next
+	if Session.players.has(peer): Session.players[peer].relic = next
+	upgrades = false
+	arena.progression.picks[peer] = []
+	arena.progression.apply_upgrades()
+	_fill_essence()
+	_say("Relic: " + next.capitalize())
 
 # --- Damage readout -------------------------------------------------------
 
@@ -227,11 +246,12 @@ func _process(_delta: float) -> void:
 7  god mode: %s
 8  clear enemies      9  kill zone
 0  all upgrades: %s
+-  relic: %s
 Backspace  hide
 %s
 Enemies up: %d
 Damage, last %ds: %d  (%.0f per second)
-%s""" % ["ON" if god_mode else "off", "ON" if upgrades else "off", _last if Time.get_ticks_msec() * 0.001 < _last_until else "", alive, int(WINDOW), total, total / WINDOW, "  ·  ".join(parts) if not parts.is_empty() else "—"]
+%s""" % ["ON" if god_mode else "off", "ON" if upgrades else "off", arena.relic_id_for(multiplayer.get_unique_id()).capitalize(), _last if Time.get_ticks_msec() * 0.001 < _last_until else "", alive, int(WINDOW), total, total / WINDOW, "  ·  ".join(parts) if not parts.is_empty() else "—"]
 
 func _build_panel() -> void:
 	var layer := CanvasLayer.new()

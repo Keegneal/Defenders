@@ -133,7 +133,8 @@ func _draw_crest(c: Vector2, building: bool) -> void:
 
 func _draw_corner_title() -> void:
 	_text(Vector2(28, 40), arena.level_name().split("/")[0].strip_edges().to_upper(), 16, BONE, title_font, HORIZONTAL_ALIGNMENT_LEFT)
-	_text(Vector2(28, 60), arena.relic_for(multiplayer.get_unique_id()).hud_status(multiplayer.get_unique_id()).replace("BLOOD  ·  ", ""), 12, MUTED, null, HORIZONTAL_ALIGNMENT_LEFT)
+	var own = arena.relic_for(multiplayer.get_unique_id())
+	_text(Vector2(28, 60), own.hud_status(multiplayer.get_unique_id()).replace(own.display_name().to_upper() + "  ·  ", ""), 12, MUTED, null, HORIZONTAL_ALIGNMENT_LEFT)
 	if Session.players.size() > 1:
 		_text(Vector2(28, 78), "%d defenders" % Session.players.size(), 12, MUTED, null, HORIZONTAL_ALIGNMENT_LEFT)
 
@@ -146,8 +147,11 @@ func _draw_target(c: Vector2, actor: Node3D) -> void:
 	var bar := Rect2(c + Vector2(-w * 0.5, 8), Vector2(w, 5))
 	draw_rect(bar.grow(1), Color(0, 0, 0, 0.7))
 	draw_rect(Rect2(bar.position, Vector2(w * fraction, 5)), Color("c9a463"))
-	if target.bleed_remaining > 0.0:
-		_text(c + Vector2(0, 30), "BLEEDING", 11, BLOOD_BRIGHT, title_font)
+	var y := 30.0
+	for mark in target.marks:
+		if not target.has_mark(mark): continue
+		_text(c + Vector2(0, y), "BLEEDING" if mark == "bleed" else str(mark).to_upper(), 11, target.MARK_COLORS.get(mark, BONE) if mark != "bleed" else BLOOD_BRIGHT, title_font)
+		y += 14.0
 
 # --- Ability bar and Essence orb --------------------------------------------------
 
@@ -167,18 +171,23 @@ func _draw_bar(c: Vector2, actor: Node3D, peer: int) -> void:
 	draw_rect(Rect2(belt.position, Vector2(belt.size.x * health_fraction, belt.size.y)), Color("b8433a") if health_fraction > 0.3 else BLOOD_BRIGHT.lerp(Color.WHITE, 0.3 * (0.5 + 0.5 * sin(_time * 8.0))))
 	draw_rect(Rect2(belt.position, Vector2(belt.size.x * health_fraction, 2)), Color(1, 1, 1, 0.18))
 	_text(belt.position + Vector2(0, -6), "%d" % actor.health if alive else "FALLEN", 13, BONE, title_font, HORIZONTAL_ALIGNMENT_LEFT)
-	var harvest: float = relic.harvest_cooldown(peer) if relic.has_method("harvest_cooldown") else 0.0
 	var shock: float = maxf(0.0, float(arena.abilities.ready_at.get(peer, 0)) - arena.now()) if Session.is_host() else arena.abilities.client_cooldown
 	var shock_total: float = arena.progression.stats_for(peer).shockwave_cooldown
-	var essence: float = relic.blood_for(peer) if relic.has_method("blood_for") else 0.0
-	var oath_cost: float = relic.OATH_COST if "OATH_COST" in relic else 0.0
+	var accent: Color = relic.accent()
+	var meter: Dictionary = relic.meter(peer)
 	_slot("shock", c + Vector2(-176, 4), "Q", shock / shock_total, shock, alive, STEEL)
-	_slot("sweep", c + Vector2(-104, 4), "RMB", harvest / relic.HARVEST_COOLDOWN, harvest, alive, BLOOD)
-	_slot("oath", c + Vector2(104, 4), "E", 0.0, 0.0, alive and essence >= oath_cost, BLOOD, "%d" % roundi(oath_cost))
-	_slot("charge", c + Vector2(176, 4), "SHIFT", actor.charge_cooldown / actor.CHARGE_COOLDOWN, actor.charge_cooldown, alive, BLOOD)
-	_orb(c + Vector2(0, -6), relic, peer, essence, alive)
+	# The relic's own slots: the first sits left of the orb, the rest to the right.
+	var positions := [Vector2(-104, 4), Vector2(104, 4), Vector2(176, 4)]
+	var slots: Array = relic.ability_slots(peer)
+	for i in range(mini(slots.size(), positions.size())):
+		var slot: Dictionary = slots[i]
+		var cooldown := float(slot.get("cooldown", 0.0))
+		var total := maxf(0.01, float(slot.get("total", 1.0)))
+		var cost := "%d" % roundi(float(slot.cost)) if slot.has("cost") else ""
+		_slot(str(slot.kind), c + positions[i], str(slot.key), cooldown / total, cooldown, alive and bool(slot.get("usable", true)), accent, cost)
+	if not meter.is_empty(): _orb(c + Vector2(0, -6), relic, peer, float(meter.value), alive)
 	if not relic.feedback.is_empty():
-		_text(c + Vector2(0, -92), relic.feedback, 15, BLOOD_BRIGHT, title_font)
+		_text(c + Vector2(0, -92), relic.feedback, 15, accent.lightened(0.25), title_font)
 
 func _slot(kind: String, c: Vector2, key: String, fraction: float, seconds: float, usable: bool, accent: Color, cost := "") -> void:
 	var ready := usable and seconds <= 0.0
@@ -210,11 +219,12 @@ func _key_plate(c: Vector2, key: String, lit: bool) -> void:
 ## Build phase (Blood Trial): the Essence orb beside the build panel, previewing what the selected defense drains.
 func _draw_build_purse(c: Vector2, peer: int) -> void:
 	var relic = arena.relic_for(peer)
-	if not relic.has_method("blood_for"): return
-	var essence: float = relic.blood_for(peer)
+	var meter: Dictionary = relic.meter(peer)
+	if meter.is_empty(): return
+	var essence := float(meter.value)
 	var cost := float(arena.builder.cost_of(arena.builder.selected)) if arena.builder.is_building() else 0.0
 	_orb(c, relic, peer, essence, true, cost)
-	var label := "BLOOD"
+	var label := str(meter.name)
 	var color := MUTED
 	if cost > 0.0:
 		label = "−%d  →  %d" % [roundi(cost), roundi(essence - cost)] if essence >= cost else "NEED %d" % roundi(cost)
@@ -223,24 +233,31 @@ func _draw_build_purse(c: Vector2, peer: int) -> void:
 
 func _orb(c: Vector2, relic: Node, peer: int, essence: float, alive: bool, build_cost := -1.0) -> void:
 	var build := build_cost >= 0.0
-	var tide: float = relic.tide_for(peer) if relic.has_method("tide_for") and not build else 0.0
-	var tide_total: float = relic.TIDE_BASE + relic.TIDE_BONUS if "TIDE_BASE" in relic else 1.0
-	var threshold: float = relic.TIDE_MIN / relic.MAX_BLOOD if "TIDE_MIN" in relic else 0.5
-	var level := clampf(tide / tide_total if tide > 0.0 else essence / relic.MAX_BLOOD, 0.0, 1.0)
-	var ready := alive and tide <= 0.0 and level >= threshold and not build
+	var meter: Dictionary = relic.meter(peer)
+	var top_value := maxf(1.0, float(meter.get("max", 100.0)))
+	var tide: float = float(meter.get("active", 0.0)) if not build else 0.0
+	var tide_total: float = maxf(0.01, float(meter.get("active_max", 1.0)))
+	var threshold: float = float(meter.get("threshold", -1.0))
+	var has_ultimate := threshold >= 0.0
+	var level := clampf(tide / tide_total if tide > 0.0 else essence / top_value, 0.0, 1.0)
+	var ready := has_ultimate and alive and tide <= 0.0 and level >= threshold and not build
+	# Liquid colours follow the relic: Blood stays as drawn, other relics tint from their accent.
+	var liquid: Color = BLOOD if relic.id() == "blood" else relic.accent()
+	var liquid_dark: Color = BLOOD_DARK if relic.id() == "blood" else relic.accent().darkened(0.8)
+	var liquid_bright: Color = BLOOD_BRIGHT if relic.id() == "blood" else relic.accent().lightened(0.3)
 	if not build:
 		if ready and not _was_ready.get("tide", true): _ready_flash["tide"] = 0.6
 		_was_ready["tide"] = ready
 	if ready or tide > 0.0:
 		var pulse := 0.5 + 0.5 * sin(_time * (6.0 if tide > 0.0 else 3.0))
-		for i in range(4): draw_circle(c, ORB + 4 + i * 4, Color(BLOOD_BRIGHT, (0.12 - i * 0.025) * (0.6 + 0.4 * pulse)))
+		for i in range(4): draw_circle(c, ORB + 4 + i * 4, Color(liquid_bright, (0.12 - i * 0.025) * (0.6 + 0.4 * pulse)))
 	draw_circle(c, ORB + 5, IRON)
 	draw_circle(c, ORB, Color("0b0507"))
 	# Liquid: horizontal strips clipped to the glass, darker toward the bottom, under a moving surface line.
 	var surface := c.y + ORB - 2.0 * ORB * level
-	var top := BLOOD_BRIGHT if tide > 0.0 else BLOOD
+	var top := liquid_bright if tide > 0.0 else liquid
 	if level > 0.01:
-		_orb_fill(c, surface, c.y + ORB, func(y: float) -> Color: return BLOOD_DARK.lerp(top, clampf(1.0 - (y - (c.y - ORB)) / (2.0 * ORB), 0.0, 1.0) * 0.9 + 0.1))
+		_orb_fill(c, surface, c.y + ORB, func(y: float) -> Color: return liquid_dark.lerp(top, clampf(1.0 - (y - (c.y - ORB)) / (2.0 * ORB), 0.0, 1.0) * 0.9 + 0.1))
 		var line := PackedVector2Array()
 		var half := _orb_half(c, surface)
 		for i in range(25):
@@ -251,30 +268,32 @@ func _orb(c: Vector2, relic: Node, peer: int, essence: float, alive: bool, build
 		if line.size() >= 2: draw_polyline(line, top.lerp(Color.WHITE, 0.25), 2.0, true)
 	if build and build_cost > 0.0:
 		# The slice the selected defense would spend: pale and pulsing when affordable, a red rim when not.
-		var after := clampf((essence - build_cost) / relic.MAX_BLOOD, 0.0, 1.0)
+		var after := clampf((essence - build_cost) / top_value, 0.0, 1.0)
 		if essence >= build_cost: _orb_band(c, after, level, Color(1.0, 0.86, 0.8, 0.28 + 0.14 * sin(_time * 5.0)))
 		else: draw_arc(c, ORB + 2, 0, TAU, 72, Color(BLOOD_BRIGHT, 0.55 + 0.45 * sin(_time * 7.0)), 5.0, true)
 	if tide > 0.0:
 		for i in range(3):
 			var a := _time * (2.0 + i) + i * 2.1
 			draw_arc(c, ORB * (0.35 + i * 0.2), a, a + 1.4, 16, Color(1, 0.75, 0.6, 0.35), 2.0, true)
-	# Threshold notches where the Tide becomes available.
-	var notch_y := c.y + ORB - 2.0 * ORB * threshold
-	var dx := sqrt(maxf(0.0, ORB * ORB - pow(notch_y - c.y, 2)))
-	draw_line(Vector2(c.x - dx - 7, notch_y), Vector2(c.x - dx + 5, notch_y), BRONZE, 2.0)
-	draw_line(Vector2(c.x + dx - 5, notch_y), Vector2(c.x + dx + 7, notch_y), BRONZE, 2.0)
-	draw_line(Vector2(c.x - dx + 6, notch_y), Vector2(c.x + dx - 6, notch_y), Color(BRONZE, 0.18), 1.0)
+	# Threshold notches where the ultimate becomes available.
+	if has_ultimate:
+		var notch_y := c.y + ORB - 2.0 * ORB * threshold
+		var dx := sqrt(maxf(0.0, ORB * ORB - pow(notch_y - c.y, 2)))
+		draw_line(Vector2(c.x - dx - 7, notch_y), Vector2(c.x - dx + 5, notch_y), BRONZE, 2.0)
+		draw_line(Vector2(c.x + dx - 5, notch_y), Vector2(c.x + dx + 7, notch_y), BRONZE, 2.0)
+		draw_line(Vector2(c.x - dx + 6, notch_y), Vector2(c.x + dx - 6, notch_y), Color(BRONZE, 0.18), 1.0)
 	# Glass and rim.
 	draw_arc(c, ORB - 9, deg_to_rad(200), deg_to_rad(250), 12, Color(1, 1, 1, 0.22), 4.0, true)
 	var flash: float = _ready_flash.get("tide", 0.0)
-	draw_arc(c, ORB + 2, 0, TAU, 72, BRONZE.lerp(BLOOD_BRIGHT, 0.5) if ready else BRONZE, 4.0 + flash * 8.0, true)
+	draw_arc(c, ORB + 2, 0, TAU, 72, BRONZE.lerp(liquid_bright, 0.5) if ready else BRONZE, 4.0 + flash * 8.0, true)
 	draw_arc(c, ORB + 7, 0, TAU, 72, BRONZE_DIM, 1.5, true)
 	if tide > 0.0:
-		_text(c + Vector2(0, 2), "TIDE", 13, BONE, title_font)
+		_text(c + Vector2(0, 2), str(meter.get("active_name", "")), 13, BONE, title_font)
 		_text(c + Vector2(0, 22), "%.1f" % tide, 18, BONE, title_font)
 	else:
 		_text(c + Vector2(0, 10), "%d" % roundi(essence), 26, BONE, title_font)
-	if not build: _key_plate(c + Vector2(0, ORB + 6), "R", ready)
+	if not build and has_ultimate: _key_plate(c + Vector2(0, ORB + 6), "R", ready)
+	elif not build: _text(c + Vector2(0, ORB + 10), str(meter.get("name", "")), 10, MUTED, title_font)
 
 ## Half the width of the orb's glass at height y.
 func _orb_half(c: Vector2, y: float) -> float:
@@ -318,6 +337,19 @@ func _icon(kind: String, c: Vector2, color: Color) -> void:
 				var a := deg_to_rad(-30 + 240.0 * i / 12.0)
 				drop.append(c + Vector2(0, 3) + Vector2(cos(a), sin(a)) * 6.0)
 			draw_colored_polygon(drop, color)
+		"raise":
+			# A hand rising from a grave line.
+			draw_line(c + Vector2(-14, 12), c + Vector2(14, 12), color, 3.0, true)
+			draw_rect(Rect2(c + Vector2(-5, -2), Vector2(10, 13)), color)
+			for i in range(4):
+				var x := -5.0 + i * 3.3
+				draw_line(c + Vector2(x + 1, -2), c + Vector2(x + 1 + (i - 1.5) * 1.2, -12 + absf(i - 1.5) * 2.5), color, 2.5, true)
+		"haunt":
+			var ward := PackedVector2Array([c + Vector2(-13, -13), c + Vector2(13, -13), c + Vector2(12, 3), c + Vector2(0, 15), c + Vector2(-12, 3)])
+			_outline(ward, color, 2.5)
+			draw_circle(c + Vector2(0, -2), 6.5, color)
+			draw_circle(c + Vector2(-2.4, -3), 1.6, IRON)
+			draw_circle(c + Vector2(2.4, -3), 1.6, IRON)
 		"charge":
 			for i in range(3):
 				var x := -12.0 + i * 9.0
@@ -329,6 +361,12 @@ func _draw_sockets(origin: Vector2, peer: int) -> void:
 	var picks: Array = arena.progression.picks.get(peer, [])
 	if not arena.is_trial():
 		if not picks.is_empty(): _text(origin + Vector2(0, 40), "%d Awakenings" % picks.size(), 13, MUTED, title_font, HORIZONTAL_ALIGNMENT_LEFT)
+		return
+	if arena.relic_for(peer).id() != "blood":
+		var names: Array[String] = []
+		for card in picks: names.append(CardCatalog.title(str(card)))
+		_text(origin + Vector2(-2, -6), "UPGRADES", 13, MUTED, title_font, HORIZONTAL_ALIGNMENT_LEFT)
+		_text(origin + Vector2(-2, 14), ", ".join(names) if not names.is_empty() else "none yet", 12, BONE if not names.is_empty() else MUTED, title_font, HORIZONTAL_ALIGNMENT_LEFT, 320.0)
 		return
 	var knight := ""
 	var defense := ""

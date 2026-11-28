@@ -64,7 +64,6 @@ var tide_left: Dictionary = {} # peer -> seconds of Blood Tide remaining
 var tides: Dictionary = {} # peer -> latest cast {"serial", "p"} for the pulse effect
 var bursts: Dictionary = {} # serial -> {"p", "kind", "left"}: Blood Echo, Covenant and spread effects
 var client_harvest_cooldown := 0.0
-var feedback := ""
 var _feedback_left := 0.0
 var _mote_serial := 0
 var _harvest_serial := 0
@@ -89,6 +88,22 @@ func id() -> String:
 func display_name() -> String:
 	return "Blood"
 
+func accent() -> Color:
+	return Color("d6233f")
+
+func meter(peer: int) -> Dictionary:
+	return {"name": "BLOOD", "value": blood_for(peer), "max": MAX_BLOOD, "threshold": TIDE_MIN / MAX_BLOOD, "active": tide_for(peer), "active_max": TIDE_BASE + TIDE_BONUS, "active_name": "TIDE"}
+
+func ability_slots(peer: int) -> Array:
+	var actor = arena.actors.get(peer)
+	var charge: float = actor.charge_cooldown if actor else 0.0
+	var total: float = actor.CHARGE_COOLDOWN if actor else 1.0
+	return [
+		{"kind": "sweep", "key": "RMB", "cooldown": harvest_cooldown(peer), "total": HARVEST_COOLDOWN},
+		{"kind": "oath", "key": "E", "cost": OATH_COST, "usable": blood_for(peer) >= OATH_COST},
+		{"kind": "charge", "key": "SHIFT", "cooldown": charge, "total": total},
+	]
+
 func hud_status(peer: int) -> String:
 	return "%s  ·  Bleed %d/s  ·  Ballistas +%d%%" % [display_name().to_upper(), bleed_damage(peer), roundi(defense_damage_bonus(peer) * 100)]
 
@@ -96,7 +111,7 @@ func has_upgrade(peer: int, card: String) -> bool:
 	return arena.progression.stacks(peer, card) > 0
 
 func covenant(peer: int) -> bool:
-	return CardCatalog.has_covenant(arena.progression.picks.get(peer, []))
+	return serves(peer) and CardCatalog.has_covenant(arena.progression.picks.get(peer, []))
 
 func bleed_damage(peer: int) -> int:
 	return BLEED_DPS + 2 * arena.progression.stacks(peer, "deep_wounds")
@@ -135,7 +150,7 @@ func refund(peer: int, amount: int) -> void:
 
 ## Starting Essence, once per player per run.
 func grant_start(peer: int) -> void:
-	if not Session.is_host() or not arena.is_trial() or granted.has(peer) or not arena.actors.has(peer): return
+	if not Session.is_host() or not arena.is_trial() or granted.has(peer) or not arena.actors.has(peer) or not serves(peer): return
 	granted[peer] = true
 	floored[peer] = arena.round_serial
 	var lift := maxf(0.0, arena.trial_start_blood - blood_for(peer))
@@ -145,7 +160,7 @@ func grant_start(peer: int) -> void:
 ## Each later build phase lifts low balances to the floor, once per wave.
 func begin_build_phase() -> void:
 	if not Session.is_host() or not arena.is_trial(): return
-	for peer in arena.actors:
+	for peer in peers():
 		if not granted.has(peer):
 			grant_start(peer)
 			continue
@@ -183,6 +198,7 @@ func apply_bleed(enemy: Node, peer: int, extra_duration: float = 0.0) -> void:
 		"dps": bleed_damage(peer),
 	}
 	_update_marker(enemy, sources)
+	enemy.set_mark("bleed", enemy.bleed_remaining, peer)
 
 func on_shockwave_hit(enemy: Node, peer: int) -> void:
 	var count: int = arena.progression.stacks(peer, "blood_tide")
@@ -293,7 +309,7 @@ func _simulate_motes(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not Session.started or Session.overlay_active or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return
-	if arena.builder.is_building(): return
+	if arena.builder.is_building() or not serves(multiplayer.get_unique_id()): return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		harvest_local()
 		get_viewport().set_input_as_handled()
@@ -320,7 +336,7 @@ func accept_harvest(peer: int, yaw: float, epoch: int) -> bool:
 	if not Session.is_host() or not Session.started or arena.round_state != RoundState.DEFENDING: return false
 	if epoch != arena.round_serial or not is_finite(yaw): return false
 	var actor = arena.actors.get(peer)
-	if not actor or actor.health <= 0 or actor.cast_remaining > 0 or harvest_cooldown(peer) > 0.0: return false
+	if not actor or actor.health <= 0 or actor.cast_remaining > 0 or harvest_cooldown(peer) > 0.0 or not serves(peer): return false
 	yaw = wrapf(yaw, -PI, PI)
 	_harvest_serial += 1
 	harvest_ready[peer] = arena.now() + HARVEST_COOLDOWN
@@ -413,7 +429,7 @@ func request_oath(defense_id: String, epoch: int) -> void:
 
 func accept_oath(peer: int, defense_id: String, epoch: int) -> bool:
 	if not Session.is_host() or not Session.started or arena.round_state != RoundState.DEFENDING: return false
-	if epoch != arena.round_serial or blood_for(peer) < OATH_COST: return false
+	if epoch != arena.round_serial or blood_for(peer) < OATH_COST or not serves(peer): return false
 	var actor = arena.actors.get(peer)
 	var defense = arena.builder.placed.get(defense_id)
 	if not actor or actor.health <= 0 or not defense or defense.health <= 0: return false
@@ -428,6 +444,7 @@ func accept_oath(peer: int, defense_id: String, epoch: int) -> bool:
 	for target in bound:
 		target.oath_remaining = OATH_DURATION
 		target.oath_peer = peer
+		target.oath_relic = self
 	return true
 
 func on_defense_hit(defense: Node, enemy: Node) -> void:
@@ -451,7 +468,7 @@ func absorb_defense_hit(defense: Node, attacker: Node, _amount: int) -> bool:
 # --- Ability 3: Sanguine Charge (hits) ------------------------------------
 
 func _simulate_charges() -> void:
-	for peer in arena.actors:
+	for peer in peers():
 		var actor = arena.actors[peer]
 		var record: Dictionary = _charge_hits.get(peer, {})
 		if actor.health <= 0: continue
@@ -519,7 +536,7 @@ func request_tide(epoch: int) -> void:
 func accept_tide(peer: int, epoch: int) -> bool:
 	if not Session.is_host() or not Session.started or arena.round_state != RoundState.DEFENDING or epoch != arena.round_serial: return false
 	var actor = arena.actors.get(peer)
-	if not actor or actor.health <= 0 or tide_for(peer) > 0.0 or blood_for(peer) < TIDE_MIN: return false
+	if not actor or actor.health <= 0 or tide_for(peer) > 0.0 or blood_for(peer) < TIDE_MIN or not serves(peer): return false
 	var spent := blood_for(peer)
 	blood[peer] = 0.0
 	arena.wave_stats.note_blood("tide", spent)

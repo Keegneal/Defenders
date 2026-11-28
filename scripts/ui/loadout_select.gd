@@ -1,6 +1,6 @@
 extends PanelContainer
 ## Home-screen character and relic choice. Locked entries preview future content.
-## The choice is stored on Session; gameplay still equips everyone as Knight + Blood.
+## The choice is stored on Session and travels to the host in the lobby roster, so a party can mix relics.
 
 signal changed
 
@@ -12,12 +12,12 @@ const CHARACTERS := [
 ]
 const RELICS := [
 	{"id": "blood", "name": "BLOOD", "role": "Bleed and punish", "text": "Your hits bleed; bleeding kills drop Blood Essence. Crimson Sweep (RMB), Blood Oath (E) on a defense, Sanguine Charge (Shift), and the Blood Tide ultimate (R).", "accent": "ee8497", "emblem": "drop"},
-	{"id": "", "name": "DEATH", "role": "Coming soon", "emblem": "lock"},
+	{"id": "death", "name": "DEATH", "role": "Raise the fallen", "text": "Your hits Doom; marked enemies that die drop Souls. Raise Dead (RMB) turns fresh corpses into Thralls, Haunt (E) makes a defense raise the dead around it. With a Blood ally, bleeding deaths near your defenses rise as Blood Thralls (Exsanguinate).", "accent": "8fe3b5", "emblem": "skull"},
 	{"id": "", "name": "LOCKED", "role": "Coming soon", "emblem": "lock"},
 ]
 
 const MODES := [
-	{"id": "trial", "name": "BLOOD TRIAL", "role": "3 waves · 2 lanes · Blood upgrades"},
+	{"id": "trial", "name": "RELIC TRIAL", "role": "3 waves · 2 lanes · relic upgrades"},
 	{"id": "", "name": "FULL SIEGE", "role": "5 waves · 3 lanes · all Awakenings"},
 ]
 
@@ -205,5 +205,5 @@ func _update_details() -> void:
 	var power := _entry(RELICS, relic)
 	details.text = "%s · %s RELIC\n%s\n%s" % [hero.name, power.name, hero.text, power.text]
 	Session.character = character
-	Session.relic = relic
+	Session.set_relic(relic)
 	changed.emit()

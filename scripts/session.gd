@@ -7,7 +7,9 @@ signal ended
 signal invite_picker_requested
 
 const MAX_PLAYERS := 4
-const PROTOCOL := "defenders-blood-trial-2"
+const PROTOCOL := "defenders-relics-1"
+## Relics a player may bring. The host rejects anything else and falls back to Blood.
+const RELICS := ["blood", "death"]
 const DEFAULT_PORT := 7777
 
 var players: Dictionary = {}
@@ -15,7 +17,7 @@ var active := false
 var started := false
 var transport := ""
 var player_name := "Defender"
-# Local loadout from the home screen. Every defender is still equipped as Knight + Blood.
+# Local loadout from the home screen. Each player's relic travels in their lobby entry.
 var character := "knight"
 var relic := "blood"
 ## "trial": the three-wave, two-lane Blood Trial prototype. "" keeps the full five-wave siege.
@@ -74,6 +76,28 @@ func set_message(text: String) -> void:
 func _clean_name(value: String) -> String:
 	var clean := value.strip_edges().replace("\n", " ").replace("\r", " ").replace("\t", " ").left(24)
 	return clean if not clean.is_empty() else "Defender"
+
+func _clean_relic(value: String) -> String:
+	return value if RELICS.has(value) else "blood"
+
+## Choose this player's relic. In a lobby that has not started, the host's roster updates too.
+func set_relic(value: String) -> void:
+	relic = _clean_relic(value)
+	if not active or started: return
+	if is_host():
+		var id := multiplayer.get_unique_id()
+		if players.has(id):
+			players[id].relic = relic
+			_broadcast_lobby()
+	else:
+		_update_relic.rpc_id(1, relic)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _update_relic(value: String) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not is_host() or started or not players.has(id): return
+	players[id].relic = _clean_relic(value)
+	_broadcast_lobby()
 
 func host_local(port: int = DEFAULT_PORT, solo: bool = false) -> void:
 	if active or busy:
@@ -257,7 +281,7 @@ func _activate_host(peer: MultiplayerPeer) -> void:
 	active = true
 	busy = false
 	_deadline = 0.0
-	players = {1: {"name": _clean_name(player_name)}}
+	players = {1: {"name": _clean_name(player_name), "relic": _clean_relic(relic)}}
 	set_message("Party created. Invite friends or begin the defense.")
 	changed.emit()
 
@@ -270,14 +294,14 @@ func _activate_client(peer: MultiplayerPeer) -> void:
 	changed.emit()
 
 func _connected() -> void:
-	_register.rpc_id(1, _clean_name(player_name), PROTOCOL)
+	_register.rpc_id(1, _clean_name(player_name), PROTOCOL, _clean_relic(relic))
 
 func _peer_connected(id: int) -> void:
 	if is_host():
 		_unregistered[id] = Time.get_ticks_msec() * 0.001 + 8.0
 
 @rpc("any_peer", "call_remote", "reliable")
-func _register(display_name: String, protocol: String) -> void:
+func _register(display_name: String, protocol: String, relic_id: String = "blood") -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -287,7 +311,7 @@ func _register(display_name: String, protocol: String) -> void:
 		multiplayer.multiplayer_peer.disconnect_peer(id)
 		return
 	_unregistered.erase(id)
-	players[id] = {"name": _clean_name(display_name)}
+	players[id] = {"name": _clean_name(display_name), "relic": _clean_relic(relic_id)}
 	_broadcast_lobby()
 	set_message("%s joined the party." % players[id].name)
 

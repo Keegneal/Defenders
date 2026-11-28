@@ -11,6 +11,8 @@ var _active := false
 var _objective_start := 0
 var _blood: Dictionary = {} # kind -> amount, summed over players
 var _built: Dictionary = {} # defense kind -> count placed this build phase
+var _reactions: Dictionary = {} # reaction id -> times it triggered this wave
+var _thralls: Dictionary = {} # thrall kind -> raised this wave
 var _snapshot_max := 0
 var _snapshot_total := 0
 var _snapshot_count := 0
@@ -26,6 +28,8 @@ func begin_build() -> void:
 func begin_wave() -> void:
 	_active = true
 	_objective_start = int(arena.objective.health)
+	_reactions.clear()
+	_thralls.clear()
 	_snapshot_max = 0
 	_snapshot_total = 0
 	_snapshot_count = 0
@@ -35,6 +39,12 @@ func begin_wave() -> void:
 
 func note_blood(kind: String, amount: float) -> void:
 	if Session.is_host() and amount != 0.0: _blood[kind] = float(_blood.get(kind, 0.0)) + amount
+
+func note_reaction(kind: String) -> void:
+	if Session.is_host(): _reactions[kind] = int(_reactions.get(kind, 0)) + 1
+
+func note_thrall(kind: String) -> void:
+	if Session.is_host(): _thralls[kind] = int(_thralls.get(kind, 0)) + 1
 
 func note_built(kind: String, change: int) -> void:
 	if Session.is_host(): _built[kind] = int(_built.get(kind, 0)) + change
@@ -90,6 +100,9 @@ func finish(result: String) -> Dictionary:
 		"defenses_standing": standing,
 		"blood": _rounded(_blood),
 		"blood_now": _balances(),
+		"relics": _relics_by_peer(),
+		"reactions": _reactions.duplicate(),
+		"thralls_raised": _thralls.duplicate(),
 		"snapshot_bytes_max": _snapshot_max,
 		"snapshot_bytes_avg": _snapshot_total / maxi(1, _snapshot_count),
 		"physics_ms_max": snappedf(_physics_max, 0.01),
@@ -110,6 +123,11 @@ func _rounded(values: Dictionary) -> Dictionary:
 
 func _balances() -> Dictionary:
 	var out := {}
-	var relic = arena.relic_for(0)
-	for peer in arena.actors: out[str(peer)] = roundi(relic.blood_for(peer)) if relic.has_method("blood_for") else 0
+	# Each player's relic resource (Blood Essence or Souls).
+	for peer in arena.actors: out[str(peer)] = roundi(float(arena.relic_for(peer).meter(peer).get("value", 0.0)))
+	return out
+
+func _relics_by_peer() -> Dictionary:
+	var out := {}
+	for peer in arena.actors: out[str(peer)] = arena.relic_id_for(peer)
 	return out

@@ -4,6 +4,10 @@ const MAX_HEALTH := 180
 const ROUTE_LOOKAHEAD := 1.2
 const DEFENDER_RADIUS := 0.34
 signal struck_player(actor: CharacterBody3D, amount: int)
+## Host: this enemy's health reached zero. Its marks are still on it, so relics can read them.
+signal died(enemy: CharacterBody3D, source: String)
+## Colours for the ground ring of each mark. A mark without an entry is still tracked, just not drawn.
+const MARK_COLORS := {"bleed": Color("ee526d"), "doom": Color("8fe3b5")}
 @export var max_health := MAX_HEALTH
 @export var player_damage := 12
 @export_node_path("Path3D") var route_path: NodePath
@@ -47,13 +51,19 @@ var _sidestep_left := 0.0
 var _sidestep_side := 1.0
 var _sidestep_direction := Vector3.ZERO
 var _on_route := false # Walking the lane rather than fighting or queueing at a target.
-var bleed_remaining := 0.0
+## Shared marks any relic can read or apply: id -> {"left": seconds, "peer": who applied it last}.
+## Only "left" is replicated; source peers stay on the host.
+var marks: Dictionary = {}
+## Bleed is the Blood relic's mark. Kept as a property so existing code reads it unchanged.
+var bleed_remaining: float:
+	get: return mark_left("bleed")
+	set(value): set_mark("bleed", value)
 var _defense_stall := 0.0 # seconds engaged on a defense without being able to hit it
 var _ignored_defense: Node = null # a defense this body gave up on reaching
 var _ignore_left := 0.0
 var killed_by := "" # host: what landed the killing blow (wave stats)
 var damage_by: Dictionary = {} # host: source -> damage dealt this wave
-var _bleed_marker: MeshInstance3D
+var _mark_rings: Dictionary = {} # mark id -> MeshInstance3D
 var _animation: AnimationPlayer
 var _clips: Dictionary = {}
 var _clip_until := 0.0
@@ -61,8 +71,8 @@ var _shown_active := false
 var _shown_dead := false
 var _shown_windup := false
 var _last_render_position := Vector3.ZERO
-static var _bleed_mesh: TorusMesh
-static var _bleed_material: StandardMaterial3D
+static var _mark_mesh: TorusMesh
+static var _mark_materials: Dictionary = {}
 static var _tinted_materials: Dictionary = {}
 
 func _ready() -> void:
@@ -99,27 +109,73 @@ func _ready() -> void:
 				_tinted_materials[key] = tinted
 			piece.material_override = _tinted_materials[key]
 	_setup_animation()
-	if _bleed_mesh == null:
-		_bleed_mesh = TorusMesh.new()
-		_bleed_mesh.inner_radius = 0.54
-		_bleed_mesh.outer_radius = 0.62
-		_bleed_mesh.rings = 16
-		_bleed_mesh.ring_segments = 6
-		_bleed_material = StandardMaterial3D.new()
-		_bleed_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_bleed_material.albedo_color = Color("ee526d")
-	_bleed_marker = MeshInstance3D.new()
-	_bleed_marker.name = "BleedMarker"
-	_bleed_marker.mesh = _bleed_mesh
-	_bleed_marker.material_override = _bleed_material
-	_bleed_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bleed_marker.position.y = 0.06
-	_bleed_marker.visible = false
-	add_child(_bleed_marker)
+	if _mark_mesh == null:
+		_mark_mesh = TorusMesh.new()
+		_mark_mesh.inner_radius = 0.54
+		_mark_mesh.outer_radius = 0.62
+		_mark_mesh.rings = 16
+		_mark_mesh.ring_segments = 6
+	var ring_index := 0
+	for id in MARK_COLORS:
+		if not _mark_materials.has(id):
+			var material := StandardMaterial3D.new()
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			material.albedo_color = MARK_COLORS[id]
+			_mark_materials[id] = material
+		var ring := MeshInstance3D.new()
+		ring.name = "BleedMarker" if id == "bleed" else "%sMarker" % str(id).capitalize()
+		ring.mesh = _mark_mesh
+		ring.material_override = _mark_materials[id]
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Nested rings, so two marks on one enemy both read.
+		ring.position.y = 0.06 + ring_index * 0.02
+		ring.scale = Vector3.ONE * (1.0 + ring_index * 0.22)
+		ring.visible = false
+		add_child(ring)
+		_mark_rings[id] = ring
+		ring_index += 1
 	reset_for_round()
 
+## Seconds left on a mark (0 when absent).
+func mark_left(id: String) -> float:
+	return float(marks[id].left) if marks.has(id) else 0.0
+
+func has_mark(id: String) -> bool:
+	return mark_left(id) > 0.0
+
+func has_any_mark() -> bool:
+	for id in marks:
+		if float(marks[id].left) > 0.0: return true
+	return false
+
+## The player who applied a mark most recently (host only; 0 when unknown).
+func mark_peer(id: String) -> int:
+	return int(marks[id].get("peer", 0)) if marks.has(id) else 0
+
+## Sets a mark's remaining time; 0 or less removes it. peer < 0 keeps the previous source.
+func set_mark(id: String, seconds: float, peer: int = -1) -> void:
+	if seconds <= 0.0:
+		marks.erase(id)
+		return
+	var source := peer if peer >= 0 else mark_peer(id)
+	marks[id] = {"left": seconds, "peer": source}
+
+## Applies a mark for at least this long; a longer mark already in place is kept.
+func apply_mark(id: String, seconds: float, peer: int) -> void:
+	set_mark(id, maxf(seconds, mark_left(id)), peer)
+
+func clear_marks() -> void:
+	marks.clear()
+
+## Host: marks tick down on their own unless a relic owns their timing (Blood sets bleed itself).
+func tick_marks(delta: float, skip: Array = []) -> void:
+	for id in marks.keys():
+		if id in skip: continue
+		marks[id].left = float(marks[id].left) - delta
+		if float(marks[id].left) <= 0.0: marks.erase(id)
+
 func reset_for_round() -> void:
-	bleed_remaining = 0.0
+	marks.clear()
 	killed_by = ""
 	damage_by.clear()
 	_defense_stall = 0.0
@@ -168,7 +224,7 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
 	_overlay.albedo_color.a = minf(0.85, _flash * 8.0)
 	if _remote:
-		bleed_remaining = maxf(0.0, bleed_remaining - delta)
+		tick_marks(delta)
 		_visible_windup = maxf(0.0, _visible_windup - delta)
 		position = position.lerp(_target, 1.0 - exp(-15.0 * delta))
 		facing = lerp_angle(facing, _yaw, 1.0 - exp(-15.0 * delta))
@@ -178,8 +234,10 @@ func _process(delta: float) -> void:
 	if _animation: _update_animation(delta, winding)
 	else: body.scale.y = lerpf(body.scale.y, (0.88 if winding else 1.0) if health > 0 else 0.12, 1.0 - exp(-10.0 * delta))
 	title.text = "%s  %d / %d" % [display_name.to_upper(),health,max_health] if health > 0 else "DEFEATED"
-	if bleed_remaining > 0.0 and health > 0: title.text += " · BLEED"
-	_bleed_marker.visible = active and health > 0 and bleed_remaining > 0.0
+	if health > 0:
+		for id in marks:
+			if float(marks[id].left) > 0.0: title.text += " · " + str(id).to_upper()
+	for id in _mark_rings: _mark_rings[id].visible = active and health > 0 and has_mark(id)
 	title.visible = not hide_full_health_label or (health>0 and health<max_health)
 	title.modulate = Color("f2b78b") if health > 0 else Color("a4c8c5")
 
@@ -363,9 +421,15 @@ func damage(amount: int, source := "knight") -> void:
 		_melee.reset()
 		deaths += 1
 		update_collision()
+		died.emit(self, source)
 
 func snapshot() -> Dictionary:
-	return {"p": position, "y": facing, "hp": health, "deaths": deaths, "active": active, "waypoint": waypoint, "windup": _melee.windup_left, "bleed": bleed_remaining}
+	return {"p": position, "y": facing, "hp": health, "deaths": deaths, "active": active, "waypoint": waypoint, "windup": _melee.windup_left, "m": _mark_snapshot()}
+
+func _mark_snapshot() -> Dictionary:
+	var out := {}
+	for id in marks: out[id] = snappedf(float(marks[id].left), 0.05)
+	return out
 
 func apply_snapshot(state: Dictionary) -> void:
 	_remote = true
@@ -376,7 +440,9 @@ func apply_snapshot(state: Dictionary) -> void:
 	active = state.active
 	waypoint = state.waypoint
 	_visible_windup = float(state.get("windup", 0.0))
-	bleed_remaining = float(state.get("bleed", 0.0))
+	var shown: Dictionary = state.get("m", {})
+	marks.clear()
+	for id in shown: marks[id] = {"left": float(shown[id]), "peer": 0}
 	update_collision()
 
 func reset_interpolation() -> void:

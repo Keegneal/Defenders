@@ -1,6 +1,9 @@
 class_name Relic
 extends Node
-## Hooks for the equipped relic. Arena advances effects in the host simulation.
+## Hooks for one relic. Arena keeps one instance per relic and asks relic_for(peer) which one a
+## player has equipped, so a party can mix relics. Arena advances effects in the host simulation.
+## Party-wide hooks (on_enemy_death) reach every relic, whoever caused the event: that is how one
+## player's relic reacts to another player's marks. See docs/relic-synergy-and-loot.md.
 
 @onready var arena: Node = get_parent()
 
@@ -9,6 +12,37 @@ func id() -> String:
 
 func display_name() -> String:
 	return ""
+
+## Does this player have this relic equipped?
+func serves(peer: int) -> bool:
+	return arena.relic_for(peer) == self
+
+## Connected players who have this relic equipped.
+func peers() -> Array:
+	return arena.actors.keys().filter(func(peer): return serves(peer))
+
+## Host, every relic: an enemy died, from any source. Its marks are still on it.
+func on_enemy_death(_enemy: Node, _source: String) -> void:
+	pass
+
+# --- HUD: what the drawn ability bar shows for this relic. ---
+
+## Colour for this relic's meter, slots and effects.
+func accent() -> Color:
+	return Color("86d4e3")
+
+## The relic's resource meter: {"name", "value", "max", "threshold" (0..1, where R becomes ready; -1 for none),
+## "active" (seconds an ultimate has left), "active_max", "active_name"}.
+func meter(_peer: int) -> Dictionary:
+	return {}
+
+## The relic's ability slots beside the orb: [{"kind", "key", "cooldown", "total", "usable", "cost"}].
+## Up to two each side; the first two sit left of the orb.
+func ability_slots(_peer: int) -> Array:
+	return []
+
+## Short message from the last refused local action (e.g. "Needs 30 Essence").
+var feedback := ""
 
 func card_ids() -> Array:
 	var relic_id := id()

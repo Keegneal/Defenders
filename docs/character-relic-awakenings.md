@@ -33,3 +33,5 @@ Develop one complete Character + Relic combination first: its defense strategy, 
 The next implementation focus is a small permanent progression loop for Knight + Blood, rather than expanding the temporary Awakening pool. A proposed first milestone is saved character XP and levels, a few explicit ability/defense upgrade choices, and a readable post-run progress summary. The exact rewards and upgrade rules need to be defined before implementation. Broader loot and mastery systems can grow from that loop.
 
 The current prototype starts every player as Knight + Blood: sword hits apply bleed, ballistas exploit bleeding targets, and three Blood Awakenings join the personal upgrade pool. See [blood-relic.md](blood-relic.md) for the first slice and [run-and-cards.md](run-and-cards.md) for the wave loop. Character/relic selection and permanent progression are future implementation work.
+
+Relic synergy in co-op (shared marks and reactions), the Death relic prototype, loot (Sigils) and the first progression milestone are proposed in [relic-synergy-and-loot.md](relic-synergy-and-loot.md).

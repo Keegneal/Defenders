@@ -26,6 +26,19 @@ BUILD PHASE  (Blood Trial: defenses cost Essence)
 1 / 2   Barricade 15 / Ballista 30  ·  R rotate
 X   reclaim  ·  G start the wave now
 H   hide this panel"""
+const DEATH_HELP := """KNIGHT + DEATH RELIC
+LMB   Sword combo (hits Doom)
+RMB   Raise Dead: fresh corpses near you rise as Thralls
+E   Haunt (25 Souls): enemies dying near the nearest defense rise as Thralls
+Q   Shockwave
+
+Enemies that die carrying any mark (Doom, or an ally's Bleed) drop green Souls.
+With a Blood ally: bleeding enemies dying near your defenses or Thralls rise as Blood Thralls.
+
+BUILD PHASE  (Relic Trial: defenses cost Souls)
+1 / 2   Barricade 15 / Ballista 30  ·  R rotate
+X   reclaim  ·  G start the wave now
+H   hide this panel"""
 @onready var content = $Margin/Content
 
 func _ready() -> void:
@@ -141,7 +154,9 @@ func _process(delta: float) -> void:
 	content.get_node("AbilityStatus").modulate = Color("8ed7bb") if not building and remaining <= 0 else Color("b5a8cf")
 	content.get_node("AbilityBar").value = 0.0 if building or not alive else clampf(1.0 - remaining / total, 0.0, 1.0)
 	_update_blood_kit(peer, alive, building)
-	content.get_node("ControlsHint").text = ("WASD move  ·  1 / 2 build  ·  G start wave  ·  H controls  ·  Esc menu" if Session.is_host() else "WASD move  ·  1 / 2 build  ·  H controls  ·  Esc menu") if building else "LMB attack  ·  RMB sweep  ·  E oath  ·  Shift charge  ·  R tide  ·  Q shockwave  ·  H controls"
+	var death: bool = arena.relic_id_for(multiplayer.get_unique_id()) == "death"
+	content.get_node("HelpText").text = DEATH_HELP if death else HELP
+	content.get_node("ControlsHint").text = "LMB attack  ·  RMB raise dead  ·  E haunt  ·  Q shockwave  ·  H controls" if death and not building else ("WASD move  ·  1 / 2 build  ·  G start wave  ·  H controls  ·  Esc menu" if Session.is_host() else "WASD move  ·  1 / 2 build  ·  H controls  ·  Esc menu") if building else "LMB attack  ·  RMB sweep  ·  E oath  ·  Shift charge  ·  R tide  ·  Q shockwave  ·  H controls"
 	_combat_hud.visible = modern
 	if modern:
 		for name in CLASSIC_NODES: content.get_node(name).visible = false

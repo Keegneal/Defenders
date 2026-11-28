@@ -22,7 +22,11 @@ var relic: Relic
 var relic_damage_bonus := 0.0
 var oath_remaining := 0.0 # Blood Oath: the owning relic decides what a bound defense does.
 var oath_peer := 0
+var oath_relic: Relic # host: the relic of whoever bound the oath, which may not be the owner's
 var tide_remaining := 0.0 # Blood Tide: ballistas reload twice as fast, barricades take half damage.
+var haunt_remaining := 0.0 # Death Haunt: enemies dying near this defense rise as Thralls (death_relic.gd).
+var haunt_peer := 0
+var _haunt_ring: MeshInstance3D
 var covenant := false # The owner's upgrades form the Blood Covenant (set by RunProgression).
 var _oath_ring: MeshInstance3D
 var _heal_flash := 0.0
@@ -136,6 +140,14 @@ func _ready() -> void:
 		_oath_ring.position.y = 0.06
 		_oath_ring.visible = false
 		add_child(_oath_ring)
+		var haunt_glow := glow.duplicate() as StandardMaterial3D
+		haunt_glow.albedo_color = Color("8fe3b5")
+		_haunt_ring = _oath_ring.duplicate() as MeshInstance3D
+		_haunt_ring.name = "HauntRing"
+		_haunt_ring.material_override = haunt_glow
+		_haunt_ring.position.y = 0.1
+		_haunt_ring.scale = Vector3.ONE * 1.12
+		add_child(_haunt_ring)
 	_update_collision()
 
 func _add_zone_plate() -> void:
@@ -178,6 +190,8 @@ func preview_valid(valid: bool) -> void:
 
 func receive_damage(amount: int, attacker: Node = null) -> void:
 	if ghost or _remote or health<=0:return
+	# A bound oath speaks for the binder's relic, so a Blood ally's Oath works on anyone's defense.
+	if oath_relic and oath_remaining>0 and oath_relic != relic and oath_relic.absorb_defense_hit(self, attacker, amount):return
 	if relic and relic.absorb_defense_hit(self, attacker, amount):return
 	if tide_remaining>0:amount=ceili(amount*0.5)
 	health=maxi(0,health-maxi(0,amount))
@@ -196,6 +210,7 @@ func simulate(enemies: Dictionary,delta: float) -> void:
 	_cooldown=maxf(0,_cooldown-delta*(2.0 if tide_remaining>0 else 1.0))
 	oath_remaining=maxf(0,oath_remaining-delta)
 	tide_remaining=maxf(0,tide_remaining-delta)
+	haunt_remaining=maxf(0,haunt_remaining-delta)
 	_step_bolt(enemies,delta)
 	if kind!="ballista" or _cooldown>0 or _bolt_active:return
 	var target:Node3D
@@ -249,6 +264,7 @@ func _step_bolt(enemies: Dictionary,delta: float) -> void:
 			hit.collider.damage(damage, "ballista")
 			if hit.collider.health<=0: kills+=1
 			if relic: relic.on_defense_hit(self, hit.collider)
+			if oath_relic and oath_remaining>0 and oath_relic != relic: oath_relic.on_defense_hit(self, hit.collider)
 			struck.emit(hit.collider,damage)
 	else:
 		_bolt_p=next
@@ -261,6 +277,10 @@ func _process(delta: float) -> void:
 	if _remote:
 		oath_remaining=maxf(0,oath_remaining-delta)
 		tide_remaining=maxf(0,tide_remaining-delta)
+		haunt_remaining=maxf(0,haunt_remaining-delta)
+	var haunted:=haunt_remaining>0 and health>0
+	_haunt_ring.visible=haunted
+	if haunted:_haunt_ring.rotation.y-=delta*1.5
 	var bound:=oath_remaining>0 and health>0
 	var tide:=tide_remaining>0 and health>0
 	var glow:=(0.12 if bound else 0.0)+(0.18 if tide else 0.0)+(0.06 if covenant else 0.0)
@@ -270,10 +290,11 @@ func _process(delta: float) -> void:
 	var lines:=("BARRICADE" if kind=="barricade" else "BALLISTA")+"  %d / %d"%[health,max_health]
 	if bound:lines+="\nBLOOD OATH  %ds"%ceili(oath_remaining)
 	if tide:lines+="\nBLOOD TIDE  %ds"%ceili(tide_remaining)
+	if haunted:lines+="\nHAUNTED  %ds"%ceili(haunt_remaining)
 	if covenant:lines+="\n◆ COVENANT"
 	if zone_covered:lines+="\nKILL ZONE"
 	$Nameplate.text=lines
-	$Nameplate.visible = (health < max_health or bound or tide or covenant) and health > 0
+	$Nameplate.visible = (health < max_health or bound or tide or haunted or covenant) and health > 0
 	_update_feel(delta)
 	if kind=="ballista":
 		$Weapon.rotation.y=lerp_angle($Weapon.rotation.y,wrapf(aim-rotation.y,-PI,PI),1-exp(-14*delta))
@@ -406,7 +427,7 @@ func _flash_at(at: Vector3, color: Color, radius: float) -> void:
 	tween.chain().tween_callback(flash.queue_free)
 
 func snapshot() -> Dictionary:
-	return {"kills":kills,"imp":impact_serial,"ip":impact_p,"iz":impact_zone,"k":kind,"p":position,"y":rotation.y,"hp":health,"mh":max_health,"sd":shot_damage,"blood_bonus":relic_damage_bonus,"oath":oath_remaining,"oath_peer":oath_peer,"tide":tide_remaining,"cov":covenant,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
+	return {"kills":kills,"imp":impact_serial,"ip":impact_p,"iz":impact_zone,"k":kind,"p":position,"y":rotation.y,"hp":health,"mh":max_health,"sd":shot_damage,"blood_bonus":relic_damage_bonus,"oath":oath_remaining,"oath_peer":oath_peer,"tide":tide_remaining,"haunt":haunt_remaining,"haunt_peer":haunt_peer,"cov":covenant,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
 
 func apply_snapshot(state: Dictionary) -> void:
 	_remote=true
@@ -421,6 +442,8 @@ func apply_snapshot(state: Dictionary) -> void:
 	oath_remaining=float(state.get("oath",0.0))
 	oath_peer=int(state.get("oath_peer",0))
 	tide_remaining=float(state.get("tide",0.0))
+	haunt_remaining=float(state.get("haunt",0.0))
+	haunt_peer=int(state.get("haunt_peer",0))
 	covenant=bool(state.get("cov",false))
 	owner_peer=int(state.owner)
 	aim=float(state.aim)

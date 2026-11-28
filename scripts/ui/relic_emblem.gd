@@ -1,7 +1,7 @@
 extends Control
-## Simple vector emblem for loadout cards: a blood drop or a padlock.
+## Simple vector emblem for loadout cards: a blood drop, a skull or a padlock.
 
-@export_enum("drop", "lock") var kind := "drop"
+@export_enum("drop", "skull", "lock") var kind := "drop"
 @export var color := Color("ee8497")
 
 func _draw() -> void:
@@ -23,6 +23,17 @@ func _draw() -> void:
 			center + Vector2(-unit * 0.56, unit * 0.12),
 		]), color)
 		draw_circle(center + Vector2(-unit * 0.22, unit * 0.32), unit * 0.14, Color(1, 1, 1, 0.45))
+	elif kind == "skull":
+		draw_circle(center + Vector2(0, unit * 0.1), unit * 1.25, Color(color, 0.12))
+		draw_circle(center + Vector2(0, -unit * 0.15), unit * 0.78, color)
+		draw_rect(Rect2(center + Vector2(-unit * 0.42, unit * 0.3), Vector2(unit * 0.84, unit * 0.5)), color)
+		var hollow := Color(0.05, 0.065, 0.09)
+		draw_circle(center + Vector2(-unit * 0.3, -unit * 0.12), unit * 0.2, hollow)
+		draw_circle(center + Vector2(unit * 0.3, -unit * 0.12), unit * 0.2, hollow)
+		draw_colored_polygon(PackedVector2Array([center + Vector2(0, unit * 0.08), center + Vector2(unit * 0.1, unit * 0.3), center + Vector2(-unit * 0.1, unit * 0.3)]), hollow)
+		for i in range(3):
+			var x := (i - 1) * unit * 0.24
+			draw_line(center + Vector2(x, unit * 0.48), center + Vector2(x, unit * 0.8), hollow, maxf(1.5, unit * 0.06))
 	else:
 		var body := Rect2(center + Vector2(-unit * 0.6, -unit * 0.1), Vector2(unit * 1.2, unit * 0.95))
 		draw_arc(center + Vector2(0, -unit * 0.1), unit * 0.4, PI, TAU, 16, color, maxf(2.0, unit * 0.16))

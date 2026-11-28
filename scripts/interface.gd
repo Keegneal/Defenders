@@ -183,7 +183,7 @@ func _refresh() -> void:
 	lobby_label.text = "%s  •  %d / 4 players" % [Session.transport, Session.players.size()]
 	roster.text = ""
 	for id in Session.players:
-		roster.text += "•  %s%s\n" % [Session.players[id].name, "  (host)" if id == 1 else ""]
+		roster.text += "•  %s  ·  %s%s\n" % [Session.players[id].name, str(Session.players[id].get("relic", "blood")).capitalize(), "  (host)" if id == 1 else ""]
 	status.text = Session.message
 
 func _process(_delta: float) -> void:
@@ -206,7 +206,7 @@ func _process(_delta: float) -> void:
 	var details := party_controls.get_node("RunDetails") as Label
 	details.visible = Session.started
 	title.text = "YOUR PARTY" if Session.active else ("CONNECTING" if Session.busy else "READY TO DEFEND")
-	subtitle.text = "%s  ·  %s RELIC  ·  %s" % [Session.character.to_upper(), Session.relic.to_upper(), "BLOOD TRIAL" if (str(loadout.get("mode")) if not Session.active else Session.scenario) == "trial" else "FULL SIEGE"]
+	subtitle.text = "%s  ·  %s RELIC  ·  %s" % [Session.character.to_upper(), Session.relic.to_upper(), "RELIC TRIAL" if (str(loadout.get("mode")) if not Session.active else Session.scenario) == "trial" else "FULL SIEGE"]
 	if not Session.started or not arena:
 		restart_button.visible = false
 		return

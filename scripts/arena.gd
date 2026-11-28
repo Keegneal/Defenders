@@ -2,6 +2,11 @@ extends Node3D
 ## Fixed-rate host simulation with sequenced input, client replay, and snapshots.
 const PLAYER_SCENE = preload("res://scenes/actors/player.tscn")
 const DamageNumber = preload("res://scripts/damage_number.gd")
+## Every relic a player can equip. Arena keeps one instance of each; relic_for(peer) picks a player's.
+const RELIC_SCRIPTS := {
+	"blood": preload("res://scripts/relics/blood_relic.gd"),
+	"death": preload("res://scripts/relics/death_relic.gd"),
+}
 @export_group("Wave test")
 @export_range(1,8,1) var wave_count := 5
 @export_range(0.0,120.0,1.0) var build_duration := 60.0
@@ -40,7 +45,9 @@ var _siege_settings := {}
 @onready var builder = $DefenseBuilder
 var abilities: Node3D
 var progression: Node
-var _equipped_relic: Relic
+var relics: Dictionary = {} # relic id -> Relic
+var thralls: Node
+var reactions: Node
 var melee: MeleeSystem
 var actors: Dictionary = {}
 var enemy_wave: EnemyWave
@@ -79,9 +86,19 @@ func _ready() -> void:
 	progression = preload("res://scripts/run_progression.gd").new()
 	progression.name = "RunProgression"
 	add_child(progression)
-	_equipped_relic = preload("res://scripts/relics/blood_relic.gd").new()
-	_equipped_relic.name = "BloodRelic"
-	add_child(_equipped_relic)
+	for relic_id in RELIC_SCRIPTS:
+		var relic: Relic = RELIC_SCRIPTS[relic_id].new()
+		relic.name = str(relic_id).capitalize() + "Relic"
+		add_child(relic)
+		relics[relic_id] = relic
+	thralls = preload("res://scripts/relics/thralls.gd").new()
+	thralls.name = "Thralls"
+	thralls.arena = self
+	add_child(thralls)
+	reactions = preload("res://scripts/relics/reactions.gd").new()
+	reactions.name = "Reactions"
+	reactions.arena = self
+	add_child(reactions)
 	melee = MeleeSystem.new()
 	melee.name = "MeleeSystem"
 	melee.arena = self
@@ -98,6 +115,7 @@ func _ready() -> void:
 	wave_stats.arena = self
 	add_child(wave_stats)
 	enemy_wave.prepare($Courtyard/Routes.get_children(), $Enemies, _on_enemy_struck)
+	for enemy in enemies.values(): enemy.died.connect(_on_enemy_died)
 	_siege_settings = {"wave_count": wave_count, "wave_size": wave_size, "build_duration": build_duration}
 	_collect_traps()
 	Session.changed.connect(_sync_roster)
@@ -132,8 +150,39 @@ func _on_enemy_struck(actor: CharacterBody3D, amount: int) -> void:
 	_hurt_until[id] = _now + player_hit_grace
 	actor.set_health(actor.health-maxi(0,amount))
 
-func relic_for(_peer: int) -> Relic:
-	return _equipped_relic
+## The relic a player has equipped: their lobby entry, or this machine's own choice.
+## Peer 0 (traps, unknown sources) falls back to the local choice.
+func relic_id_for(peer: int) -> String:
+	var entry: Dictionary = Session.players.get(peer, {})
+	var relic_id := str(entry.get("relic", Session.relic if peer == 0 or peer == multiplayer.get_unique_id() else "blood"))
+	return relic_id if relics.has(relic_id) else "blood"
+
+func relic_for(peer: int) -> Relic:
+	return relics[relic_id_for(peer)]
+
+func relic_by_id(relic_id: String) -> Relic:
+	return relics.get(relic_id)
+
+## Relic ids equipped by connected players.
+func party_relics() -> Array:
+	var out: Array = []
+	for peer in actors:
+		var relic_id := relic_id_for(peer)
+		if not out.has(relic_id): out.append(relic_id)
+	return out
+
+## Host: every relic hears every death, whoever caused it. Reactions go first so they can claim a corpse.
+func _on_enemy_died(enemy: Node, source: String) -> void:
+	if not Session.is_host() or round_state != RoundState.DEFENDING: return
+	reactions.on_enemy_death(enemy, source)
+	for relic in relics.values(): relic.on_enemy_death(enemy, source)
+
+func _clear_relics(new_run: bool) -> void:
+	for relic in relics.values():
+		if new_run: relic.reset_run()
+		else: relic.clear()
+	thralls.clear()
+	reactions.clear()
 
 func _on_melee_hit(enemy: Node, peer: int) -> void:
 	relic_for(peer).on_melee_hit(enemy, peer)
@@ -185,7 +234,7 @@ func _sync_roster() -> void:
 		melee.add_peer(id)
 		_respawns[id] = 0.0
 		# Joining a run in progress: the starting Essence, once.
-		if Session.is_host() and Session.started and round_serial > 0: _equipped_relic.grant_start(id)
+		if Session.is_host() and Session.started and round_serial > 0: relic_for(id).grant_start(id)
 	if progression: progression.sync_roster()
 
 func _spawn_position(index: int) -> Vector3:
@@ -203,7 +252,7 @@ func _begin() -> void:
 	player_camera.capture()
 
 func _reset() -> void:
-	_equipped_relic.reset_run()
+	_clear_relics(true)
 	progression.clear()
 	abilities.reset()
 	builder.clear()
@@ -277,8 +326,7 @@ func advance_to_next_wave() -> void:
 	_prepare_wave_phase(false)
 
 func _prepare_wave_phase(new_run: bool) -> void:
-	if new_run: _equipped_relic.reset_run()
-	else: _equipped_relic.clear()
+	_clear_relics(new_run)
 	abilities.reset()
 	_hurt_until.clear()
 	if new_run: builder.clear()
@@ -292,7 +340,7 @@ func _prepare_wave_phase(new_run: bool) -> void:
 	if new_run: objective.reset()
 	progression.configure_wave()
 	# Blood Trial: starting Essence on a new run, the build-phase floor on later waves.
-	_equipped_relic.begin_build_phase()
+	for relic in relics.values(): relic.begin_build_phase()
 	for trap in traps.values(): trap.reset_for_round()
 	melee.reset_wave()
 	command_buffer.reset_wave()
@@ -307,7 +355,7 @@ func _prepare_wave_phase(new_run: bool) -> void:
 func _finish_round(result: String) -> void:
 	if Session.is_host(): wave_stats.finish(result)
 	if result == RoundState.CLEARED and progression.wave < wave_count: result = RoundState.DRAFTING
-	_equipped_relic.clear()
+	_clear_relics(false)
 	abilities.cancel_active()
 	enemy_wave.stop_combat()
 	for defense in builder.placed.values(): defense.stop_attack()
@@ -322,7 +370,12 @@ func _finish_round(result: String) -> void:
 func world_snapshot() -> Dictionary:
 	var trap_states := {}
 	for id in traps: trap_states[id] = traps[id].snapshot()
-	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "build_left": build_remaining, "wave_total": progression.enemy_count, "core_hp": objective.health, "enemies": enemy_wave.snapshot(), "traps": trap_states, "defenses": builder.snapshot(), "abilities": abilities.snapshot(), "relic": _equipped_relic.snapshot(), "run": progression.snapshot()}
+	return {"round": round_serial, "status": round_state, "elapsed": round_elapsed, "build_left": build_remaining, "wave_total": progression.enemy_count, "core_hp": objective.health, "enemies": enemy_wave.snapshot(), "traps": trap_states, "defenses": builder.snapshot(), "abilities": abilities.snapshot(), "relics": _relic_snapshots(), "thralls": thralls.snapshot(), "reactions": reactions.snapshot(), "run": progression.snapshot()}
+
+func _relic_snapshots() -> Dictionary:
+	var out := {}
+	for relic_id in relics: out[relic_id] = relics[relic_id].snapshot()
+	return out
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not Session.started or Session.overlay_active:
@@ -375,7 +428,11 @@ func _physics_process(delta: float) -> void:
 	if round_state == RoundState.DEFENDING:
 		round_elapsed = _now - _round_started_at
 		wave_stats.sample_frame()
-		_equipped_relic.simulate(delta)
+		# Marks without a relic timing them (Doom) tick down here; Blood times its own wounds.
+		for enemy in enemies.values(): enemy.tick_marks(delta, ["bleed"])
+		for relic in relics.values(): relic.simulate(delta)
+		thralls.simulate(delta)
+		reactions.simulate(delta)
 		abilities.simulate(delta)
 		enemy_wave.simulate(actors, delta, objective, round_elapsed)
 		for trap in traps.values(): trap.simulate(enemies,delta)
@@ -456,7 +513,10 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 		player_camera.release()
 	var local_id := multiplayer.get_unique_id()
 	abilities.apply_snapshot(world.get("abilities",{}))
-	_equipped_relic.apply_snapshot(world.get("relic",{}))
+	var relic_states: Dictionary = world.get("relics", {})
+	for relic_id in relics: relics[relic_id].apply_snapshot(relic_states.get(relic_id, {}))
+	thralls.apply_snapshot(world.get("thralls", {}))
+	reactions.apply_snapshot(world.get("reactions", {}))
 	for id in states:
 		if not actors.has(id):
 			continue

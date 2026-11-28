@@ -75,14 +75,18 @@ func sync_roster() -> void:
 	for peer in arena.actors:
 		if not picks.has(peer): picks[peer] = []
 		if arena.round_state == RoundState.DRAFTING and not offers.has(peer) and arena.is_trial():
-			# Blood Trial: three different relic upgrades the player doesn't own yet.
-			var upgrades: Array = CardCatalog.upgrade_cards(arena.relic_for(peer).id()).filter(func(id): return not picks[peer].has(id))
+			# Relic Trial: three different relic upgrades the player doesn't own yet. Reaction upgrades
+			# join the pool only when a partner with the relic they need is in the party.
+			var party: Array = arena.party_relics()
+			var upgrades: Array = CardCatalog.upgrade_cards(arena.relic_for(peer).id()).filter(func(id): return not picks[peer].has(id) and (CardCatalog.requires(id).is_empty() or party.has(CardCatalog.requires(id))))
 			var trial_offer: Array = []
 			while trial_offer.size() < 3 and not upgrades.is_empty():
 				trial_offer.append(upgrades.pop_at(_rng.randi_range(0, upgrades.size() - 1)))
 			offers[peer] = trial_offer
 		elif arena.round_state == RoundState.DRAFTING and not offers.has(peer):
-			var pool: Array = CardCatalog.awakening_cards()
+			# General Awakenings plus the player's own relic's; another relic's cards would do nothing.
+			var own: String = arena.relic_for(peer).id()
+			var pool: Array = CardCatalog.awakening_cards().filter(func(id): return str(CardCatalog.CARDS[id].relic) in ["", own])
 			# Keep each draft relevant to the equipped prototype relic.
 			var relic_pool: Array = arena.relic_for(peer).card_ids()
 			var offer: Array = []

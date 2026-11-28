@@ -21,13 +21,22 @@ const CARDS := {
 	"red_harvest": {"title": "Red Harvest", "text": "Every enemy Crimson Sweep hits spreads Bleed to up to 2 more enemies within 3 m of it.", "category": "crimson sweep", "relic": "blood", "side": "knight"},
 	"blood_echo": {"title": "Blood Echo", "text": "Bleeding enemies burst when they die, dealing 15 damage and Bleed to enemies within 2.5 m. Bursts can chain.", "category": "blood mark", "relic": "blood", "side": "knight"},
 	"crimson_wake": {"title": "Crimson Wake", "text": "Sanguine Charge applies Bleed, and each already-bleeding enemy you charge through cuts its cooldown by 1.5 s.", "category": "sanguine charge", "relic": "blood", "side": "knight"},
+	# Death relic. Full siege: stackable. Relic Trial: one pick each, same "side" rules.
+	"lingering_dead": {"title": "Lingering Dead", "text": "Thralls you raise last 4 s longer.", "category": "thralls", "relic": "death"},
+	"bone_bolts": {"title": "Bone Bolts", "text": "Your ballistas' bolts apply Doom, so ballista kills drop Souls.", "category": "ballista", "relic": "death", "side": "defense"},
+	"gravewarden": {"title": "Gravewarden", "text": "Haunt lasts twice as long and haunts every defense within 6 m instead of only the nearest one.", "category": "haunt", "relic": "death", "side": "defense"},
+	"legion": {"title": "Legion", "text": "Raise Dead raises up to 2 more corpses.", "category": "raise dead", "relic": "death", "side": "knight"},
+	# Reaction Awakenings: offered only when a partner with the "requires" relic is in the party.
+	# Their "reaction" side never counts toward a relic's own combo.
+	"hemomancy": {"title": "Hemomancy", "text": "Exsanguinate: Blood Thralls you raise from a Blood ally's bleeding enemies last twice as long.", "category": "reaction", "relic": "death", "side": "reaction", "requires": "blood"},
+	"gravecall": {"title": "Gravecall", "text": "Exsanguinate: bleeding enemies that die within 6 m of a Death ally also rise as Blood Thralls, not only near their defenses and Thralls.", "category": "reaction", "relic": "blood", "side": "reaction", "requires": "death"},
 }
 ## Owning one knight-side and one defense-side Blood upgrade forms the Blood Covenant.
 const COVENANT_TITLE := "Blood Covenant"
 const COVENANT_TEXT := "Your defenses deal +75% (not +25%) to bleeding enemies, and bleeding enemies they kill drop an extra Essence mote."
 const CATEGORY_ACCENTS := {"sword": "e5bd79", "ability": "bda4e4", "defense": "8bc5be", "bleed": "e5bd79"}
-const SIDE_ACCENTS := {"knight": "ee8497", "defense": "e0a35a"}
-const RELIC_ACCENTS := {"blood": "ee8497"}
+const SIDE_ACCENTS := {"knight": "ee8497", "defense": "e0a35a", "reaction": "c79bf2"}
+const RELIC_ACCENTS := {"blood": "ee8497", "death": "8fe3b5"}
 
 static func has(id: String) -> bool:
 	return CARDS.has(id)
@@ -54,6 +63,10 @@ static func upgrade_cards(relic: String) -> Array:
 	for id in CARDS:
 		if CARDS[id].relic == relic and CARDS[id].has("side"): ids.append(id)
 	return ids
+
+## The partner relic a reaction Awakening needs in the party ("" for every other card).
+static func requires(id: String) -> String:
+	return str(CARDS[id].get("requires", "")) if CARDS.has(id) else ""
 
 static func side(id: String) -> String:
 	return str(CARDS[id].get("side", "")) if CARDS.has(id) else ""
