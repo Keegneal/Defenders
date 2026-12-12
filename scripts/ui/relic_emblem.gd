@@ -1,13 +1,24 @@
 extends Control
 ## Simple vector emblem for loadout cards: a blood drop, a skull or a padlock.
 
-@export_enum("drop", "skull", "lock") var kind := "drop"
+@export_enum("drop", "skull", "lock", "shield", "banner") var kind := "drop"
 @export var color := Color("ee8497")
 
 func _draw() -> void:
 	var center := size * 0.5
 	var unit := minf(size.x, size.y) * 0.32
-	if kind == "drop":
+	if kind in ["banner", "shield"]:
+		draw_circle(center, unit * 1.22, Color(color, 0.11))
+		var points := PackedVector2Array()
+		var shape := [Vector2(-0.8,-0.78), Vector2(0,-1), Vector2(0.8,-0.78), Vector2(0.66,0.36), Vector2(0,1.03), Vector2(-0.66,0.36)]
+		if kind == "banner":
+			shape = [Vector2(-0.72,-0.73), Vector2(0.92,-0.73), Vector2(0.54,-0.14), Vector2(0.92,0.42), Vector2(-0.72,0.42)]
+			draw_line(center + Vector2(-0.78,-0.96)*unit, center + Vector2(-0.78,1.0)*unit, color, 3.0, true)
+		for v in shape: points.append(center + v * unit)
+		draw_colored_polygon(points, color)
+		draw_line(center + Vector2(0,-0.56)*unit,center + Vector2(0,0.19)*unit,Color("192535"),3.0,true)
+		draw_line(center + Vector2(-0.33,-0.22)*unit,center + Vector2(0.33,-0.22)*unit,Color("192535"),3.0,true)
+	elif kind == "drop":
 		draw_circle(center + Vector2(0, unit * 0.15), unit * 1.25, Color(color, 0.12))
 		var points := PackedVector2Array()
 		# Teardrop: a point on top flowing into a round base.

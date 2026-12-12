@@ -187,7 +187,7 @@ func _overlaps(a: Vector3, ay: float, ah: Vector2, b: Vector3, by: float, bh: Ve
 		if absf(d.dot(axis)) >= ra + rb + 0.08: return false
 	return true
 
-func validate(peer: int, kind: String, p: Vector3, yaw: float) -> Dictionary:
+func validate(peer: int, kind: String, p: Vector3, yaw: float, shield := false) -> Dictionary:
 	var result := {"position": Vector3.ZERO, "reason": ""}
 	if not SCENES.has(kind) or not p.is_finite() or not is_finite(yaw) or absf(p.x) > 512 or absf(p.z) > 512:
 		result.reason = "Invalid placement"
@@ -202,19 +202,20 @@ func validate(peer: int, kind: String, p: Vector3, yaw: float) -> Dictionary:
 	p.y = height
 	result.position = p
 	var own = arena.actors.get(peer)
-	if not Session.started or arena.round_state != RoundState.BUILDING or not own or own.health <= 0:
+	var phase := RoundState.DEFENDING if shield else RoundState.BUILDING
+	if not Session.started or arena.round_state != phase or not own or own.health <= 0:
 		result.reason = "Build during the build phase while alive"
 		return result
 	if own.global_position.distance_to(p) > REACH:
 		result.reason = "Move closer (8 m reach)"
 		return result
-	if placed.size() >= LIMIT:
+	if not shield and placed.size() >= LIMIT:
 		result.reason = "Team limit reached (12 defenses)"
 		return result
-	var cost := cost_of(kind)
+	var cost: int = 0 if shield else arena.relic_for(peer).build_cost(kind)
 	var have: float = arena.relic_for(peer).balance(peer)
 	if cost > 0 and have < cost:
-		result.reason = "Needs %d Blood (you have %d)" % [cost, floori(have)]
+		result.reason = "Needs %d supplies (you have %d)" % [cost, floori(have)]
 		return result
 	var half: Vector2 = Defense.footprint(kind) * 0.5
 	var low := height
@@ -248,7 +249,7 @@ func validate(peer: int, kind: String, p: Vector3, yaw: float) -> Dictionary:
 	if not get_world_3d().direct_space_state.intersect_ray(query).is_empty(): result.reason = "Cannot build through walls"
 	return result
 
-## Blood Trial: what this defense costs to place (0 when building is free).
+## Warrior Trial: what this defense costs to place (0 when building is free).
 func cost_of(kind: String) -> int:
 	return arena.relic_for(multiplayer.get_unique_id()).build_cost(kind)
 
@@ -284,7 +285,7 @@ func _accept(peer: int, kind: String, p: Vector3, yaw: float, epoch: int, reques
 		defense.paid = cost
 		arena.relic_for(peer).pay(peer, cost)
 		arena.wave_stats.note_built(kind, 1)
-		_feedback_to(peer, request, "Placed %s%s" % [kind, "  −%d Blood" % cost if cost > 0 else ""])
+		_feedback_to(peer, request, "Placed %s%s" % [kind, "  −%d supplies" % cost if cost > 0 else ""])
 	else:
 		_feedback_to(peer, request, reason)
 
@@ -349,7 +350,7 @@ func _remove_owned(peer: int, id: String, epoch: int) -> void:
 	# Exact refund to the owner; defenses destroyed in combat are erased elsewhere and refund nothing.
 	arena.relic_for(peer).refund(peer, paid)
 	arena.wave_stats.note_built(kind, -1)
-	_feedback_to(peer, 0, "Defense reclaimed%s" % ("  +%d Blood" % paid if paid > 0 else ""))
+	_feedback_to(peer, 0, "Defense reclaimed%s" % ("  +%d supplies" % paid if paid > 0 else ""))
 
 func _feedback_to(peer: int, request: int, text: String) -> void:
 	if peer == multiplayer.get_unique_id(): _result(request, text, arena.round_serial)

@@ -183,7 +183,7 @@ func _refresh() -> void:
 	lobby_label.text = "%s  •  %d / 4 players" % [Session.transport, Session.players.size()]
 	roster.text = ""
 	for id in Session.players:
-		roster.text += "•  %s  ·  %s%s\n" % [Session.players[id].name, str(Session.players[id].get("relic", "blood")).capitalize(), "  (host)" if id == 1 else ""]
+		roster.text += "•  %s  ·  %s%s\n" % [Session.players[id].name, str(Session.players[id].get("relic", "knight")).capitalize(), "  (host)" if id == 1 else ""]
 	status.text = Session.message
 
 func _process(_delta: float) -> void:
@@ -206,7 +206,7 @@ func _process(_delta: float) -> void:
 	var details := party_controls.get_node("RunDetails") as Label
 	details.visible = Session.started
 	title.text = "YOUR PARTY" if Session.active else ("CONNECTING" if Session.busy else "READY TO DEFEND")
-	subtitle.text = "%s  ·  %s RELIC  ·  %s" % [Session.character.to_upper(), Session.relic.to_upper(), "RELIC TRIAL" if (str(loadout.get("mode")) if not Session.active else Session.scenario) == "trial" else "FULL SIEGE"]
+	subtitle.text = "%s  ·  %s  ·  %s" % [Session.character.to_upper(), Session.relic.capitalize().to_upper(), "WARRIOR TRIAL" if (str(loadout.get("mode")) if not Session.active else Session.scenario) == "trial" else "FULL SIEGE"]
 	if not Session.started or not arena:
 		restart_button.visible = false
 		return
@@ -217,7 +217,11 @@ func _process(_delta: float) -> void:
 	subtitle.text = "WAVE %d / %d  ·  THE DEFENSE CONTINUES" % [arena.progression.wave, arena.wave_count]
 	var upgrades: String = arena.progression.summary(multiplayer.get_unique_id())
 	var trial: bool = arena.is_trial()
-	details.text = ("YOUR UPGRADES\n" if trial else "YOUR AWAKENINGS\n") + (upgrades if not upgrades.is_empty() else ("Clear a wave to choose your first Blood upgrade." if trial else "Clear a wave to choose your first Awakening."))
+	if trial:
+		var path: Dictionary = Session.WarriorPath.PATHS[arena.relic_id_for(multiplayer.get_unique_id())]
+		details.text = "%s   /   Q   %s\n%s\n%s" % [path.title.to_upper(), path.skill, path.action, path.passive]
+	else:
+		details.text = "YOUR AWAKENINGS\n" + (upgrades if not upgrades.is_empty() else "Clear a wave to choose your first Awakening.")
 	var help_text := "The shared world keeps running while this menu is open."
 	if arena.round_state == RoundState.LOST:
 		title.text = "RELIC LOST"
@@ -226,7 +230,7 @@ func _process(_delta: float) -> void:
 	elif arena.round_state == RoundState.CLEARED:
 		title.text = "RUN COMPLETE"
 		subtitle.text = "%d WAVES DEFENDED" % arena.wave_count
-		help_text = "The relic survived. Start a new run for new card choices." if Session.is_host() else "The relic survived. Waiting for the host."
+		help_text = "The relic survived. Start another run or try a different path." if Session.is_host() else "The relic survived. Waiting for the host."
 	elif arena.round_state == RoundState.BUILDING:
 		help_text = "Build defenses before the timer expires. The shared world keeps running while this menu is open."
 	if Time.get_ticks_msec() * 0.001 >= _message_until: status.text = help_text

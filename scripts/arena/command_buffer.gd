@@ -66,10 +66,10 @@ func reconcile(actor: CharacterBody3D, state: Dictionary) -> void:
 	_pending = _pending.filter(func(command): return int(command.seq) > int(state.ack))
 	actor.correct_prediction(state, _pending, arena.can_move(), arena.melee.outgoing_attack())
 
-## Sanguine Charge is a combat ability of the Blood relic.
+## The Warrior shares a predicted mobility dash across all paths.
 func can_charge(peer: int = 0) -> bool:
 	if peer == 0: peer = multiplayer.get_unique_id()
-	return arena.round_state == RoundState.DEFENDING and arena.relic_id_for(peer) == "blood"
+	return arena.round_state == RoundState.DEFENDING and arena.relic_id_for(peer) in ["knight", "warlord", "blood_knight", "blood"]
 
 func sample() -> Dictionary:
 	if not arena.can_move(): return movement_command(Vector2.ZERO)

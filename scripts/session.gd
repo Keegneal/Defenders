@@ -7,10 +7,11 @@ signal ended
 signal invite_picker_requested
 
 const MAX_PLAYERS := 4
-const PROTOCOL := "defenders-relics-1"
-## Relics a player may bring. The host rejects anything else and falls back to Blood.
-const RELICS := ["blood", "death"]
+const PROTOCOL := "defenders-warrior-1"
+## Keep the wire field "relic" for the loadout slot, now a Warrior path.
+const WarriorPath = preload("res://scripts/warrior_path.gd")
 const DEFAULT_PORT := 7777
+var loadout_ids := WarriorPath.PATHS.keys()
 
 var players: Dictionary = {}
 var active := false
@@ -18,9 +19,9 @@ var started := false
 var transport := ""
 var player_name := "Defender"
 # Local loadout from the home screen. Each player's relic travels in their lobby entry.
-var character := "knight"
-var relic := "blood"
-## "trial": the three-wave, two-lane Blood Trial prototype. "" keeps the full five-wave siege.
+var character := "warrior"
+var relic := "knight"
+## "trial": the three-wave, two-lane Warrior Trial prototype. "" keeps the full five-wave siege.
 var scenario := ""
 var message := "Gather your party. Defend together."
 var lobby_id := 0
@@ -78,7 +79,7 @@ func _clean_name(value: String) -> String:
 	return clean if not clean.is_empty() else "Defender"
 
 func _clean_relic(value: String) -> String:
-	return value if RELICS.has(value) else "blood"
+	return value if loadout_ids.has(value) else "knight"
 
 ## Choose this player's relic. In a lobby that has not started, the host's roster updates too.
 func set_relic(value: String) -> void:
@@ -301,7 +302,7 @@ func _peer_connected(id: int) -> void:
 		_unregistered[id] = Time.get_ticks_msec() * 0.001 + 8.0
 
 @rpc("any_peer", "call_remote", "reliable")
-func _register(display_name: String, protocol: String, relic_id: String = "blood") -> void:
+func _register(display_name: String, protocol: String, relic_id: String = "knight") -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()

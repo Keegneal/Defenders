@@ -1,13 +1,13 @@
 extends Node
 ## Combat sandbox: open scenes/test_scenes/combat_sandbox.tscn and press F6 (Run Current Scene).
-## Starts a solo Blood Trial straight into combat that never ends, then spawns whatever you
+## Starts a solo Warrior Trial straight into combat that never ends, then spawns whatever you
 ## want to fight. Dev tool only: it drives the normal game through its host-side state.
 ##
 ##   3  skeleton pack (5) that walks at you      4  training dummy (stands still, harmless)
-##   5  fill Essence to 100                       6  reset every cooldown
+##   5  restore HP to 100                       6  reset every cooldown
 ##   7  god mode on/off                           8  clear all enemies
-##   9  free kill zone (ballista + barricade)     0  all relic upgrades on/off
-##   -  switch relic (Blood / Death)              Backspace  hide this panel
+##   9  free kill zone (ballista + barricade)     0  all Siege upgrades on/off
+##   -  cycle Warrior paths              Backspace  hide this panel
 
 const MAIN := preload("res://scenes/main.tscn")
 const PACK_SIZE := 5
@@ -76,7 +76,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.physical_keycode:
 		KEY_3: _spawn_pack()
 		KEY_4: _spawn_dummy()
-		KEY_5: _fill_essence()
+		KEY_5: _restore_hp()
 		KEY_6: _reset_cooldowns()
 		KEY_7:
 			god_mode = not god_mode
@@ -155,7 +155,7 @@ func _clear_enemies() -> void:
 		if enemy == _anchor: continue
 		enemy.health = 0
 		enemy.active = false
-		enemy.bleed_remaining = 0.0
+		enemy.clear_marks()
 		enemy.update_collision()
 	_dummies.clear()
 	arena.relic_by_id("blood").wounds.clear()
@@ -167,12 +167,9 @@ func _clear_enemies() -> void:
 
 # --- Player tools ---------------------------------------------------------
 
-func _fill_essence() -> void:
-	var peer := multiplayer.get_unique_id()
-	var relic = arena.relic_for(peer)
-	if relic.id() == "death": relic.souls[peer] = relic.MAX_SOULS
-	else: relic.blood[peer] = relic.MAX_BLOOD
-	_say(str(relic.meter(peer).name).capitalize() + " full")
+func _restore_hp() -> void:
+	_player().set_health(_player().stats.max_health)
+	_say("Health restored")
 
 func _reset_cooldowns() -> void:
 	var peer := multiplayer.get_unique_id()
@@ -196,22 +193,25 @@ func _place_defenses() -> void:
 func _toggle_upgrades() -> void:
 	var peer := multiplayer.get_unique_id()
 	upgrades = not upgrades
-	var relic_id: String = arena.relic_id_for(peer)
-	arena.progression.picks[peer] = CardCatalog.upgrade_cards(relic_id) if upgrades else []
+	arena.progression.picks[peer] = ["edge", "cleave", "bolts", "masonry"] if upgrades else []
 	arena.progression.apply_upgrades()
-	_say("All %s upgrades " % relic_id.capitalize() + ("on" if upgrades else "off"))
+	_say("Siege upgrades " + ("on" if upgrades else "off"))
 
-## Solo only: swap the equipped relic mid-session. Upgrades reset; the new meter starts full.
 func _switch_relic() -> void:
 	var peer := multiplayer.get_unique_id()
-	var next := "death" if arena.relic_id_for(peer) == "blood" else "blood"
+	var keys: Array = Session.WarriorPath.PATHS.keys()
+	var next: String = keys[(keys.find(arena.relic_id_for(peer)) + 1) % keys.size()]
+	arena.abilities.reset()
+	arena._clear_relics(false)
+	for defense in arena.builder.placed.values(): defense.stop_attack()
 	Session.relic = next
 	if Session.players.has(peer): Session.players[peer].relic = next
 	upgrades = false
 	arena.progression.picks[peer] = []
 	arena.progression.apply_upgrades()
-	_fill_essence()
-	_say("Relic: " + next.capitalize())
+	_restore_hp()
+	_reset_cooldowns()
+	_say("Path: " + next.capitalize())
 
 # --- Damage readout -------------------------------------------------------
 
@@ -242,11 +242,11 @@ func _process(_delta: float) -> void:
 		if enemy != _anchor and enemy.active and enemy.health > 0: alive += 1
 	_panel.text = """COMBAT SANDBOX
 3  skeleton pack      4  training dummy
-5  fill Essence        6  reset cooldowns
+5  restore HP        6  reset cooldowns
 7  god mode: %s
 8  clear enemies      9  kill zone
 0  all upgrades: %s
--  relic: %s
+-  path: %s
 Backspace  hide
 %s
 Enemies up: %d

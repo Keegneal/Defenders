@@ -27,6 +27,7 @@ func run() -> void:
 	root.add_child(main)
 	current_scene = main
 	session = root.get_node("Session")
+	preload("res://tests/legacy_kits.gd").equip(session)
 	session.host_local(17899, true)
 	session.start_match()
 	arena.set_physics_process(false)

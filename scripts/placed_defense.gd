@@ -31,6 +31,9 @@ var covenant := false # The owner's upgrades form the Blood Covenant (set by Run
 var _oath_ring: MeshInstance3D
 var _heal_flash := 0.0
 var ghost := false
+var is_shield := false
+var _bolt_exclusions: Array[RID] = []
+var _pierces_left := 0
 var shot_serial := 0
 var aim := 0.0
 var _cooldown := 0.0
@@ -64,7 +67,7 @@ static var _flash_mesh: SphereMesh
 
 ## Enemies stopped at a living barricade: fighting it or queueing behind it.
 static func pinned(enemy: Node) -> bool:
-	return enemy._melee.kind == "defense" and is_instance_valid(enemy._melee.target) and enemy._melee.target.kind == "barricade" and enemy._melee.target.health > 0
+	return enemy.has_mark("pinned") or enemy._melee.kind == "defense" and is_instance_valid(enemy._melee.target) and enemy._melee.target.kind == "barricade" and enemy._melee.target.health > 0
 
 ## Ballista: would a target at this point be inside the firing arc, in range and in sight?
 func covers(point: Vector3) -> bool:
@@ -150,6 +153,26 @@ func _ready() -> void:
 		add_child(_haunt_ring)
 	_update_collision()
 
+func make_shield() -> void:
+	if is_shield: return
+	is_shield = true
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color("49adff96")
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var rim := glass.duplicate() as StandardMaterial3D
+	rim.albedo_color = Color("b7ebff")
+	for mesh in _base:
+		mesh.material_override = rim if mesh.name in ["Beam", "UpperBeam"] else glass
+	# Join the slats with a translucent face, matching the real collision volume.
+	var panel := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(4.16, 1.4, 0.1)
+	panel.mesh = box
+	panel.position.y = 0.75
+	panel.material_override = glass
+	add_child(panel)
+
 func _add_zone_plate() -> void:
 	# Barricades show an ember strip on the ground while a ballista covers them.
 	if kind!="barricade":return
@@ -204,6 +227,15 @@ func heal(amount: int) -> void:
 	health=mini(max_health,health+maxi(0,amount))
 	_heal_flash=0.25
 
+func can_target(enemy: Node3D) -> bool:
+	if kind != "ballista" or health <= 0 or not enemy.active or enemy.health <= 0: return false
+	var offset := enemy.global_position - global_position
+	offset.y = 0
+	if offset.length() > attack_range or offset.length() < 0.05: return false
+	if global_basis.z.dot(offset.normalized()) < cos(deg_to_rad(half_arc_degrees)): return false
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.85, enemy.global_position + Vector3.UP * 1.6, 1, [get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
 func simulate(enemies: Dictionary,delta: float) -> void:
 	if ghost or health<=0:return
 	_remote=false
@@ -216,19 +248,13 @@ func simulate(enemies: Dictionary,delta: float) -> void:
 	var target:Node3D
 	var nearest:=attack_range
 	var best:=INF
-	var forward:=Vector3(sin(rotation.y),0,cos(rotation.y))
 	for enemy in enemies.values():
-		if not enemy.active or enemy.health<=0:continue
-		var offset:Vector3=enemy.global_position-global_position
-		offset.y=0
-		var distance:=offset.length()
-		if distance>attack_range or distance<0.05 or forward.dot(offset/distance)<cos(deg_to_rad(half_arc_degrees)):continue
-		# Pinned enemies come first: the ballista punishes whatever the barricade holds.
-		var score:=distance-(KILL_ZONE_PRIORITY if pinned(enemy) else 0.0)
-		if score>=best:continue
-		var origin:=global_position+Vector3.UP*1.85
-		var query:=PhysicsRayQueryParameters3D.create(origin,enemy.global_position+Vector3.UP*1.6,1,[get_rid()])
-		if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():continue
+		if not enemy.active or enemy.health <= 0: continue
+		var offset: Vector3 = enemy.global_position - global_position
+		var distance := Vector2(offset.x, offset.z).length()
+		var score := distance - (KILL_ZONE_PRIORITY if pinned(enemy) else 0.0)
+		if enemy.has_mark("focus"): score -= attack_range + KILL_ZONE_PRIORITY + 1.0
+		if score >= best or not can_target(enemy): continue
 		target=enemy
 		nearest=distance
 		best=score
@@ -240,35 +266,46 @@ func simulate(enemies: Dictionary,delta: float) -> void:
 	_bolt_p=muzzle+direction*0.7
 	_bolt_v=direction*BOLT_SPEED
 	_bolt_life=attack_range/BOLT_SPEED+0.1
+	_bolt_exclusions = [get_rid()]
+	_pierces_left = 2 if relic and relic.id() == "warlord" else 0
 	_bolt_active=true
 	shot_serial+=1
 	_cooldown=shot_interval
 
-func _step_bolt(enemies: Dictionary,delta: float) -> void:
-	if not _bolt_active:return
-	var next:=_bolt_p+_bolt_v*delta
-	var query:=PhysicsRayQueryParameters3D.create(_bolt_p,next,5,[get_rid()])
-	var hit:=get_world_3d().direct_space_state.intersect_ray(query)
-	_bolt_life-=delta
-	if not hit.is_empty():
-		_bolt_p=hit.position
-		_bolt_active=false
-		impact_serial+=1
-		impact_p=hit.position
-		impact_zone=false
-		if hit.collider in enemies.values() and hit.collider.health>0:
-			impact_zone=pinned(hit.collider)
-			var multiplier := relic.defense_damage_multiplier(self, hit.collider) if relic else 1.0
-			if impact_zone: multiplier *= 1.0 + KILL_ZONE_BONUS
-			var damage := roundi(shot_damage * multiplier)
-			hit.collider.damage(damage, "ballista")
-			if hit.collider.health<=0: kills+=1
-			if relic: relic.on_defense_hit(self, hit.collider)
-			if oath_relic and oath_remaining>0 and oath_relic != relic: oath_relic.on_defense_hit(self, hit.collider)
-			struck.emit(hit.collider,damage)
-	else:
-		_bolt_p=next
-		if _bolt_life<=0:_bolt_active=false
+func _step_bolt(enemies: Dictionary, delta: float) -> void:
+	if not _bolt_active: return
+	var next := _bolt_p + _bolt_v * delta
+	_bolt_life -= delta
+	# Complete the remaining segment after a pierce, even for overlapping bodies.
+	# Ignore each hit collider for the rest of this flight. Terrain always stops it.
+	while _bolt_active:
+		var query := PhysicsRayQueryParameters3D.create(_bolt_p, next, 5, _bolt_exclusions)
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			_bolt_p = next
+			if _bolt_life <= 0: _bolt_active = false
+			return
+		_bolt_p = hit.position
+		impact_serial += 1
+		impact_p = hit.position
+		impact_zone = false
+		_bolt_active = false
+		var enemy = hit.collider
+		if enemy not in enemies.values() or enemy.health <= 0: return
+		impact_zone = pinned(enemy)
+		var multiplier := relic.defense_damage_multiplier(self, enemy) if relic else 1.0
+		if impact_zone: multiplier *= 1.0 + KILL_ZONE_BONUS
+		var damage := roundi(shot_damage * multiplier)
+		enemy.damage(damage, "ballista")
+		if enemy.health <= 0: kills += 1
+		if relic: relic.on_defense_hit(self, enemy)
+		if oath_relic and oath_remaining > 0 and oath_relic != relic: oath_relic.on_defense_hit(self, enemy)
+		struck.emit(enemy, damage)
+		if _pierces_left <= 0 or _bolt_life <= 0: return
+		_pierces_left -= 1
+		_bolt_exclusions.append(hit.rid)
+		_bolt_active = true
+		if _bolt_p.is_equal_approx(next): return
 
 func _process(delta: float) -> void:
 	if ghost:return
@@ -288,13 +325,14 @@ func _process(delta: float) -> void:
 	_oath_ring.visible=bound or tide
 	if _oath_ring.visible:_oath_ring.rotation.y+=delta*(4.0 if tide else 1.2)
 	var lines:=("BARRICADE" if kind=="barricade" else "BALLISTA")+"  %d / %d"%[health,max_health]
+	if is_shield: lines = "SHIELD WALL  %d / %d" % [health, max_health]
 	if bound:lines+="\nBLOOD OATH  %ds"%ceili(oath_remaining)
 	if tide:lines+="\nBLOOD TIDE  %ds"%ceili(tide_remaining)
 	if haunted:lines+="\nHAUNTED  %ds"%ceili(haunt_remaining)
 	if covenant:lines+="\n◆ COVENANT"
 	if zone_covered:lines+="\nKILL ZONE"
 	$Nameplate.text=lines
-	$Nameplate.visible = (health < max_health or bound or tide or haunted or covenant) and health > 0
+	$Nameplate.visible = (is_shield or health < max_health or bound or tide or haunted or covenant) and health > 0
 	_update_feel(delta)
 	if kind=="ballista":
 		$Weapon.rotation.y=lerp_angle($Weapon.rotation.y,wrapf(aim-rotation.y,-PI,PI),1-exp(-14*delta))
@@ -427,9 +465,10 @@ func _flash_at(at: Vector3, color: Color, radius: float) -> void:
 	tween.chain().tween_callback(flash.queue_free)
 
 func snapshot() -> Dictionary:
-	return {"kills":kills,"imp":impact_serial,"ip":impact_p,"iz":impact_zone,"k":kind,"p":position,"y":rotation.y,"hp":health,"mh":max_health,"sd":shot_damage,"blood_bonus":relic_damage_bonus,"oath":oath_remaining,"oath_peer":oath_peer,"tide":tide_remaining,"haunt":haunt_remaining,"haunt_peer":haunt_peer,"cov":covenant,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
+	return {"shield":is_shield,"kills":kills,"imp":impact_serial,"ip":impact_p,"iz":impact_zone,"k":kind,"p":position,"y":rotation.y,"hp":health,"mh":max_health,"sd":shot_damage,"blood_bonus":relic_damage_bonus,"oath":oath_remaining,"oath_peer":oath_peer,"tide":tide_remaining,"haunt":haunt_remaining,"haunt_peer":haunt_peer,"cov":covenant,"owner":owner_peer,"aim":aim,"shot":shot_serial,"ba":_bolt_active,"bp":_bolt_p if _bolt_active else Vector3.ZERO,"bv":_bolt_v if _bolt_active else Vector3.ZERO}
 
 func apply_snapshot(state: Dictionary) -> void:
+	if state.get("shield", false): make_shield()
 	_remote=true
 	if int(state.hp)<health:
 		_flash=0.15

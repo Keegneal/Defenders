@@ -87,7 +87,7 @@ func _run() -> void:
 	await _wait(0.20)
 	_check("early_click_buffered", own.attack_serial == 2 and own.attack_step == 1)
 	await _wait(0.27)
-	_check("combo_second_swing_hits_once", enemy.health == 120 - arena.relic_for(1).BLEED_DPS / 2) # Two sword hits and one half-second bleed tick.
+	_check("combo_second_swing_hits_once", enemy.health == 120) # Two Knight sword hits. Bleed belongs to Blood Knight.
 	await _wait(1.0)
 	arena.melee.attack_local()
 	_check("combo_resets_after_pause", own.attack_step == 0)

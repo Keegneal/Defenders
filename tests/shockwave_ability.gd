@@ -11,6 +11,8 @@ func run() -> void:
 	current_scene=main
 	var arena=main.get_node("Arena")
 	var session=root.get_node("Session")
+	preload("res://tests/legacy_kits.gd").equip(session)
+	preload("res://tests/legacy_kits.gd").mount_sword_cast(arena)
 	session.host_local(7777,true)
 	session.start_match()
 	arena.set_physics_process(false)

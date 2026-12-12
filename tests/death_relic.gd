@@ -29,6 +29,7 @@ func run() -> void:
 	root.add_child(main)
 	current_scene = main
 	session = root.get_node("Session")
+	preload("res://tests/legacy_kits.gd").equip(session)
 	session.relic = "death"
 	session.host_local(17901, true)
 	session.start_match()
@@ -135,6 +136,9 @@ func run() -> void:
 	prime(a, Vector3(4, 0, 1))
 	blood.apply_bleed(a, 2)
 	checks.bleed_mark_knows_source = a.has_mark("bleed") and a.mark_peer("bleed") == 2
+	# A normal kill can land many simulation ticks after the ally's hit.
+	for i in range(10): blood.simulate(1.0 / 60.0)
+	checks.bleed_keeps_source_until_death = a.mark_peer("bleed") == 2
 	var reactions_before := int(arena.wave_stats._reactions.get("exsanguinate", 0))
 	a.damage(999)
 	checks.exsanguinate_raises_blood_thrall = arena.thralls.count("blood") == 1
@@ -149,6 +153,13 @@ func run() -> void:
 	for i in range(30): arena.thralls.simulate(0.1)
 	checks.blood_thrall_spreads_ally_bleed = c.has_mark("bleed") and blood.wounds.get(str(c.name), {}).has(2)
 	arena.thralls.clear()
+
+	# When the latest wound expires, credit moves to a remaining source.
+	blood._update_marker(c, {2: {"left": 2.0}, 3: {"left": 1.0}}, 3)
+	blood._update_marker(c, {2: {"left": 1.5}, 3: {"left": 0.5}})
+	checks.bleed_keeps_latest_source = c.mark_peer("bleed") == 3 and is_equal_approx(c.bleed_remaining, 1.5)
+	blood._update_marker(c, {2: {"left": 0.9}})
+	checks.bleed_falls_back_to_active_source = c.mark_peer("bleed") == 2
 
 	# No Death presence nearby: a bleeding death is only a bleeding death.
 	barricade.global_position = Vector3(40, 0, 40)

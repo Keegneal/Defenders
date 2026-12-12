@@ -19,7 +19,7 @@ func run() -> void:
 	var defense = arena.builder._spawn("KeptDefense", "barricade", Vector3(-7.5, 2, -29), 0, 1)
 	defense.receive_damage(100)
 	arena.objective.damage(50)
-	var chosen_cards := ["masonry", "edge", "cleave", "focus"]
+	var chosen_cards := ["masonry", "edge", "cleave", "bolts"]
 	var seen_counts: Array = []
 	for wave in range(1, 6):
 		seen_counts.append(progression.enemy_count)
@@ -36,7 +36,7 @@ func run() -> void:
 		for offered in progression.offers[1]: unique[offered] = true
 		checks["draft_%d" % wave] = arena.round_state == "drafting" and unique.size() == 3 and progression.offers[1].all(func(id): return CardCatalog.has(id))
 		var card: String = chosen_cards[wave - 1]
-		progression.offers[1] = [card, "echo", "bolts"]
+		if card not in progression.offers[1]: progression.offers[1][0] = card
 		var epoch: int = arena.round_serial
 		checks["reject_forged_%d" % wave] = not progression.choose(55, card, epoch) and not progression.choose(1, "invalid", epoch) and not progression.choose(1, card, epoch - 1)
 		checks["pick_%d" % wave] = progression.choose(1, card, epoch) and not progression.choose(1, card, epoch)
@@ -45,7 +45,7 @@ func run() -> void:
 		checks["preserve_%d" % wave] = arena.builder.placed.has("KeptDefense") and defense.max_health == 750 and defense.health == 650 and arena.objective.health == 850
 		checks["stack_count_%d" % wave] = progression.picks[1].size() == wave
 	checks.increasing_wave_sizes = seen_counts == [8, 9, 10, 11, 12]
-	checks.applied_personal_stats = arena.actors[1].stats.melee_damage == 36 and arena.actors[1].stats.cleave_targets == 2 and is_equal_approx(progression.stats_for(1).shockwave_cooldown, 10.2)
+	checks.applied_personal_stats = arena.actors[1].stats.melee_damage == 36 and arena.actors[1].stats.cleave_targets == 2 and is_equal_approx(progression.stats_for(1).ballista_damage_mult, 1.2)
 	# Use the actual sword resolver against two bodies in its front arc.
 	arena.round_state = "defending"
 	var actor = arena.actors[1]
@@ -67,7 +67,7 @@ func run() -> void:
 	progression.apply_upgrades()
 	var ballista = arena.builder._spawn("UpgradedBallista", "ballista", Vector3(8, 2, -35), 0, 1)
 	var other = arena.builder._spawn("OtherOwner", "ballista", Vector3(12, 2, -35), 0, 55)
-	checks.owner_scoped_defenses = ballista.shot_damage == 48 and ballista.max_health == 500 and other.shot_damage == 40 and other.max_health == 400
+	checks.owner_scoped_defenses = ballista.shot_damage == 56 and ballista.max_health == 500 and other.shot_damage == 40 and other.max_health == 400
 	arena._finish_round("lost")
 	arena.restart_round()
 	checks.restart_resets_run = progression.wave == 1 and progression.picks[1].is_empty() and arena.builder.placed.is_empty() and arena.objective.health == 900 and actor.stats.melee_damage == 30 and actor.stats.cleave_targets == 1

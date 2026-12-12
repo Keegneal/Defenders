@@ -1,54 +1,42 @@
 extends PanelContainer
-## Home-screen character and relic choice. Locked entries preview future content.
-## The choice is stored on Session and travels to the host in the lobby roster, so a party can mix relics.
-
+## Home-screen Warrior presets. The roster carries the selected path.
 signal changed
 
 const WARRIOR = preload("res://assets/characters/warrior.gltf")
-const CHARACTERS := [
-	{"id": "knight", "name": "KNIGHT", "role": "Sword frontliner", "text": "Holds the lane with a two-swing sword combo and a forward shockwave (Q). Builds barricades and ballistas.", "accent": "e5bd79"},
-	{"id": "", "name": "LOCKED", "role": "Coming soon"},
-	{"id": "", "name": "LOCKED", "role": "Coming soon"},
-]
-const RELICS := [
-	{"id": "blood", "name": "BLOOD", "role": "Bleed and punish", "text": "Your hits bleed; bleeding kills drop Blood Essence. Crimson Sweep (RMB), Blood Oath (E) on a defense, Sanguine Charge (Shift), and the Blood Tide ultimate (R).", "accent": "ee8497", "emblem": "drop"},
-	{"id": "death", "name": "DEATH", "role": "Raise the fallen", "text": "Your hits Doom; marked enemies that die drop Souls. Raise Dead (RMB) turns fresh corpses into Thralls, Haunt (E) makes a defense raise the dead around it. With a Blood ally, bleeding deaths near your defenses rise as Blood Thralls (Exsanguinate).", "accent": "8fe3b5", "emblem": "skull"},
-	{"id": "", "name": "LOCKED", "role": "Coming soon", "emblem": "lock"},
-]
-
+const Path = preload("res://scripts/warrior_path.gd")
 const MODES := [
-	{"id": "trial", "name": "RELIC TRIAL", "role": "3 waves · 2 lanes · relic upgrades"},
-	{"id": "", "name": "FULL SIEGE", "role": "5 waves · 3 lanes · all Awakenings"},
+	{"id": "trial", "name": "WARRIOR TRIAL", "role": "3 waves · 2 lanes · fixed budget"},
+	{"id": "", "name": "FULL SIEGE", "role": "5 waves · 3 lanes · upgrades"},
 ]
 
-var character := "knight"
-var relic := "blood"
+var character := "warrior"
+var relic := "knight"
 var mode := "trial"
 var _mode_cards: Array[Button] = []
-var _character_cards: Array[Button] = []
-var _relic_cards: Array[Button] = []
+var _path_cards := {}
 @onready var details: Label = $Margin/Column/RelicInfo
+@onready var overview := Label.new()
 
 func _ready() -> void:
-	var characters := ButtonGroup.new()
-	for entry in CHARACTERS:
-		var card := _card(entry, characters, Vector2(164, 214))
-		$Margin/Column/Characters.add_child(card)
-		_character_cards.append(card)
-		var portrait := _portrait() if entry.id == "knight" else _emblem("lock", Color("59616d"), 150.0)
-		card.get_node("Column").add_child(portrait)
-		card.get_node("Column").move_child(portrait, 0)
-		card.pressed.connect(_select_character.bind(str(entry.id)))
-	var relics := ButtonGroup.new()
-	for entry in RELICS:
-		var card := _card(entry, relics, Vector2(164, 132))
+	var portrait := _portrait()
+	portrait.custom_minimum_size = Vector2(174, 190)
+	$Margin/Column/Characters.add_child(portrait)
+	overview.custom_minimum_size.x = 324
+	overview.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	overview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	overview.add_theme_font_size_override("font_size", 17)
+	$Margin/Column/Characters.add_child(overview)
+	var group := ButtonGroup.new()
+	for key in Path.PATHS:
+		var path: Dictionary = Path.PATHS[key]
+		var entry := {"id": key, "name": path.title.to_upper(), "role": path.role, "text": path.action, "accent": path.accent}
+		var card := _card(entry, group, Vector2(164, 140))
 		$Margin/Column/Relics.add_child(card)
-		_relic_cards.append(card)
-		var accent := Color(str(entry.get("accent", "59616d")))
-		var emblem := _emblem(str(entry.emblem), accent, 70.0)
+		_path_cards[key] = card
+		var emblem := _emblem(path.emblem, Color(path.accent), 70.0)
 		card.get_node("Column").add_child(emblem)
 		card.get_node("Column").move_child(emblem, 0)
-		card.pressed.connect(_select_relic.bind(str(entry.id)))
+		card.pressed.connect(_select_relic.bind(key))
 	var mode_label: Label = $Margin/Column/RelicLabel.duplicate()
 	mode_label.name = "ModeLabel"
 	mode_label.text = "CHOOSE A MODE"
@@ -61,12 +49,11 @@ func _ready() -> void:
 	$Margin/Column.move_child(modes, details.get_index())
 	var mode_group := ButtonGroup.new()
 	for entry in MODES:
-		var card := _card({"id": "mode", "name": entry.name, "role": entry.role, "text": entry.role, "accent": "ee8497" if entry.id == "trial" else "e5bd79"}, mode_group, Vector2(251, 52))
+		var card := _card({"id": "mode", "name": entry.name, "role": entry.role, "text": entry.role, "accent": "ee8497" if entry.id == "trial" else "e5bd79"}, mode_group, Vector2(251, 64))
 		card.name = "Trial" if entry.id == "trial" else "Siege"
 		modes.add_child(card)
 		_mode_cards.append(card)
 		card.pressed.connect(_select_mode.bind(str(entry.id)))
-	_select_character(character)
 	_select_relic(relic)
 	_select_mode(mode)
 
@@ -148,7 +135,7 @@ func _portrait() -> Control:
 			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 			player.play(clip)
 	var camera := Camera3D.new()
-	camera.fov = 32.0
+	camera.fov = 36.0
 	camera.position = Vector3(0, 1.22, 3.3)
 	camera.rotation.x = deg_to_rad(-4.0)
 	viewport.add_child(camera)
@@ -179,31 +166,20 @@ func _emblem(kind: String, color: Color, height: float) -> Control:
 	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return emblem
 
-func _select_character(id: String) -> void:
-	character = id
-	for i in CHARACTERS.size(): _character_cards[i].button_pressed = CHARACTERS[i].id == id
-	_update_details()
-
 func _select_relic(id: String) -> void:
+	if not _path_cards.has(id): return
 	relic = id
-	for i in RELICS.size(): _relic_cards[i].button_pressed = RELICS[i].id == id
-	_update_details()
+	for key in _path_cards: _path_cards[key].button_pressed = key == id
+	var path: Dictionary = Path.PATHS[id]
+	overview.text = "%s\n\nQ   %s   /   %ds\n%s" % [path.title.to_upper(), path.skill, int(path.cooldown), path.action]
+	overview.add_theme_color_override("font_color", Color(path.accent))
+	details.text = "LMB   Sword combo      SHIFT   Charge\n" + path.passive
+	Session.character = character
+	Session.set_relic(relic)
+	changed.emit()
 
 func _select_mode(id: String) -> void:
 	mode = id
 	for i in MODES.size(): _mode_cards[i].button_pressed = MODES[i].id == id
 	# Interface applies the mode to Session when this player hosts or plays solo.
-	changed.emit()
-
-func _entry(list: Array, id: String) -> Dictionary:
-	for entry in list:
-		if entry.id == id: return entry
-	return {}
-
-func _update_details() -> void:
-	var hero := _entry(CHARACTERS, character)
-	var power := _entry(RELICS, relic)
-	details.text = "%s · %s RELIC\n%s\n%s" % [hero.name, power.name, hero.text, power.text]
-	Session.character = character
-	Session.set_relic(relic)
 	changed.emit()

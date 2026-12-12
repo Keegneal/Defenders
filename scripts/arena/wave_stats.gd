@@ -82,7 +82,7 @@ func finish(result: String) -> Dictionary:
 	var defense_damage := int(damage.get("ballista", 0)) + int(damage.get("trap", 0))
 	var standing := 0
 	for defense in arena.builder.placed.values():
-		if defense.health > 0: standing += 1
+		if defense.health > 0 and not defense.is_shield: standing += 1
 	last = {
 		"wave": arena.progression.wave,
 		"result": result,
@@ -100,7 +100,10 @@ func finish(result: String) -> Dictionary:
 		"defenses_standing": standing,
 		"blood": _rounded(_blood),
 		"blood_now": _balances(),
-		"relics": _relics_by_peer(),
+		"relics": _relics_by_peer(), # retained for old logs
+		"paths": _relics_by_peer(),
+		"supplies": _rounded(_blood),
+		"path_casts": arena.abilities.cast_counts.duplicate() if "cast_counts" in arena.abilities else {},
 		"reactions": _reactions.duplicate(),
 		"thralls_raised": _thralls.duplicate(),
 		"snapshot_bytes_max": _snapshot_max,

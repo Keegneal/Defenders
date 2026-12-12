@@ -29,7 +29,7 @@ var first_defense_id := 0
 var sent_win := false
 var sent_reset := false
 var reset_wait := 0.0
-const CLIENT_CARDS := ["edge", "bolts", "focus", "cleave"]
+const CLIENT_CARDS := ["edge", "bolts", "cleave", "cleave"]
 
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -82,8 +82,8 @@ func _process(delta: float) -> bool:
 				enemy.update_collision()
 			arena._finish_round("cleared")
 			if arena.round_state == "drafting":
-				progression.offers[1] = ["masonry", "echo", "focus"]
-				progression.offers[client] = [CLIENT_CARDS[progression.wave - 1], "echo", "masonry"]
+				progression.offers[1] = ["masonry", "cleave", "edge"]
+				if CLIENT_CARDS[progression.wave - 1] not in progression.offers[client]: progression.offers[client][0] = CLIENT_CARDS[progression.wave - 1]
 				checks["host_pick_%d" % progression.wave] = progression.choose(1, "masonry", arena.round_serial)
 		if progression.serial == 1 and arena.round_state == "cleared" and handshake.win_seen:
 			checks.five_wave_win = progression.wave == 5 and progression.picks[1] == ["masonry", "masonry", "masonry", "masonry"]
@@ -111,7 +111,7 @@ func _process(delta: float) -> bool:
 			progression.request_card.rpc_id(1, "masonry", arena.round_serial - 1)
 		if progression.serial == 1 and arena.round_state == "cleared" and not sent_win:
 			sent_win = true
-			checks.client_victory = progression.wave == 5 and progression.picks[client] == CLIENT_CARDS and arena.actors[client].stats.cleave_targets == 2 and is_equal_approx(progression.stats_for(client).shockwave_cooldown, 10.2)
+			checks.client_victory = progression.wave == 5 and progression.picks[client] == CLIENT_CARDS and arena.actors[client].stats.cleave_targets == 3 and is_equal_approx(progression.stats_for(client).ballista_damage_mult, 1.2)
 			handshake.confirm_win.rpc_id(1)
 		if progression.serial == 2 and not sent_reset:
 			sent_reset = true

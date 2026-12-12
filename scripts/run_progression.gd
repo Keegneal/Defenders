@@ -52,7 +52,7 @@ func configure_wave() -> void:
 	var lanes: Array[Node] = arena.active_lanes()
 	arena.enemy_wave.assign_lanes(lanes)
 	var lane_count: int = lanes.size()
-	# Blood Trial surges: a burst of enemies across both lanes, then a gap; co-op surges grow with the wave.
+	# Warrior Trial surges: a burst of enemies across both lanes, then a gap; co-op surges grow with the wave.
 	var surge := maxi(1, roundi(arena.trial_surge_sizes[clampi(wave - 1, 0, arena.trial_surge_sizes.size() - 1)] * (1.0 + arena.extra_player_enemies * extra)))
 	for enemy in arena.enemies.values():
 		enemy.max_health = scaled_health
@@ -75,7 +75,7 @@ func sync_roster() -> void:
 	for peer in arena.actors:
 		if not picks.has(peer): picks[peer] = []
 		if arena.round_state == RoundState.DRAFTING and not offers.has(peer) and arena.is_trial():
-			# Relic Trial: three different relic upgrades the player doesn't own yet. Reaction upgrades
+			# Legacy kit tests only. Choose three different relic upgrades the player doesn't own yet. Reaction upgrades
 			# join the pool only when a partner with the relic they need is in the party.
 			var party: Array = arena.party_relics()
 			var upgrades: Array = CardCatalog.upgrade_cards(arena.relic_for(peer).id()).filter(func(id): return not picks[peer].has(id) and (CardCatalog.requires(id).is_empty() or party.has(CardCatalog.requires(id))))
@@ -86,7 +86,7 @@ func sync_roster() -> void:
 		elif arena.round_state == RoundState.DRAFTING and not offers.has(peer):
 			# General Awakenings plus the player's own relic's; another relic's cards would do nothing.
 			var own: String = arena.relic_for(peer).id()
-			var pool: Array = CardCatalog.awakening_cards().filter(func(id): return str(CardCatalog.CARDS[id].relic) in ["", own])
+			var pool: Array = CardCatalog.awakening_cards().filter(func(id): return id not in ["echo", "focus", "blood_tide"] and str(CardCatalog.CARDS[id].relic) in ["", own])
 			# Keep each draft relevant to the equipped prototype relic.
 			var relic_pool: Array = arena.relic_for(peer).card_ids()
 			var offer: Array = []
@@ -149,6 +149,7 @@ func stats_for(peer: int) -> PlayerStats:
 	return stats
 
 func configure_defense(defense: Node) -> void:
+	if defense.is_shield: return
 	var stats := stats_for(defense.owner_peer)
 	defense.set_upgrade_stats(stats.ballista_damage_mult, stats.defense_health_mult)
 	defense.relic = arena.relic_for(defense.owner_peer)

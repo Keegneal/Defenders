@@ -145,7 +145,7 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 0.67, 0.75, 1)
 theme_override_font_sizes/font_size = 12
-text = "CHOOSE YOUR DEFENDER"
+text = "WARRIOR"
 
 [node name="Characters" type="HBoxContainer" parent="Root/MenuCenter/Screen/Layout/Loadout/Margin/Column"]
 layout_mode = 2
@@ -155,7 +155,7 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 0.67, 0.75, 1)
 theme_override_font_sizes/font_size = 12
-text = "ATTUNE A RELIC"
+text = "CHOOSE A SPECIALIZATION"
 
 [node name="Relics" type="HBoxContainer" parent="Root/MenuCenter/Screen/Layout/Loadout/Margin/Column"]
 layout_mode = 2
@@ -166,7 +166,7 @@ custom_minimum_size = Vector2(0, 78)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.83, 0.86, 0.9, 1)
 theme_override_font_sizes/font_size = 14
-text = "KNIGHT · BLOOD RELIC"
+text = "WARRIOR"
 autowrap_mode = 3
 
 [node name="Menu" type="PanelContainer" parent="Root/MenuCenter/Screen/Layout" unique_id=2102230315]

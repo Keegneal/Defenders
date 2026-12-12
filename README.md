@@ -2,13 +2,19 @@
 
 Open this project in **Godot 4.6.3** and press **F5**. The included GodotSteam 4.23.2 GDExtension supplies both the `Steam` singleton and `SteamMultiplayerPeer`; use a normal Godot editor and normal export templates. Restart the editor once if it was already open when the extension was installed.
 
-The agreed build direction is **Character → Relic → Awakenings**, with defenses central to each build. **Permanent progression is the foundation; roguelite Awakenings add variation during runs.** See [the design decision](docs/character-relic-awakenings.md) for the roles of each layer and the details still to be designed. The personal card draft now offers the first Blood Awakenings.
+## Warrior playtest · 0.7.0
 
-**First relic kit: Knight + Blood, playable as the Blood Trial.** Sword hits bleed, and bleeding enemies that die drop Essence motes. **Right mouse** Crimson Sweep, **E** Blood Oath (empower a defense), **Shift** Sanguine Charge, and **R** the Blood Tide ultimate, which spends your Essence to empower you and nearby defenses. The home screen's default **Relic Trial** mode (formerly Blood Trial) is three waves on two lanes with a choice of three Blood upgrades after waves 1 and 2; one Knight plus one Defense upgrade forms the **Blood Covenant** combo. **Full Siege** keeps the five-wave run. See [Blood relic](docs/blood-relic.md) for numbers, upgrades, co-op rules and tuning.
+Choose a **Warrior** specialization, leave **Warrior Trial** selected and press **Play solo**. Every path has a sword combo and Shift charge. Your choice changes Q and how your defenses work. In co-op each player picks independently. Use the same build on every machine.
 
-The current local Windows demo is `builds/Defenders-Blood-Demo-2026-11-06.zip`. Extract the entire folder and run **Play Defenders.cmd** with Steam running. Everyone in a party needs this Blood demo revision. Build outputs are local artifacts excluded from Git.
+| Path | Combat skill (Q) | Defense effect |
+| --- | --- | --- |
+| Knight | **Shield Wall** places a 250 HP barrier ahead for up to 6 seconds. Cooldown 12 seconds. | Your ballistas pin targets for 1.2 seconds. |
+| Warlord | **Focus Fire** marks an enemy within 24 m for 6 seconds. All ballistas covering it prioritize it. Cooldown 9 seconds. | Your bolts hit up to three enemies in a line. |
+| Blood Knight | **Blood Pact** spends 15 HP to restore up to 150 HP to the nearest damaged barricade within 6 m. Requires more than 15 HP. Cooldown 8 seconds. | Your sword inflicts Bleed. Bleeding attackers heal your barricades for 15 HP per strike. |
 
-**Second relic: Knight + Death, and the first co-op reaction.** Each player picks their own relic, so a party can mix Blood and Death. Death's sword hits Doom; marked enemies that die drop Souls. **Right mouse** Raise Dead turns corpses into Thralls, and **E** Haunt makes a defense raise the dead around it. When a Blood player's bleeding enemy dies near a Death player's defense or Thrall, it rises as a Blood Thrall that spreads Bleed (**Exsanguinate**). See [Death relic](docs/death-relic.md) and the [relic synergy design](docs/relic-synergy-and-loot.md).
+The trial uses Mill and Orchard for three waves. Each player starts with 60 supplies and earns 30 at the start of each later build phase. Unspent supplies and surviving defenses carry over. Each 40-second build phase leads straight into combat. The host can press **G** to start early with the placement tool closed. There are no card drafts in this mode.
+
+For a fair comparison, put one barricade in each lane and a ballista behind one of them. Repeat with each path. Watch where you choose to fight, when you use Q and which lane needs help first. Full Siege keeps the five-wave upgrade draft. These presets are a playtest for future character progression. The earlier Blood and Death design notes describe the previous prototype.
 
 ## Blank terrain workspace
 
@@ -16,7 +22,7 @@ Terrain3D 1.0.2 is installed and enabled. Restart Godot once, open **scenes/maps
 
 ## Current greybox
 
-The active map is **Chapel's End / Three Lanes**, `scenes/maps/chapel_defense.tscn`: a compact mill lane, winding village street, and orchard approach each enter the shared relic courtyard separately. Two player connections link the lanes near the fighting positions. Ten editable building masses, low walls, a chapel, orchard, graveyard, and shallow escapable stream provide landmarks. A 60-second build phase allows barricade and ballista placement, followed by five waves of bean enemies, increasing from 30 to 50 solo with personal Awakenings between waves. Placement/reclaiming closes during combat. See **docs/bean-wave.md**. The previous village map is preserved. See **docs/chapel-defense-greybox.md**.
+The full map is **Chapel's End / Three Lanes**, `scenes/maps/chapel_defense.tscn`: a compact mill lane, winding village street, and orchard approach each enter the shared relic courtyard separately. Two player connections link the lanes near the fighting positions. Ten editable building masses, low walls, a chapel, orchard, graveyard, and shallow escapable stream provide landmarks. In Full Siege, a 60-second build phase allows barricade and ballista placement, followed by five waves of skeletons, increasing from 30 to 50 solo with personal Awakenings between waves. Placement/reclaiming closes during combat. See **docs/bean-wave.md**. The previous village map is preserved. See **docs/chapel-defense-greybox.md**.
 
 ## Play
 
@@ -25,7 +31,7 @@ The active map is **Chapel's End / Three Lanes**, `scenes/maps/chapel_defense.ts
 - **Join:** paste the host's Steam lobby ID, or accept a Steam invite. Launch-time `+connect_lobby <ID>` is supported.
 - **Local / LAN testing:** run two instances, host in the first, and join `127.0.0.1` in the second. For separate LAN machines, join the host's LAN address. The local transport uses UDP port 7777; it is a development/testing option.
 
-Controls: **WASD** move (S backpedals, A/D strafe), **mouse** aim, **Space** jump, **click or hold left mouse** attack, **Q** cast a sword shockwave during combat, **Esc** release/capture the mouse. Jumping has a short input buffer and ledge grace period, prevents double jumps and automatic repeated jumps while holding Space, and uses the same host simulation and client prediction as movement. Tune **Jump Speed** on the Player scene. The character uses the retargeted Jumping Up animation, with corrected facing and head posture. The armed character faces the camera aim rather than turning around on S. Esc opens the menu without pausing the shared world. Get within sword range. Defend the blue core (900 health) through five waves along the mill, village, and orchard lanes, with a 60-second build phase before each wave and personal upgrade cards between waves. Enemies swarm the relic or nearby players and attack barricades across the front. Clear all five waves to win; core destruction ends the run. The host can choose **Restart defense**. Sentinels stay defeated; players return four seconds after falling while the round continues.
+**WASD** moves, **mouse** aims, **Space** jumps, **left mouse** attacks, **Shift** charges and **Q** uses your specialization skill during combat. **Esc** opens the menu while the match continues. Defend the blue relic through the last wave. If it falls, the run ends. Players respawn after four seconds during combat. The host can restart the defense.
 
 Attacks start locally before the host acknowledgement, use a 0.40-second cadence and a short active hit window, and support a buffered two-swing combo. The camera-directed swing has gentle assistance for a nearby target in front of the player. Damage stays host-authoritative, with hit flash, a hit marker, damage numbers, and a brief visual-only impact pause. The sentinel staggers when struck. Melee never pauses the network simulation.
 
@@ -33,19 +39,15 @@ Animation clips explicitly restore constant bone transforms, so attacks return t
 
 ## Five-wave runs and personal cards
 
-The active game now runs **five waves**, increasing from 30 to 50 beans solo. Co-op increases enemy numbers and health and shortens batch intervals, based on party size at each build phase; the final wave has 70 / 90 / 110 enemies for 2 / 3 / 4 players. Between waves each player picks **one of three random upgrade cards** for their own sword, shockwave or defenses. Cards stack for the run. Surviving defenses and remaining relic health carry forward; players recover for the next 60-second build phase once everyone has chosen. Clear wave five to win. Restart clears cards and defenses and restores the relic. See **docs/run-and-cards.md** for the card pool, pacing, co-op rules and editing controls.
+Full Siege runs **five waves**, increasing from 30 to 50 beans solo. Co-op increases enemy numbers and health and shortens batch intervals, based on party size at each build phase; the final wave has 70 / 90 / 110 enemies for 2 / 3 / 4 players. Between waves each player picks **one of three random upgrade cards** for their own sword or defenses. Cards stack for the run. Surviving defenses and remaining relic health carry forward; players recover for the next 60-second build phase once everyone has chosen. Clear wave five to win. Restart clears cards and defenses and restores the relic. See **docs/run-and-cards.md** for the card pool, pacing, co-op rules and editing controls.
 
 ## Place defenses
 
-During the build phase, press **1** for a barricade or **2** for a ballista. Aim the green preview on nearby ground, use **R** to rotate it, and left click to place. Right click cancels and **X** reclaims your own aimed defense within reach. Placement is free in the full siege (the Blood Trial charges Essence), with a shared limit of 12. Enemies attack barricades that block their route. Ballistas fire physical bolts at enemies in range.
+During the build phase, press **1** for a barricade or **2** for a ballista. Aim the green preview on nearby ground, use **R** to rotate it, and left click to place. Right click cancels and **X** reclaims your own aimed defense within reach. The trial costs 15 supplies per barricade and 30 per ballista. Reclaiming refunds the cost. Full Siege placement is free. Both modes share a team limit of 12 permanent defenses. Enemies attack barricades that block their route. Ballistas fire physical bolts at enemies in range.
 
 **Kill zones.** A barricade inside a ballista's firing arc becomes a kill zone: it sits on an ember strip and its nameplate says KILL ZONE. Enemies stopped at a barricade are *pinned*; ballistas aim at pinned enemies first and hit them for **+50%** damage, with an ember burst on impact. While placing, a barricade spot inside a ballista's arc lights up, and a ballista being placed lights the barricades it would cover; the build panel says so too. Ballistas recoil when they fire and keep a kill tally (✕ n). Barricades shudder and throw splinters when struck, and their palings lean and then break as they drop below two thirds and one third health. Tuning is at the top of `scripts/placed_defense.gd` (`KILL_ZONE_BONUS`, `KILL_ZONE_PRIORITY`). See [defense placement](docs/defense-placement.md) and [starter balance](docs/starter-balance.md).
 
 Select **Arena → Wave test** in *scenes/main.tscn* to adjust build time, wave size, enemy health, and batch timing. See [bean waves](docs/bean-wave.md) and [batch arrivals](docs/bean-batches.md).
-
-## Sword shockwave
-
-Press **Q** while grounded during combat: a committed sword cast releases a forward crowd-control wave. It deals 30 damage per enemy, briefly staggers and pushes back, and has a 12-second cooldown shown in the HUD. See **docs/shockwave-ability.md**.
 
 ## Edit the greybox
 
@@ -55,7 +57,7 @@ See **docs/chapel-defense-greybox.md** for editing and the focused traversal tes
 
 ## Edit the project scenes
 
-The HUD now groups relic health at the top, wave/timer information at the top right, player health at the bottom left, build choices in the bottom center and shockwave readiness at the bottom right. Exact target health appears only during nearby combat. Esc opens the run menu with your full upgrade list. Personal upgrades are categorized as Sword, Ability or Defense on the card screen. Menus and drafts scale to fit smaller windows; the HUD hides behind them. Healthy defense labels and your own floating nameplate are hidden to reduce clutter.
+The combat HUD shows relic health, wave progress, player health, Q and Shift. Watch the target indicator before using Focus Fire or Blood Pact. Esc opens the run menu and lists your Siege upgrades.
 
 Edit layout and bars in **scenes/ui/hud.tscn**, HUD values in **scripts/game_hud.gd**, menus in **scenes/ui/main_menu.tscn**, and cards in **scenes/ui/card_draft.tscn** / **scenes/ui/upgrade_card.tscn**. `tests/ui_cleanup.gd` runs with normal rendering and checks the UI flow, bar updates, build shortcut, selected/waiting cards, return to gameplay, and layouts at 1280×800 and 960×600. Pass `-- --capture-dir=<existing folder>` to save its screen captures.
 
@@ -89,8 +91,10 @@ Install the standard Godot 4.6.3 export templates. The **Windows Desktop** prese
 | `scripts/arena/enemy_wave.gd` | Stable enemy pool, simulation, enemy queries and snapshots |
 | `scripts/run_progression.gd` | Wave scaling, personal draft offers and run resets |
 | `scripts/cards/card_catalog.gd` | Awakening IDs, descriptions, categories and owning relic |
-| `scripts/relics/` | Relic hooks, Blood and Death, party-wide Thralls, and cross-relic reactions |
-| `scripts/player_stats.gd` | Knight base stats and effective stats from run Awakenings |
+| `scripts/warrior_path.gd` | Path descriptions, supply balances and passive effects |
+| `scripts/warrior_abilities.gd` | Host validation, targeting, cooldowns and temporary shields |
+| `scripts/relics/` | Shared loadout hooks, Bleed and the legacy kits |
+| `scripts/player_stats.gd` | Warrior base stats and effective stats from run Awakenings |
 | `scripts/defense_builder.gd` | Placement preview and authoritative defense placement, reclaim and simulation |
 | `scripts/combat.gd` | Shared swing cadence, animation rate, input buffer, hit windows and aim assistance |
 | `scenes/maps/chapel_defense.tscn` | Active three-route map, editable terrain, buildings, lighting and spawns |
@@ -108,19 +112,19 @@ The host is peer 1. A client submits bounded input commands and attack requests;
 
 ## Combat sandbox
 
-To test combat without playing a round, open `scenes/test_scenes/combat_sandbox.tscn` and press **F6** (Run Current Scene). It starts a solo Blood Trial straight into combat that never ends: no enemies until you ask, and the relic can't fall. Keys (number row):
+To test combat without playing a round, open `scenes/test_scenes/combat_sandbox.tscn` and press **F6** (Run Current Scene). It starts a solo Warrior Trial straight into combat that never ends: no enemies until you ask, and the relic can't fall. Keys (number row):
 
 | Key | Does |
 | --- | --- |
 | 3 | Pack of 5 skeletons that walks at you |
 | 4 | Training dummy: 1000 health, stands still, never attacks |
-| 5 | Fill Essence (or Souls) to 100 |
+| 5 | Restore health |
 | 6 | Reset every cooldown |
 | 7 | God mode on/off (on by default) |
 | 8 | Clear all enemies |
 | 9 | Free kill zone: a ballista beside you and a barricade across the path in its arc |
-| 0 | All upgrades for your current relic on/off (Blood: forms the Covenant) |
-| - | Switch relic, Blood ↔ Death |
+| 0 | Toggle Siege upgrades |
+| - | Cycle Knight, Warlord and Blood Knight |
 | Backspace | Hide the sandbox panel |
 
 The panel also shows damage dealt over the last 5 seconds, split by source (knight, bleed, ballista, trap). From a terminal: `godot --path . res://scenes/test_scenes/combat_sandbox.tscn`.
@@ -135,8 +139,8 @@ python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --lifecycle
 python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --defense
 python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --jump
 python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --swing --impaired
-python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --relics --impaired
-& "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/death_relic.gd
+python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --ability --impaired
+& "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/warrior_paths.gd
 & "C:/path/to/Godot.exe" --headless --path . --script res://tests/prediction_combat.gd
 & "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/jump_behavior.gd
 & "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/defense_behavior.gd
@@ -158,8 +162,8 @@ This creates and leaves a temporary friends-only Steam lobby. It does not invite
 
 ## Current scope
 
-Chapel's End supports solo and up to four players over Steam or LAN. A Full Siege run has five waves (the Blood Trial has three), barricades and ballistas, the Knight's sword and Shockwave, the Blood relic, personal Awakenings, and a shared defense core. The host drives combat, late joins, and run restarts. Host departure ends the run.
+Chapel's End supports solo and up to four players over Steam or LAN. Warrior Trial offers three presets across two lanes. Full Siege runs five waves across three lanes. The host drives combat, late joins and restarts. Host departure ends the run.
 
-Character and relic selection, persistent progression, currency, controller support, and production matchmaking are future work. Melee hits use an active window with range, facing, and line-of-sight checks. The regression suite covers local ENet sessions, including simulated network impairment. Testing remote Steam joining and invites requires two Steam accounts and machines.
+Persistent characters, gear progression, skill trees, controller support and production matchmaking are future work. Melee hits use an active window with range, facing, and line-of-sight checks. The regression suite covers local ENet sessions, including simulated network impairment. Testing remote Steam joining and invites requires two Steam accounts and machines.
 
 The warrior and animations are from Quaternius' RPG Character Pack (CC0); the original license is included under `assets/characters`. GodotSteam retains its included MIT license. Dependency provenance is recorded in `docs/dependencies.md`.

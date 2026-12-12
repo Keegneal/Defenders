@@ -31,9 +31,17 @@ func run() -> void:
 	checks.drawn_hud_present = hud.modern and hud.has_node("CombatHud")
 	hud.modern = false
 	checks.home_hides_hud = ui.menu.visible and not hud.visible
-	checks.blood_explained_before_play = "BLOOD RELIC" in ui.loadout.get_node("Margin/Column/RelicInfo").text
-	checks.home_loadout_selects_knight_and_blood = ui.loadout.visible and ui.header.visible and ui.loadout.character == "knight" and ui.loadout.relic == "blood" and session.character == "knight" and session.relic == "blood"
+	checks.paths_visible = ui.loadout.visible and ui.loadout._path_cards.size() == 3
+	checks.warrior_default = session.character == "warrior" and session.relic == "knight" and "Shield Wall" in ui.loadout.overview.text
 	await capture("ui-home")
+	ui.loadout._path_cards.warlord.pressed.emit()
+	checks.warlord_selected = session.relic == "warlord" and "Focus Fire" in ui.loadout.overview.text
+	ui.loadout._path_cards.blood_knight.pressed.emit()
+	checks.blood_knight_selected = session.relic == "blood_knight" and "Blood Pact" in ui.loadout.overview.text
+	ui.loadout._select_mode("")
+	session.scenario = ""
+	await settle()
+	await capture("ui-blood")
 	session.host_local(17923, true)
 	session.start_match()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -61,17 +69,20 @@ func run() -> void:
 	target.position = actor.position + Vector3(0, 0, 3)
 	target.active = true
 	target.health = 90
-	arena.relic_for(1).apply_bleed(target, 1)
+	arena._on_melee_hit(target, 1)
 	target.update_collision()
 	arena.abilities.ready_at[1] = arena._now + 6.0
-	arena.progression.picks[1] = ["edge", "edge", "focus"]
+	arena.progression.picks[1] = ["edge", "edge", "cleave"]
 	arena.progression.apply_upgrades()
 	await settle()
 	checks.combat_layout = not content.get_node("BuildPanel").visible and content.get_node("TargetPanel").visible and content.get_node("TargetBar").value == 90
 	checks.cooldown_meter = content.get_node("AbilityStatus").text == "6.0 s" and content.get_node("AbilityBar").value < 1
 	checks.blood_hud_and_target = "BLOOD" in content.get_node("RelicStatus").text and "BLEED" in content.get_node("TargetStatus").text
-	checks.blood_kit_panel = content.get_node("BloodPanel").visible and "BLOOD" in content.get_node("BloodTitle").text and "Crimson Sweep" in content.get_node("HarvestStatus").text and "Sanguine Charge" in content.get_node("ChargeStatus").text and "Blood Tide" in content.get_node("TideStatus").text and "Blood Oath" in content.get_node("OathStatus").text and not content.get_node("BloodPanel").get_global_rect().intersects(content.get_node("AbilityPanel").get_global_rect())
+	checks.warrior_kit = not content.get_node("BloodPanel").visible and "BLOOD PACT" in content.get_node("AbilityTitle").text
+	hud.modern = true
+	await settle()
 	await capture("ui-combat")
+	hud.modern = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await settle()
 	checks.menu_reviews_upgrades = ui.menu.visible and not hud.visible and "Tempered Edge" in ui.party_controls.get_node("RunDetails").text
@@ -80,13 +91,13 @@ func run() -> void:
 	await settle()
 	checks.menu_keeps_action_feedback = ui.status.text == "Lobby ID copied."
 	arena._finish_round("cleared")
-	arena.progression.offers[1] = ["deep_wounds", "crimson_bolts", "blood_tide"]
+	arena.progression.offers[1] = ["edge", "bolts", "masonry"]
 	session.players[42] = {"name": "Other Defender"}
 	arena._sync_roster()
 	await settle()
 	var draft = ui.get_node("Root/CardDraft")
 	checks.draft_replaces_hud = draft.visible and not hud.visible and not ui.menu.visible
-	checks.blood_awakening_categories = "BLOOD" in draft.column.get_node("Cards/Card2/Column/Category").text
+	checks.defense_upgrade_categories = "DEFENSE" in draft.column.get_node("Cards/Card2/Column/Category").text
 	await capture("ui-cards")
 	root.size = Vector2i(960, 600)
 	await settle()

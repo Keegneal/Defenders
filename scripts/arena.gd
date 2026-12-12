@@ -2,7 +2,8 @@ extends Node3D
 ## Fixed-rate host simulation with sequenced input, client replay, and snapshots.
 const PLAYER_SCENE = preload("res://scenes/actors/player.tscn")
 const DamageNumber = preload("res://scripts/damage_number.gd")
-## Every relic a player can equip. Arena keeps one instance of each; relic_for(peer) picks a player's.
+## Warrior presets share the loadout hooks with the legacy kits used by tests and Bleed.
+const WarriorPath = preload("res://scripts/warrior_path.gd")
 const RELIC_SCRIPTS := {
 	"blood": preload("res://scripts/relics/blood_relic.gd"),
 	"death": preload("res://scripts/relics/death_relic.gd"),
@@ -22,7 +23,7 @@ const RELIC_SCRIPTS := {
 @export_range(0.0,1.0,0.05) var extra_player_enemies := 0.4
 @export_range(0.0,1.0,0.05) var extra_player_health := 0.1
 @export_range(0.0,0.15,0.01) var extra_player_spawn_reduction := 0.08
-@export_group("Blood Trial")
+@export_group("Warrior Trial")
 ## Applied by the host when a run starts with Session.scenario == "trial".
 @export_range(1,8,1) var trial_wave_count := 3
 ## Solo enemy count per wave; co-op adds the usual extra-player share (capped by the enemy pool).
@@ -33,8 +34,9 @@ const RELIC_SCRIPTS := {
 @export_range(0.1,5.0,0.1) var trial_surge_spacing := 0.8 # seconds between pairs inside a surge
 @export_range(0.0,120.0,1.0) var trial_build_duration := 40.0
 @export var trial_lanes := PackedStringArray(["MillLane", "OrchardLane"])
-@export_subgroup("Blood economy")
-## Essence pays for defenses as well as Blood Oath and Blood Tide.
+@export_subgroup("Construction supplies")
+@export_range(0,100,1) var trial_wave_supplies := 30
+## Preserve the original exported starting budget and placement costs.
 @export_range(0,100,1) var trial_start_blood := 60 # once per run
 @export_range(0,100,1) var trial_prep_floor := 30 # later build phases lift lower balances to this
 @export_range(0,100,1) var trial_barricade_cost := 15
@@ -80,12 +82,17 @@ func _ready() -> void:
 	command_buffer.name = "CommandBuffer"
 	command_buffer.arena = self
 	add_child(command_buffer)
-	abilities=preload("res://scripts/shockwave_ability.gd").new()
+	abilities = preload("res://scripts/warrior_abilities.gd").new()
 	abilities.name="Abilities"
 	add_child(abilities)
 	progression = preload("res://scripts/run_progression.gd").new()
 	progression.name = "RunProgression"
 	add_child(progression)
+	for key in WarriorPath.PATHS:
+		var path = WarriorPath.new(key)
+		path.name = str(key).to_pascal_case() + "Path"
+		add_child(path)
+		relics[key] = path
 	for relic_id in RELIC_SCRIPTS:
 		var relic: Relic = RELIC_SCRIPTS[relic_id].new()
 		relic.name = str(relic_id).capitalize() + "Relic"
@@ -154,8 +161,8 @@ func _on_enemy_struck(actor: CharacterBody3D, amount: int) -> void:
 ## Peer 0 (traps, unknown sources) falls back to the local choice.
 func relic_id_for(peer: int) -> String:
 	var entry: Dictionary = Session.players.get(peer, {})
-	var relic_id := str(entry.get("relic", Session.relic if peer == 0 or peer == multiplayer.get_unique_id() else "blood"))
-	return relic_id if relics.has(relic_id) else "blood"
+	var relic_id := str(entry.get("relic", Session.relic if peer == 0 or peer == multiplayer.get_unique_id() else "knight"))
+	return relic_id if relics.has(relic_id) else "knight"
 
 func relic_for(peer: int) -> Relic:
 	return relics[relic_id_for(peer)]
@@ -206,6 +213,7 @@ func cancel_buffered_attack(peer: int) -> void:
 func _sync_roster() -> void:
 	for id in actors.keys():
 		if not Session.players.has(id):
+			abilities.remove_peer(id)
 			actors[id].queue_free()
 			actors.erase(id)
 			command_buffer.remove_peer(id)
@@ -233,7 +241,7 @@ func _sync_roster() -> void:
 		command_buffer.add_peer(id)
 		melee.add_peer(id)
 		_respawns[id] = 0.0
-		# Joining a run in progress: the starting Essence, once.
+		# Joining a run in progress: grant the starting supplies once.
 		if Session.is_host() and Session.started and round_serial > 0: relic_for(id).grant_start(id)
 	if progression: progression.sync_roster()
 
@@ -339,7 +347,7 @@ func _prepare_wave_phase(new_run: bool) -> void:
 	_round_started_at = _now
 	if new_run: objective.reset()
 	progression.configure_wave()
-	# Blood Trial: starting Essence on a new run, the build-phase floor on later waves.
+	# Each preset receives the same supplies once per build phase.
 	for relic in relics.values(): relic.begin_build_phase()
 	for trap in traps.values(): trap.reset_for_round()
 	melee.reset_wave()
@@ -365,7 +373,13 @@ func _finish_round(result: String) -> void:
 	melee.stop_round()
 	for actor in actors.values(): actor.stop_actions()
 	player_camera.release()
-	if result == RoundState.DRAFTING: progression.begin_draft()
+	if result == RoundState.DRAFTING:
+		if is_trial():
+			# A fixed budget and no card RNG keep the three presets comparable.
+			progression.wave += 1
+			advance_to_next_wave()
+		else:
+			progression.begin_draft()
 
 func world_snapshot() -> Dictionary:
 	var trap_states := {}

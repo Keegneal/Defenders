@@ -12,33 +12,7 @@ var _last_state := ""
 var _last_wave := 0
 var _help_forced := false # Esc menu aside, H toggles the controls panel.
 var _help_shown := true
-const HELP := """KNIGHT + BLOOD RELIC
-LMB   Sword combo (hits Bleed)
-RMB   Crimson Sweep: wide arc, +75% vs bleeding
-E   Blood Oath (30 Essence): empower the nearest defense
-SHIFT   Sanguine Charge: dash through enemies
-R   Blood Tide (50+ Essence, spends all): you hit 50% harder; nearby ballistas fire 2× and barricades heal and take half damage
-Q   Shockwave
-
-Bleeding enemies that die drop red Essence motes: walk over them.
-
-BUILD PHASE  (Blood Trial: defenses cost Essence)
-1 / 2   Barricade 15 / Ballista 30  ·  R rotate
-X   reclaim  ·  G start the wave now
-H   hide this panel"""
-const DEATH_HELP := """KNIGHT + DEATH RELIC
-LMB   Sword combo (hits Doom)
-RMB   Raise Dead: fresh corpses near you rise as Thralls
-E   Haunt (25 Souls): enemies dying near the nearest defense rise as Thralls
-Q   Shockwave
-
-Enemies that die carrying any mark (Doom, or an ally's Bleed) drop green Souls.
-With a Blood ally: bleeding enemies dying near your defenses or Thralls rise as Blood Thralls.
-
-BUILD PHASE  (Relic Trial: defenses cost Souls)
-1 / 2   Barricade 15 / Ballista 30  ·  R rotate
-X   reclaim  ·  G start the wave now
-H   hide this panel"""
+const Path = preload("res://scripts/warrior_path.gd")
 @onready var content = $Margin/Content
 
 func _ready() -> void:
@@ -52,7 +26,7 @@ func _ready() -> void:
 	_slot_selected = _slot_normal.duplicate() as StyleBoxFlat
 	_slot_selected.border_color = Color("d8b46f")
 	_slot_selected.bg_color = Color("353025")
-	content.get_node("HelpText").text = HELP
+	content.get_node("HelpText").text = ""
 	_combat_hud = preload("res://scripts/ui/combat_hud.gd").new()
 	_combat_hud.name = "CombatHud"
 	_combat_hud.arena = arena
@@ -125,7 +99,7 @@ func _process(delta: float) -> void:
 	for name in ["BuildPanel", "Slot1", "Slot2", "BuildStatus"]: content.get_node(name).visible = building
 	content.get_node("Slot1").add_theme_stylebox_override("panel", _slot_selected if arena.builder.selected == "barricade" else _slot_normal)
 	content.get_node("Slot2").add_theme_stylebox_override("panel", _slot_selected if arena.builder.selected == "ballista" else _slot_normal)
-	# Blood Trial: each slot shows its Essence cost and dims when the player can't afford it.
+	# Warrior Trial: each slot shows its supply cost and dims when the player can't afford it.
 	var purse: float = arena.relic_for(peer).balance(peer)
 	for entry in [["Slot1", "1   BARRICADE", "barricade"], ["Slot2", "2   BALLISTA", "ballista"]]:
 		var cost: int = arena.builder.cost_of(entry[2])
@@ -148,15 +122,35 @@ func _process(delta: float) -> void:
 		if target.bleed_remaining > 0.0: content.get_node("TargetStatus").text += " · BLEED"
 		content.get_node("TargetBar").max_value = target.max_health
 		content.get_node("TargetBar").value = target.health
-	var remaining: float = maxf(0.0, float(arena.abilities.ready_at.get(peer, 0)) - arena.now()) if Session.is_host() else arena.abilities.client_cooldown
-	var total: float = arena.progression.stats_for(peer).shockwave_cooldown
+	var remaining: float = arena.abilities.cooldown(peer)
+	var path: Dictionary = Path.PATHS.get(arena.relic_id_for(peer), Path.PATHS.knight)
+	var total: float = path.cooldown
+	content.get_node("AbilityTitle").text = "Q   " + path.skill.to_upper()
 	content.get_node("AbilityStatus").text = "Unavailable" if not alive else ("Combat only" if building else ("Ready" if remaining <= 0 else "%.1f s" % remaining))
 	content.get_node("AbilityStatus").modulate = Color("8ed7bb") if not building and remaining <= 0 else Color("b5a8cf")
 	content.get_node("AbilityBar").value = 0.0 if building or not alive else clampf(1.0 - remaining / total, 0.0, 1.0)
-	_update_blood_kit(peer, alive, building)
-	var death: bool = arena.relic_id_for(multiplayer.get_unique_id()) == "death"
-	content.get_node("HelpText").text = DEATH_HELP if death else HELP
-	content.get_node("ControlsHint").text = "LMB attack  ·  RMB raise dead  ·  E haunt  ·  Q shockwave  ·  H controls" if death and not building else ("WASD move  ·  1 / 2 build  ·  G start wave  ·  H controls  ·  Esc menu" if Session.is_host() else "WASD move  ·  1 / 2 build  ·  H controls  ·  Esc menu") if building else "LMB attack  ·  RMB sweep  ·  E oath  ·  Shift charge  ·  R tide  ·  Q shockwave  ·  H controls"
+	for n in ["BloodPanel","BloodTitle","BloodBar","HarvestStatus","OathStatus","ChargeStatus","TideStatus","TideMarker","UpgradeList","CovenantStatus"]:
+		content.get_node(n).visible = false
+	var budget := "%d / %d supplies" % [arena.trial_barricade_cost, arena.trial_ballista_cost] if arena.is_trial() else "free"
+	if arena.is_trial():
+		content.get_node("UpgradeCount").text = "%d supplies   ·   H controls" % int(purse)
+	content.get_node("HelpText").text = """WARRIOR   /   %s
+LMB   Sword combo
+SHIFT   Charge through enemies
+
+Q   %s   /   %ds
+%s
+
+%s
+
+BUILD   /   %s
+1 Barricade   2 Ballista   R Rotate
+X Reclaim   G Start wave (host)
+H Hide controls""" % [path.title.to_upper(), path.skill, int(total), path.action, path.passive, budget]
+	var hint := "LMB  Attack   ·   Q  %s   ·   Shift  Charge   ·   H  Controls" % path.skill
+	if building: hint = "WASD move  ·  1 / 2 build  ·  " + ("G start wave  ·  " if Session.is_host() else "") + "H controls  ·  Esc menu"
+	elif not arena.abilities.feedback.is_empty(): hint = arena.abilities.feedback
+	content.get_node("ControlsHint").text = hint
 	_combat_hud.visible = modern
 	if modern:
 		for name in CLASSIC_NODES: content.get_node(name).visible = false
@@ -166,47 +160,3 @@ func _process(delta: float) -> void:
 	$Reticle.visible = alive and (not building or arena.builder.is_building())
 	$Reticle.text = "×" if arena.melee.hit_marker > 0 else "·"
 	$Reticle.modulate = Color("ffdc96") if arena.melee.hit_marker > 0 else Color("d5dde7")
-
-func _update_blood_kit(peer: int, alive: bool, building: bool) -> void:
-	var relic = arena.relic_for(peer)
-	var kit: bool = relic.id() == "blood"
-	for name in ["BloodPanel", "BloodTitle", "BloodBar", "HarvestStatus", "OathStatus", "ChargeStatus", "TideStatus", "TideMarker", "UpgradeList", "CovenantStatus"]: content.get_node(name).visible = kit
-	if not kit: return
-	var ready := Color("8ed7bb")
-	var waiting := Color("b5a8cf")
-	var amount: float = relic.blood_for(peer)
-	var tide: float = relic.tide_for(peer)
-	content.get_node("BloodTitle").text = ("BLOOD TIDE   %.1f s" % tide) if tide > 0.0 else "BLOOD ESSENCE   %d / %d" % [roundi(amount), roundi(relic.MAX_BLOOD)]
-	content.get_node("BloodBar").value = tide / (relic.TIDE_BASE + relic.TIDE_BONUS) * relic.MAX_BLOOD if tide > 0.0 else amount
-	var cooldown: float = relic.harvest_cooldown(peer)
-	var harvest_ready: bool = alive and not building and cooldown <= 0.0
-	content.get_node("HarvestStatus").text = "RMB   Crimson Sweep  ·  " + ("Combat only" if building else ("Ready" if harvest_ready else ("%.1f s" % cooldown if alive else "Unavailable")))
-	content.get_node("HarvestStatus").modulate = ready if harvest_ready else waiting
-	var oath_ready: bool = alive and not building and amount >= relic.OATH_COST
-	content.get_node("OathStatus").text = relic.feedback if not relic.feedback.is_empty() else "E   Blood Oath  ·  %d Essence" % roundi(relic.OATH_COST)
-	content.get_node("OathStatus").modulate = Color("f08e81") if not relic.feedback.is_empty() else (ready if oath_ready else waiting)
-	var actor = arena.actors.get(peer)
-	var charge: float = actor.charge_cooldown if actor else 0.0
-	var charge_ready: bool = alive and not building and charge <= 0.0
-	content.get_node("ChargeStatus").text = "SHIFT   Sanguine Charge  ·  " + ("Combat only" if building else ("Ready" if charge_ready else ("%.1f s" % charge if alive else "Unavailable")))
-	content.get_node("ChargeStatus").modulate = ready if charge_ready else waiting
-	var tide_ready: bool = alive and not building and tide <= 0.0 and amount >= relic.TIDE_MIN
-	var tide_text := "R   Blood Tide  ·  "
-	if tide > 0.0: tide_text += "ACTIVE  ·  +50% damage"
-	elif building: tide_text += "Combat only"
-	elif tide_ready: tide_text += "READY  ·  spends %d Essence" % roundi(amount)
-	else: tide_text += "needs %d Essence" % roundi(relic.TIDE_MIN)
-	content.get_node("TideStatus").text = tide_text
-	content.get_node("TideStatus").modulate = Color("ffdc96") if tide > 0.0 or tide_ready else waiting
-	var picks: Array = arena.progression.picks.get(peer, [])
-	var names: Array[String] = []
-	for card in picks: names.append(CardCatalog.title(str(card)))
-	content.get_node("UpgradeList").text = "Upgrades: " + (", ".join(names) if not names.is_empty() else "none yet (choose after each wave)")
-	var knight := picks.any(func(card): return CardCatalog.side(str(card)) == "knight")
-	var defense := picks.any(func(card): return CardCatalog.side(str(card)) == "defense")
-	var covenant := knight and defense
-	content.get_node("CovenantStatus").text = ("◆ BLOOD COVENANT ACTIVE  ·  defenses +75% vs bleeding, their bleeding kills drop extra Essence") if covenant else "Covenant: Knight upgrade %s  ·  Defense upgrade %s" % ["✓" if knight else "✗", "✓" if defense else "✗"]
-	content.get_node("CovenantStatus").modulate = Color("ffb36b") if covenant else Color("9aa3ad")
-	if not arena.is_trial() and picks.is_empty():
-		content.get_node("UpgradeList").text = ""
-		content.get_node("CovenantStatus").text = ""

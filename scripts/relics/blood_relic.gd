@@ -197,8 +197,7 @@ func apply_bleed(enemy: Node, peer: int, extra_duration: float = 0.0) -> void:
 		"tick": float(previous.get("tick", TICK_INTERVAL)),
 		"dps": bleed_damage(peer),
 	}
-	_update_marker(enemy, sources)
-	enemy.set_mark("bleed", enemy.bleed_remaining, peer)
+	_update_marker(enemy, sources, peer)
 
 func on_shockwave_hit(enemy: Node, peer: int) -> void:
 	var count: int = arena.progression.stacks(peer, "blood_tide")
@@ -243,15 +242,23 @@ func simulate(delta: float) -> void:
 	_simulate_motes(delta)
 	_simulate_harvests()
 
-func _update_marker(enemy: Node, sources: Dictionary) -> void:
-	enemy.bleed_remaining = 0.0
-	if enemy.health <= 0: return
-	for wound in sources.values():
-		enemy.bleed_remaining = maxf(enemy.bleed_remaining, float(wound.left))
+func _update_marker(enemy: Node, sources: Dictionary, applied_by: int = -1) -> void:
+	# Clearing the mark before refreshing its duration erases the player credited by Exsanguinate.
+	var owner: int = applied_by if applied_by >= 0 else enemy.mark_peer("bleed")
+	var keep_owner := sources.has(owner)
+	var remaining := 0.0
+	if enemy.health > 0:
+		for peer in sources:
+			var left := float(sources[peer].left)
+			if left > remaining:
+				remaining = left
+				if not keep_owner: owner = int(peer)
+	enemy.set_mark("bleed", remaining, owner)
 
 ## Host: a bleeding enemy died. Blood Mark drops Essence; upgrades react to the death.
 func _on_bleeding_death(enemy: Node, peers: Array) -> void:
 	var at: Vector3 = enemy.global_position
+	if self.peers().is_empty(): return # Warrior Bleed uses the wound timer without Essence.
 	_drop_mote(at)
 	for defense in arena.builder.placed.values():
 		if defense.kind == "barricade" and defense.health > 0 and has_upgrade(defense.owner_peer, "sanguine_barrier") and defense.global_position.distance_to(at) <= BARRIER_RANGE:

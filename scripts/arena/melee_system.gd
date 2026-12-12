@@ -191,7 +191,9 @@ func resolve_hits() -> void:
 			sentinel.damage(damage)
 			strike.emit(sentinel, hit.id)
 			var step: int = clampi(int(hit.get("step", 0)), 0, Combat.KNOCKBACK.size() - 1)
-			sentinel.knockback(direction.normalized(), Combat.KNOCKBACK_TIME[step], Combat.KNOCKBACK[step])
+			# Preserve a barricade's firing lane when the Warrior joins the fight.
+			if not sentinel.has_mark("pinned") and sentinel._melee.kind != "defense":
+				sentinel.knockback(direction.normalized(), Combat.KNOCKBACK_TIME[step], Combat.KNOCKBACK[step])
 			hit_count += 1
 			var contact: Vector3 = sentinel.global_position + Vector3.UP * 1.3 - direction.normalized() * 0.45
 			arena.report_hit(hit.id, sentinel, contact, damage)

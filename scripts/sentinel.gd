@@ -7,7 +7,7 @@ signal struck_player(actor: CharacterBody3D, amount: int)
 ## Host: this enemy's health reached zero. Its marks are still on it, so relics can read them.
 signal died(enemy: CharacterBody3D, source: String)
 ## Colours for the ground ring of each mark. A mark without an entry is still tracked, just not drawn.
-const MARK_COLORS := {"bleed": Color("ee526d"), "doom": Color("8fe3b5")}
+const MARK_COLORS := {"bleed": Color("ee526d"), "doom": Color("8fe3b5"), "pinned": Color("82c9ff"), "focus": Color("ffbd49")}
 @export var max_health := MAX_HEALTH
 @export var player_damage := 12
 @export_node_path("Path3D") var route_path: NodePath
@@ -238,8 +238,8 @@ func _process(delta: float) -> void:
 		for id in marks:
 			if float(marks[id].left) > 0.0: title.text += " · " + str(id).to_upper()
 	for id in _mark_rings: _mark_rings[id].visible = active and health > 0 and has_mark(id)
-	title.visible = not hide_full_health_label or (health>0 and health<max_health)
-	title.modulate = Color("f2b78b") if health > 0 else Color("a4c8c5")
+	title.visible = not hide_full_health_label or (health>0 and (health<max_health or has_mark("focus")))
+	title.modulate = Color("ffce66") if has_mark("focus") else (Color("f2b78b") if health > 0 else Color("a4c8c5"))
 
 func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: float) -> void:
 	_remote = false
@@ -253,6 +253,12 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 		if elapsed < start_delay: return
 		active = true
 		update_collision()
+	if has_mark("pinned"):
+		_melee.cancel_attack()
+		velocity = Vector3.ZERO
+		_push = Vector3.ZERO
+		_stagger = 0.0
+		return
 	_stagger = maxf(0.0, _stagger - delta)
 	if _stagger > 0.0:
 		_melee.cancel_attack()

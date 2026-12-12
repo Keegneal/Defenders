@@ -7,9 +7,9 @@ const Combat = preload("res://scripts/combat.gd")
 const GRAVITY := 24.0
 const COYOTE_TIME := 0.10
 const JUMP_BUFFER := 0.12
-## Sanguine Charge (Shift): a predicted forward dash through enemies. The relic resolves its hits.
+## Charge (Shift): a predicted forward dash through enemies.
 const CHARGE_SPEED := 18.0
-const CHARGE_TIME := 0.5 # about 9 m, ending in a slam (blood_relic.gd)
+const CHARGE_TIME := 0.5 # about 9 m
 const CHARGE_COOLDOWN := 8.0
 @export_range(1.0, 20.0) var jump_speed := 8.0
 

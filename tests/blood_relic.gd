@@ -26,6 +26,8 @@ func run() -> void:
 	root.add_child(main)
 	current_scene = main
 	session = root.get_node("Session")
+	preload("res://tests/legacy_kits.gd").equip(session)
+	preload("res://tests/legacy_kits.gd").mount_sword_cast(arena)
 	session.host_local(17898, true)
 	session.start_match()
 	arena.set_physics_process(false)
@@ -62,6 +64,7 @@ func run() -> void:
 	other.configure(2, "Other defender")
 	arena.add_child(other)
 	arena.actors[2] = other
+	session.players[2] = {"name":"Other defender","relic":"blood"}
 	other.position = Vector3(10, 0, 0)
 	arena.progression.picks[1] = ["deep_wounds"]
 	prime()

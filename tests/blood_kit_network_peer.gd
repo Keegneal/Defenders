@@ -39,6 +39,7 @@ func run() -> void:
 	current_scene = main
 	arena.command_buffer.input_source = func(): return {"motion": Vector2.ZERO, "yaw": 0.0, "jump": false}
 	session = root.get_node("Session")
+	preload("res://tests/legacy_kits.gd").equip(session)
 	handshake = Handshake.new()
 	handshake.name = "BloodKitHandshake"
 	main.add_child(handshake)
