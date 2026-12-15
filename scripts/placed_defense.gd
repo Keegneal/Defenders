@@ -1,7 +1,7 @@
 extends StaticBody3D
 ## Reusable greybox defense. Simulation/damage run only through the host builder.
 signal struck(enemy: Node3D, amount: int)
-@export_enum("barricade","ballista") var kind := "barricade"
+@export_enum("barricade","ballista","spikes","tar") var kind := "barricade"
 @export var max_health := 600
 @export var shot_damage := 40
 @export var shot_interval := 1.6
@@ -83,9 +83,12 @@ func covers(point: Vector3) -> bool:
 	return hit.is_empty() or (hit.collider is Node and hit.collider.is_in_group("placed_defenses"))
 
 static func footprint(defense_kind: String) -> Vector2:
+	if defense_kind == "spikes": return Vector2(3,3)
+	if defense_kind == "tar": return Vector2(4,4)
 	return Vector2(4.2,1.2) if defense_kind=="barricade" else Vector2(2.4,3.2)
 
 static func body_height(defense_kind: String) -> float:
+	if defense_kind in ["spikes","tar"]: return 0.36
 	return 1.45 if defense_kind=="barricade" else 1.8
 
 func _ready() -> void:

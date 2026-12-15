@@ -4,6 +4,8 @@ const Defense = preload("res://scripts/placed_defense.gd")
 const SCENES = {
 	"barricade": preload("res://scenes/defenses/barricade.tscn"),
 	"ballista": preload("res://scenes/defenses/ballista.tscn"),
+	"spikes": preload("res://scenes/defenses/spikes.tscn"),
+	"tar": preload("res://scenes/defenses/tar.tscn"),
 }
 const LIMIT := 12
 const REACH := 8.0
@@ -26,12 +28,30 @@ var _last_request: Dictionary = {}
 var _last_time: Dictionary = {}
 var zone_hint := "" # build HUD: what the defense being placed means for kill zones
 var _zone_clock := 0.0
+const WORK_SECONDS := 2.0
+const REPAIR_COST := 10
+var jobs := {} # Host only. At most one pending action per peer.
+var repair_id := ""
+var working := false
+var work_elapsed := 0.0
+var _selection_epoch := -1
 @onready var arena = get_parent()
+
+func field_enabled() -> bool:
+	return Session.started and arena.is_trial() and arena.round_state == RoundState.DEFENDING
 
 func is_building() -> bool:
 	return not selected.is_empty()
 
 func cancel() -> void:
+	if working:
+		if Session.is_host(): jobs.erase(multiplayer.get_unique_id())
+		elif Session.started and multiplayer.has_multiplayer_peer(): _cancel_job.rpc_id(1, _request, _selection_epoch)
+		working = false
+		_waiting = false
+		work_elapsed = 0.0
+	repair_id = ""
+	placement_reason = ""
 	selected = ""
 	zone_hint = ""
 	for defense in placed.values(): defense.zone_preview = false
@@ -42,6 +62,7 @@ func cancel() -> void:
 
 func clear() -> void:
 	cancel()
+	jobs.clear()
 	for defense in placed.values():
 		defense.collision_layer = 0
 		defense.queue_free()
@@ -55,12 +76,21 @@ func clear() -> void:
 	_message_left = 0.0
 
 func select(kind: String) -> void:
-	if not SCENES.has(kind) or not Session.started or arena.round_state != RoundState.BUILDING: return
+	if kind in ["tar","spikes"] and not arena.is_trial(): return
+	if working or not Session.started: return
+	if not field_enabled() and arena.round_state != RoundState.BUILDING: return
+	if not SCENES.has(kind) and not (field_enabled() and kind == "repair"): return
 	if selected == kind:
 		cancel()
 		return
 	cancel()
 	selected = kind
+	_selection_epoch = arena.round_serial
+	_message_left = 0.0
+	placement_reason = "Aim at the ground"
+	if kind == "repair":
+		placement_reason = "Aim at a damaged barricade"
+		return
 	rotation_offset = 0.0
 	preview = SCENES[kind].instantiate()
 	preview.ghost = true
@@ -77,9 +107,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.physical_keycode:
 			KEY_1: select("barricade")
 			KEY_2: select("ballista")
+			KEY_3, KEY_4:
+				if not arena.is_trial(): return
+				select("spikes" if event.physical_keycode == KEY_3 else "tar")
 			KEY_R:
-				if is_building(): rotation_offset = wrapf(rotation_offset + PI / 4, -PI, PI)
-			KEY_X: reclaim_aimed()
+				if working: return
+				if SCENES.has(selected): rotation_offset = wrapf(rotation_offset + PI / 4, -PI, PI)
+				elif field_enabled(): select("repair")
+			KEY_X:
+				if arena.round_state == RoundState.BUILDING: reclaim_aimed()
 			KEY_ESCAPE:
 				cancel()
 				return # Arena opens the normal menu.
@@ -87,7 +123,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and is_building():
 		if event.button_index == MOUSE_BUTTON_LEFT: place_local()
-		elif event.button_index == MOUSE_BUTTON_RIGHT: cancel()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			cancel()
+			if field_enabled(): _feedback("Cancelled")
 		else: return
 		get_viewport().set_input_as_handled()
 
@@ -106,11 +144,21 @@ func _process(delta: float) -> void:
 	_update_kill_zones(delta)
 	if _waiting:
 		_wait_left -= delta
-		if _wait_left <= 0.0: _waiting = false
+		if _wait_left <= 0.0:
+			_waiting = false
+			if working:
+				cancel()
+				_feedback("Work timed out")
 	if not is_building(): return
 	var own = arena.actors.get(multiplayer.get_unique_id())
-	if not Session.started or arena.round_state != RoundState.BUILDING or not own or own.health <= 0:
+	if not Session.started or (arena.round_state != RoundState.BUILDING and not field_enabled()) or not own or own.health <= 0 or _selection_epoch != arena.round_serial:
 		cancel()
+		return
+	if working:
+		work_elapsed = minf(WORK_SECONDS, work_elapsed + delta)
+		return
+	if selected == "repair":
+		_aim_repair()
 		return
 	preview.visible = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not Session.overlay_active
 	if range_preview: range_preview.visible = preview.visible
@@ -125,7 +173,7 @@ func _process(delta: float) -> void:
 		flat = flat.normalized() * 6.5
 		desired = own.global_position + Vector3(flat.x, 0, flat.y)
 	candidate_yaw = wrapf(arena.player_camera.yaw + PI + rotation_offset, -PI, PI)
-	var result := validate(multiplayer.get_unique_id(), selected, desired, candidate_yaw)
+	var result := validate(multiplayer.get_unique_id(), selected, desired, candidate_yaw, false, field_enabled())
 	candidate = result.position
 	placement_reason = result.reason
 	preview.global_position = candidate
@@ -149,6 +197,13 @@ func _preview_kill_zone() -> void:
 				defense.zone_preview = true
 				count += 1
 		if count > 0: zone_hint = "KILL ZONE: covers %d barricade%s" % [count, "" if count == 1 else "s"]
+	elif selected in ["spikes","tar"]:
+		zone_hint = "65 damage · 3s reset" if selected == "spikes" else "45% slow · Puglins resist"
+		for other in placed.values():
+			if other.kind not in ["spikes","tar"] or other.kind==selected: continue
+			if _overlaps(candidate,candidate_yaw,Defense.footprint(selected)*0.5,other.global_position,other.global_rotation.y,Defense.footprint(other.kind)*0.5):
+				zone_hint = "Tar + spikes · Slow and damage"
+				break
 
 func _draw_range() -> void:
 	var mesh := ImmediateMesh.new()
@@ -187,12 +242,15 @@ func _overlaps(a: Vector3, ay: float, ah: Vector2, b: Vector3, by: float, bh: Ve
 		if absf(d.dot(axis)) >= ra + rb + 0.08: return false
 	return true
 
-func validate(peer: int, kind: String, p: Vector3, yaw: float, shield := false) -> Dictionary:
+func validate(peer: int, kind: String, p: Vector3, yaw: float, shield := false, field := false) -> Dictionary:
 	var result := {"position": Vector3.ZERO, "reason": ""}
 	if not SCENES.has(kind) or not p.is_finite() or not is_finite(yaw) or absf(p.x) > 512 or absf(p.z) > 512:
 		result.reason = "Invalid placement"
 		return result
 	p.x = snappedf(p.x, GRID)
+	if kind in ["tar","spikes"] and not arena.is_trial():
+		result.reason = "Warrior Trial only"
+		return result
 	p.z = snappedf(p.z, GRID)
 	var height := _terrain_height(p)
 	if not is_finite(height):
@@ -202,7 +260,7 @@ func validate(peer: int, kind: String, p: Vector3, yaw: float, shield := false) 
 	p.y = height
 	result.position = p
 	var own = arena.actors.get(peer)
-	var phase := RoundState.DEFENDING if shield else RoundState.BUILDING
+	var phase := RoundState.DEFENDING if shield or (field and field_enabled()) else RoundState.BUILDING
 	if not Session.started or arena.round_state != phase or not own or own.health <= 0:
 		result.reason = "Build during the build phase while alive"
 		return result
@@ -233,6 +291,7 @@ func validate(peer: int, kind: String, p: Vector3, yaw: float, shield := false) 
 	p.y = high + 0.025
 	result.position = p
 	for defense in placed.values():
+		if kind in ["tar","spikes"] and defense.kind in ["tar","spikes"] and kind != defense.kind: continue
 		if defense.health > 0 and _overlaps(p, yaw, half, defense.global_position, defense.global_rotation.y, Defense.footprint(defense.kind) * 0.5):
 			result.reason = "Another defense is in the way"
 			return result
@@ -251,6 +310,7 @@ func validate(peer: int, kind: String, p: Vector3, yaw: float, shield := false) 
 
 ## Warrior Trial: what this defense costs to place (0 when building is free).
 func cost_of(kind: String) -> int:
+	if kind == "repair": return REPAIR_COST
 	return arena.relic_for(multiplayer.get_unique_id()).build_cost(kind)
 
 func place_local() -> void:
@@ -260,6 +320,13 @@ func place_local() -> void:
 		return
 	_request += 1
 	_waiting = true
+	if field_enabled():
+		working = true
+		work_elapsed = 0.0
+		_wait_left = WORK_SECONDS + 5.0
+		if Session.is_host(): _begin_job(multiplayer.get_unique_id(), selected, candidate, candidate_yaw, repair_id, arena.round_serial, _request)
+		else: _request_job.rpc_id(1, selected, candidate, candidate_yaw, repair_id, arena.round_serial, _request)
+		return
 	_wait_left = 3.0
 	if Session.is_host(): _accept(multiplayer.get_unique_id(), selected, candidate, candidate_yaw, arena.round_serial, _request)
 	else: _request_place.rpc_id(1, selected, candidate, candidate_yaw, arena.round_serial, _request)
@@ -278,16 +345,104 @@ func _accept(peer: int, kind: String, p: Vector3, yaw: float, epoch: int, reques
 	var result := validate(peer, kind, p, yaw)
 	if reason.is_empty(): reason = result.reason
 	if reason.is_empty():
-		_next_id += 1
-		var defense = _spawn("Defense%d" % _next_id, kind, result.position, yaw, peer)
-		# Charged only once the defense exists; rejected and duplicate requests never reach here.
-		var cost: int = arena.relic_for(peer).build_cost(kind)
-		defense.paid = cost
-		arena.relic_for(peer).pay(peer, cost)
-		arena.wave_stats.note_built(kind, 1)
-		_feedback_to(peer, request, "Placed %s%s" % [kind, "  −%d supplies" % cost if cost > 0 else ""])
+		_commit_defense(peer, kind, result.position, yaw, request)
 	else:
 		_feedback_to(peer, request, reason)
+
+func _commit_defense(peer: int, kind: String, p: Vector3, yaw: float, request: int) -> void:
+	_next_id += 1
+	var defense = _spawn("Defense%d" % _next_id, kind, p, yaw, peer)
+	var cost: int = arena.relic_for(peer).build_cost(kind)
+	defense.paid = cost
+	arena.relic_for(peer).pay(peer, cost)
+	arena.wave_stats.note_built(kind, 1)
+	_feedback_to(peer, request, "Placed %s%s" % [kind, "  −%d supplies" % cost if cost > 0 else ""])
+
+func _aim_repair() -> void:
+	repair_id = ""
+	placement_reason = "Aim at a damaged barricade"
+	var camera: Camera3D = arena.player_camera.camera
+	if not camera: return
+	var origin := camera.global_position
+	var ray := PhysicsRayQueryParameters3D.create(origin, origin - camera.global_basis.z * 30, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty() or not hit.collider.is_in_group("placed_defenses"): return
+	repair_id = str(hit.collider.name)
+	placement_reason = _repair_reason(multiplayer.get_unique_id(), repair_id)
+
+func _repair_reason(peer: int, id: String) -> String:
+	var wall = placed.get(id)
+	var actor = arena.actors.get(peer)
+	if not actor or actor.health <= 0: return "You must be alive"
+	if not wall or wall.kind != "barricade" or wall.is_shield or wall.health <= 0: return "Aim at a standing barricade"
+	if wall.health >= wall.max_health: return "Already at full health"
+	if arena.relic_for(peer).balance(peer) < REPAIR_COST: return "Need %d supplies" % REPAIR_COST
+	if actor.global_position.distance_to(wall.global_position) > REACH: return "Move closer (8 m reach)"
+	var ray := PhysicsRayQueryParameters3D.create(actor.global_position + Vector3.UP * 1.3, wall.global_position + Vector3.UP * 0.7, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty() and hit.collider != wall: return "Cannot repair through walls"
+	return ""
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_job(kind: String, p: Vector3, yaw: float, id: String, epoch: int, request: int) -> void:
+	if Session.is_host(): _begin_job(multiplayer.get_remote_sender_id(), kind, p, yaw, id, epoch, request)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _cancel_job(request: int, epoch: int) -> void:
+	var peer := multiplayer.get_remote_sender_id()
+	if Session.is_host() and epoch == arena.round_serial and jobs.get(peer, {}).get("request") == request:
+		jobs.erase(peer)
+
+func _begin_job(peer: int, kind: String, p: Vector3, yaw: float, id: String, epoch: int, request: int) -> void:
+	if not Session.is_host() or not field_enabled() or epoch != arena.round_serial or not arena.actors.has(peer): return
+	if jobs.has(peer) or request <= int(_last_request.get(peer, 0)): return
+	_last_request[peer] = request
+	var reason := _repair_reason(peer, id) if kind == "repair" else str(validate(peer, kind, p, yaw, false, true).reason)
+	if not reason.is_empty():
+		_feedback_to(peer, request, reason)
+		return
+	jobs[peer] = {"request":request, "epoch":epoch, "kind":kind, "point":p, "yaw":yaw, "target":id, "left":WORK_SECONDS}
+
+func interrupt(peer: int, reason := "Hit interrupted work") -> void:
+	if not jobs.has(peer): return
+	var job: Dictionary = jobs[peer]
+	jobs.erase(peer)
+	_feedback_to(peer, job.request, reason + " · Supplies kept")
+
+func _advance_jobs(delta: float) -> void:
+	for peer in jobs.keys():
+		var job: Dictionary = jobs[peer]
+		var actor = arena.actors.get(peer)
+		if not field_enabled() or job.epoch != arena.round_serial or not actor:
+			jobs.erase(peer)
+			continue
+		var target: Vector3 = job.point
+		if job.kind == "repair":
+			var wall = placed.get(job.target)
+			if not wall or wall.health <= 0:
+				interrupt(peer, "Barricade destroyed")
+				continue
+			target = wall.global_position
+		if actor.health <= 0 or actor.global_position.distance_to(target) > REACH:
+			interrupt(peer, "Work interrupted")
+			continue
+		job.left -= delta
+		if job.left > 0.00001: continue
+		jobs.erase(peer)
+		# The world can change mid-channel, including another player's placement.
+		if job.kind == "repair":
+			var reason := _repair_reason(peer, job.target)
+			if not reason.is_empty():
+				_feedback_to(peer, job.request, reason)
+				continue
+			var wall = placed[job.target]
+			wall.heal(wall.max_health)
+			arena.relic_for(peer).pay(peer, REPAIR_COST)
+			_feedback_to(peer, job.request, "Barricade repaired · −%d supplies" % REPAIR_COST)
+		else:
+			var result := validate(peer, job.kind, job.point, job.yaw, false, true)
+			if result.reason.is_empty(): _commit_defense(peer, job.kind, result.position, job.yaw, job.request)
+			else: _feedback_to(peer, job.request, result.reason)
 
 func _spawn(id: String, kind: String, p: Vector3, yaw: float, peer: int) -> StaticBody3D:
 	var defense = SCENES[kind].instantiate()
@@ -302,8 +457,21 @@ func _spawn(id: String, kind: String, p: Vector3, yaw: float, peer: int) -> Stat
 	placed[id] = defense
 	return defense
 
+func update_tar(enemies: Dictionary) -> void:
+	# Recompute every tick so leaving a pool or removing it restores full speed.
+	var pits: Array = []
+	for defense in placed.values():
+		if defense.kind == "tar": pits.append(defense)
+	for enemy in enemies.values():
+		enemy.in_tar = false
+		for pit in pits:
+			if pit.touches(enemy):
+				enemy.in_tar = true
+				break
+
 func simulate(delta: float) -> void:
 	if not Session.is_host(): return
+	_advance_jobs(delta)
 	for id in placed.keys():
 		var defense = placed[id]
 		if defense.health <= 0: _erase(id)
@@ -321,7 +489,7 @@ func _erase(id: String) -> void:
 func reclaim_aimed() -> void:
 	if not arena.player_camera.camera: return
 	var origin: Vector3 = arena.player_camera.camera.global_position
-	var query := PhysicsRayQueryParameters3D.create(origin, origin - arena.player_camera.camera.global_basis.z * 25, 1)
+	var query := PhysicsRayQueryParameters3D.create(origin, origin - arena.player_camera.camera.global_basis.z * 25, 1 | 16)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or not hit.collider.is_in_group("placed_defenses"):
 		_feedback("Aim at your defense to reclaim it")
@@ -359,7 +527,12 @@ func _feedback_to(peer: int, request: int, text: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _result(request: int, text: String, epoch: int) -> void:
 	if epoch != arena.round_serial: return
-	if request == _request: _waiting = false
+	if request == _request:
+		_waiting = false
+		if working:
+			working = false
+			work_elapsed = 0.0
+			cancel()
 	_feedback(text)
 
 func _feedback(text: String) -> void:

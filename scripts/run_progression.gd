@@ -1,5 +1,7 @@
 extends Node
 ## Host owns the run, random personal card drafts and accumulated upgrades.
+const Bestiary = preload("res://scripts/arena/bestiary.gd")
+var roster := PackedByteArray()
 var serial := 0
 var wave := 1
 var enemy_count := 0
@@ -26,6 +28,7 @@ func reset_run() -> void:
 	apply_upgrades()
 
 func clear() -> void:
+	roster.clear()
 	serial = 0
 	wave = 1
 	enemy_count = 0
@@ -54,9 +57,11 @@ func configure_wave() -> void:
 	var lane_count: int = lanes.size()
 	# Warrior Trial surges: a burst of enemies across both lanes, then a gap; co-op surges grow with the wave.
 	var surge := maxi(1, roundi(arena.trial_surge_sizes[clampi(wave - 1, 0, arena.trial_surge_sizes.size() - 1)] * (1.0 + arena.extra_player_enemies * extra)))
+	roster = PackedByteArray()
 	for enemy in arena.enemies.values():
-		enemy.max_health = scaled_health
-		enemy.move_speed = arena.enemy_speed
+		var kind := Bestiary.member(index, lane_count, wave) if index < enemy_count else Bestiary.SKELETON
+		if index < enemy_count: roster.append(kind)
+		enemy.configure_species(kind, scaled_health, arena.enemy_speed)
 		if trial: enemy.start_delay = (index / surge) * arena.trial_surge_gap + ((index % surge) / lane_count) * arena.trial_surge_spacing
 		else: enemy.start_delay = (index / lane_count / clampi(arena.spawn_batch_size, 1, 8)) * batch_interval
 		enemy.reset_for_round()
@@ -169,10 +174,15 @@ func summary(peer: int) -> String:
 		if count > 0: names.append(CardCatalog.title(card) + (" ×%d" % count if count > 1 else ""))
 	return " • ".join(names)
 
+func incoming_text() -> String:
+	return "%d skeletons  ·  %d imps  ·  %d puglins" % [roster.count(Bestiary.SKELETON), roster.count(Bestiary.IMP), roster.count(Bestiary.PUGLIN)]
+
 func snapshot() -> Dictionary:
-	return {"trial": arena.is_trial(), "serial": serial, "wave": wave, "total": arena.wave_count, "count": enemy_count, "players": party_size, "enemy_hp": scaled_health, "batch_interval": batch_interval, "picks": picks.duplicate(true), "offers": offers.duplicate(true), "chosen": chosen.duplicate(true)}
+	return {"roster": roster, "speed": arena.enemy_speed, "trial": arena.is_trial(), "serial": serial, "wave": wave, "total": arena.wave_count, "count": enemy_count, "players": party_size, "enemy_hp": scaled_health, "batch_interval": batch_interval, "picks": picks.duplicate(true), "offers": offers.duplicate(true), "chosen": chosen.duplicate(true)}
 
 func apply_snapshot(state: Dictionary) -> void:
+	var fresh := wave != int(state.get("wave", 1)) or serial != int(state.get("serial", 0))
+	var base_hp := scaled_health
 	trial = bool(state.get("trial", false))
 	serial = int(state.get("serial", 0))
 	wave = int(state.get("wave", 1))
@@ -184,5 +194,13 @@ func apply_snapshot(state: Dictionary) -> void:
 	picks = state.get("picks", {}).duplicate(true)
 	offers = state.get("offers", {}).duplicate(true)
 	chosen = state.get("chosen", {}).duplicate(true)
-	for enemy in arena.enemies.values(): enemy.max_health = scaled_health
+	var next: PackedByteArray = state.get("roster", PackedByteArray())
+	if fresh or roster != next or base_hp != scaled_health:
+		roster = next
+		var index := 0
+		for enemy in arena.enemies.values():
+			var kind := int(roster[index]) if index < roster.size() else Bestiary.SKELETON
+			enemy.configure_species(kind, scaled_health, float(state.get("speed", arena.enemy_speed)))
+			enemy.reset_presentation()
+			index += 1
 	apply_upgrades()

@@ -14,7 +14,7 @@ func _run() -> void:
 	arena.set_physics_process(false)
 	var checks:={}
 	checks.same_wave_and_build=arena.enemies.size()==50 and arena.build_duration==60 and arena.build_remaining==60 and arena.enemy_health==120
-	checks.enemy_health_applied=arena.enemies.values().all(func(e):return e.max_health==120 and e.health==120)
+	checks.enemy_health_applied=arena.enemies.values().all(func(e):return e.max_health==[120,60,270][e.species] and e.health==e.max_health)
 	checks.four_per_batch=arena.spawn_batch_size==4
 	checks.same_average_rate=is_equal_approx(arena.spawn_batch_interval/arena.spawn_batch_size,1.4)
 	var counts:={}

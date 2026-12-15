@@ -1,5 +1,9 @@
 extends CharacterBody3D
 ## The host follows authored lane paths; clients interpolate authoritative state.
+const Bestiary = preload("res://scripts/arena/bestiary.gd")
+var species := Bestiary.SKELETON
+var in_tar := false
+var _base_combat: Dictionary
 const MAX_HEALTH := 180
 const ROUTE_LOOKAHEAD := 1.2
 const DEFENDER_RADIUS := 0.34
@@ -83,6 +87,7 @@ func _ready() -> void:
 	_crowd_query.shape = neighborhood
 	_crowd_query.collision_mask = 6 # Enemies, plus defenders to step around.
 	_crowd_query.exclude = [get_rid()]
+	_base_combat = {"player": player_damage, "core": attack_damage, "wall": defense_damage, "interval": attack_interval, "windup": attack_windup}
 	body = $VisualRoot
 	title = $Nameplate
 	var pieces: Array[Node] = body.find_children("*", "MeshInstance3D", true, false)
@@ -96,19 +101,7 @@ func _ready() -> void:
 		_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_overlay.albedo_color = Color(1, 0.85, 0.55, 0)
-	for piece in pieces:
-		piece.material_overlay = _overlay
-		if lane_tint > 0.0:
-			var material := piece.get_active_material(0) as StandardMaterial3D
-			if material == null: continue
-			# Share one tinted material per lane colour instead of one per enemy.
-			var key := "%s:%s:%s" % [material.get_instance_id(), body_color.to_html(), lane_tint]
-			if not _tinted_materials.has(key):
-				var tinted := material.duplicate() as StandardMaterial3D
-				tinted.albedo_color = material.albedo_color.lerp(body_color, lane_tint)
-				_tinted_materials[key] = tinted
-			piece.material_override = _tinted_materials[key]
-	_setup_animation()
+	_bind_model(pieces)
 	if _mark_mesh == null:
 		_mark_mesh = TorusMesh.new()
 		_mark_mesh.inner_radius = 0.54
@@ -135,6 +128,61 @@ func _ready() -> void:
 		_mark_rings[id] = ring
 		ring_index += 1
 	reset_for_round()
+
+func configure_species(kind: int, base_hp: int, base_speed: float) -> void:
+	max_health = maxi(1, roundi(base_hp * Bestiary.HEALTH[kind]))
+	move_speed = base_speed * Bestiary.SPEED[kind]
+	if species != kind: _set_model(kind)
+	_restore_combat()
+
+func _restore_combat() -> void:
+	match species:
+		Bestiary.IMP:
+			player_damage = 2
+			attack_damage = 3
+			defense_damage = 5
+			attack_interval = 1.1
+			attack_windup = 0.30
+		Bestiary.PUGLIN:
+			player_damage = 8
+			attack_damage = 10
+			defense_damage = 28
+			attack_interval = 2.0
+			attack_windup = 0.54
+		_:
+			player_damage = _base_combat.player
+			attack_damage = _base_combat.core
+			defense_damage = _base_combat.wall
+			attack_interval = _base_combat.interval
+			attack_windup = _base_combat.windup
+
+func _set_model(kind: int) -> void:
+	species = kind
+	display_name = Bestiary.NAMES[kind]
+	var old := body.get_node("Model")
+	body.remove_child(old)
+	old.queue_free()
+	var next := Bestiary.model_for(kind)
+	body.add_child(next)
+	_animation = null
+	_clips.clear()
+	title.position.y = [2.5, 1.95, 2.62][kind]
+	_bind_model(next.find_children("*", "MeshInstance3D", true, false))
+
+func _bind_model(pieces: Array[Node]) -> void:
+	for piece in pieces:
+		piece.material_overlay = _overlay
+		if lane_tint > 0.0:
+			var material := piece.get_active_material(0) as StandardMaterial3D
+			if material == null: continue
+			# Share one tinted material per lane colour instead of one per enemy.
+			var key := "%s:%s:%s" % [material.get_instance_id(), body_color.to_html(), lane_tint]
+			if not _tinted_materials.has(key):
+				var tinted := material.duplicate() as StandardMaterial3D
+				tinted.albedo_color = material.albedo_color.lerp(body_color, lane_tint)
+				_tinted_materials[key] = tinted
+			piece.material_override = _tinted_materials[key]
+	_setup_animation()
 
 ## Seconds left on a mark (0 when absent).
 func mark_left(id: String) -> float:
@@ -175,6 +223,7 @@ func tick_marks(delta: float, skip: Array = []) -> void:
 		if float(marks[id].left) <= 0.0: marks.erase(id)
 
 func reset_for_round() -> void:
+	in_tar = false
 	marks.clear()
 	killed_by = ""
 	damage_by.clear()
@@ -207,13 +256,23 @@ func reset_for_round() -> void:
 	cooldown = 0.0
 	velocity = Vector3.ZERO
 	reset_interpolation()
-	if body: body.scale = Vector3.ONE
+	reset_presentation()
+	update_collision()
+
+func reset_presentation() -> void:
+	body.scale = Vector3.ONE
+	title.visible = false
+	for ring in _mark_rings.values(): ring.visible = false
+	if _animation:
+		_animation.stop()
+		_play_clip("idle", 0.0)
+		_animation.advance(0.0)
+		_animation.pause()
 	_shown_active = false
 	_shown_dead = false
 	_shown_windup = false
 	_clip_until = 0.0
 	_last_render_position = position
-	update_collision()
 
 func update_collision() -> void:
 	visible = active
@@ -231,6 +290,7 @@ func _process(delta: float) -> void:
 	body.rotation.y = lerp_angle(body.rotation.y, facing, 1.0 - exp(-15.0 * delta))
 	var winding: bool = (_visible_windup > 0.0 if _remote else _melee.windup_left > 0.0) and health > 0
 	_overlay.albedo_color.a = maxf(_overlay.albedo_color.a, 0.55 if winding else 0.0)
+	if not active: return
 	if _animation: _update_animation(delta, winding)
 	else: body.scale.y = lerpf(body.scale.y, (0.88 if winding else 1.0) if health > 0 else 0.12, 1.0 - exp(-10.0 * delta))
 	title.text = "%s  %d / %d" % [display_name.to_upper(),health,max_health] if health > 0 else "DEFEATED"
@@ -329,6 +389,10 @@ func simulate(actors: Dictionary, delta: float, objective: Node3D, elapsed: floa
 		walk_toward(route_goal)
 		_unstick(delta)
 	_apply_crowd_spacing()
+	if in_tar:
+		var factor := 0.775 if species == Bestiary.PUGLIN else 0.55
+		velocity.x *= factor
+		velocity.z *= factor
 	velocity.y = -0.5 if is_on_floor() else -10.0
 	move_and_slide()
 
@@ -438,6 +502,13 @@ func _mark_snapshot() -> Dictionary:
 	return out
 
 func apply_snapshot(state: Dictionary) -> void:
+	# A newly visible enemy may be reusing a body last seen in another lane.
+	if state.active and (not active or not _shown_active):
+		position = state.p
+		_last_render_position = position
+		facing = state.y
+		body.rotation.y = facing
+		reset_physics_interpolation()
 	_remote = true
 	_target = state.p
 	_yaw = state.y
@@ -491,7 +562,7 @@ func _play_clip(clip: String, blend: float = 0.15, speed: float = 1.0, backwards
 	var animation: Animation = _animation.get_animation(_clips[clip])
 	if backwards: _animation.play_backwards(_clips[clip], blend)
 	else: _animation.play(_clips[clip], blend, speed)
-	_animation.speed_scale = speed
+	_animation.speed_scale = speed if species == Bestiary.SKELETON else 1.0
 	_clip_until = animation.length / maxf(speed, 0.01)
 
 func _update_animation(delta: float, winding: bool) -> void:
@@ -500,11 +571,12 @@ func _update_animation(delta: float, winding: bool) -> void:
 	_last_render_position = position
 	var speed := moved / maxf(delta, 0.0001)
 	_clip_until = maxf(0.0, _clip_until - delta)
+	if health > 0 and _shown_dead: reset_presentation()
 	if health <= 0:
 		if not _shown_dead:
 			_shown_dead = true
-			# Crumble back into the ground by reversing the grave-rise clip.
-			_play_clip("spawn", 0.1, 1.6, true)
+			if _clips.has("fall"): _play_clip("fall", 0.08)
+			else: _play_clip("spawn", 0.1, 1.6, true)
 		elif _clip_until <= 0.0:
 			body.scale.y = lerpf(body.scale.y, 0.12, 1.0 - exp(-10.0 * delta))
 		return
@@ -512,7 +584,7 @@ func _update_animation(delta: float, winding: bool) -> void:
 		_shown_active = true
 		_play_clip("spawn", 0.0, 1.6)
 	if winding and not _shown_windup:
-		_play_clip("attack", 0.08, 1.2)
+		_play_clip("attack", 0.08, 1.2 if species == Bestiary.SKELETON else 1.0)
 	_shown_windup = winding
 	if _clip_until > 0.0: return
 	if speed > 0.3: _play_clip("run", 0.2, clampf(speed / maxf(move_speed, 0.5), 0.6, 1.6))

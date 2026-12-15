@@ -88,6 +88,7 @@ func finish(result: String) -> Dictionary:
 		"result": result,
 		"players": arena.actors.size(),
 		"enemies": arena.progression.enemy_count,
+		"composition": arena.progression.incoming_text(),
 		"enemy_hp": arena.progression.scaled_health,
 		"kills": kills,
 		"defense_kill_share": snappedf(float(defense_kills) / maxf(1.0, total_kills), 0.01),

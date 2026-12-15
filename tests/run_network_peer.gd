@@ -100,6 +100,15 @@ func _process(delta: float) -> bool:
 				checks["personal_cards_%d" % n] = progression.picks[client] == CLIENT_CARDS.slice(0, n) and progression.picks[1].size() == n
 				checks["defenses_persist_%d" % n] = defense.get_instance_id() == first_defense_id and defense.max_health == 600 + 150 * n and defense.health == defense.max_health - 100 and arena.objective.health == 850
 				checks["owner_stats_%d" % n] = arena.builder.placed.ClientDefense.shot_damage == (48 if n >= 2 else 40) and arena.builder.placed.ClientDefense.max_health == 400 and arena.actors[client].stats.melee_damage == 36
+				var mixed: bool = progression.roster.size() == progression.enemy_count
+				for species in [1, 2]:
+					var index: int = progression.roster.find(species)
+					if index < 0:
+						mixed = false
+						continue
+					var mob = arena.enemies.values()[index]
+					mixed = mixed and mob.species == species and mob.max_health == roundi(progression.scaled_health * [1.0, 0.5, 2.25][species]) and mob._clips.has("fall")
+				checks["mixed_wave_%d" % n] = mixed
 				checks["wave_stats_%d" % n] = arena.enemies.values()[0].max_health == roundi((120 + 10 * n) * 1.1) and progression.enemy_count == 42 + 7 * n and progression.party_size == 2
 		if arena.round_state == "drafting" and not selected.has(arena.round_serial) and progression.offers.has(client):
 			selected[arena.round_serial] = true

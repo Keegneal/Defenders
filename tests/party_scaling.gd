@@ -22,7 +22,7 @@ func run() -> void:
 			set_party(session, size)
 			progression.configure_wave()
 			var alive: Array = arena.enemies.values().filter(func(e): return e.health > 0)
-			checks["wave_%d_party_%d" % [progression.wave, size]] = progression.party_size == size and alive.size() == expected_counts[row][size - 1] and alive.all(func(e): return e.health == expected_health[row][size - 1])
+			checks["wave_%d_party_%d" % [progression.wave, size]] = progression.party_size == size and alive.size() == expected_counts[row][size - 1] and alive.all(func(e): return e.health == roundi(expected_health[row][size - 1] * [1.0, 0.5, 2.25][e.species]) and e.health == e.max_health)
 			var base_interval := 5.6 if row == 0 else 4.0
 			checks["cadence_%d_%d" % [row, size]] = is_equal_approx(progression.batch_interval, base_interval * (1.0 - 0.08 * (size - 1)))
 			var lanes := {}

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/floor_defense.gd" id="1"]
+
+[node name="SpikeTrap" type="StaticBody3D"]
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("1")
+kind = "spikes"
+shot_damage = 65
+shot_interval = 3.0

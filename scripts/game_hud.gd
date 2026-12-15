@@ -38,6 +38,8 @@ func _ready() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3 and Session.started:
 		modern = not modern
+		if not modern:
+			for item in CLASSIC_NODES: content.get_node(item).visible = true
 		get_viewport().set_input_as_handled()
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H and Session.started:
 		_help_forced = true
@@ -61,6 +63,11 @@ func _update_banner(delta: float) -> void:
 		_last_wave = wave
 	_banner_left = maxf(0.0, _banner_left - delta)
 	var banner = content.get_node("Banner")
+	var banner_size := 24 if modern else 38
+	if banner.get_theme_font_size("font_size") != banner_size:
+		banner.offset_top = 0 if modern else 210
+		banner.offset_bottom = 76 if modern else 290
+		banner.add_theme_font_size_override("font_size", banner_size)
 	banner.visible = _banner_left > 0.0
 	banner.modulate.a = clampf(_banner_left / 0.6, 0.0, 1.0)
 
@@ -96,7 +103,7 @@ func _process(delta: float) -> void:
 	var help_visible: bool = _help_shown if _help_forced else (building and arena.progression.wave == 1)
 	content.get_node("HelpPanel").visible = help_visible
 	content.get_node("HelpText").visible = help_visible
-	for name in ["BuildPanel", "Slot1", "Slot2", "BuildStatus"]: content.get_node(name).visible = building
+	for name in ["BuildPanel", "Slot1", "Slot2", "BuildStatus"]: content.get_node(name).visible = building and not modern
 	content.get_node("Slot1").add_theme_stylebox_override("panel", _slot_selected if arena.builder.selected == "barricade" else _slot_normal)
 	content.get_node("Slot2").add_theme_stylebox_override("panel", _slot_selected if arena.builder.selected == "ballista" else _slot_normal)
 	# Warrior Trial: each slot shows its supply cost and dims when the player can't afford it.
@@ -131,7 +138,7 @@ func _process(delta: float) -> void:
 	content.get_node("AbilityBar").value = 0.0 if building or not alive else clampf(1.0 - remaining / total, 0.0, 1.0)
 	for n in ["BloodPanel","BloodTitle","BloodBar","HarvestStatus","OathStatus","ChargeStatus","TideStatus","TideMarker","UpgradeList","CovenantStatus"]:
 		content.get_node(n).visible = false
-	var budget := "%d / %d supplies" % [arena.trial_barricade_cost, arena.trial_ballista_cost] if arena.is_trial() else "free"
+	var build_keys := "3 Spike Trap    4 Tar Pit" if arena.is_trial() else "BUILD   /   free"
 	if arena.is_trial():
 		content.get_node("UpgradeCount").text = "%d supplies   ·   H controls" % int(purse)
 	content.get_node("HelpText").text = """WARRIOR   /   %s
@@ -143,18 +150,39 @@ Q   %s   /   %ds
 
 %s
 
-BUILD   /   %s
 1 Barricade   2 Ballista   R Rotate
+%s
 X Reclaim   G Start wave (host)
-H Hide controls""" % [path.title.to_upper(), path.skill, int(total), path.action, path.passive, budget]
+H Hide controls""" % [path.title.to_upper(), path.skill, int(total), path.action, path.passive, build_keys]
 	var hint := "LMB  Attack   ·   Q  %s   ·   Shift  Charge   ·   H  Controls" % path.skill
-	if building: hint = "WASD move  ·  1 / 2 build  ·  " + ("G start wave  ·  " if Session.is_host() else "") + "H controls  ·  Esc menu"
+	if building and arena.is_trial():
+		hint = "1 Barricade   2 Ballista   3 Spike Trap   4 Tar Pit   ·   R Rotate   X Reclaim   H Controls"
+	if arena.builder.field_enabled():
+		content.get_node("HelpText").text = """WARRIOR   /   %s
+LMB   Sword combo
+SHIFT   Charge     Q   %s
+
+FIELD WORK   /   %d supplies
+1 Wall   2 Ballista   3 Spikes   4 Tar
+R Repair wall or rotate placement
+LMB Start    Right click Cancel
+Stay within 8 m for 2 seconds.
+Damage interrupts work.
+
+H Hide controls""" % [path.title.to_upper(),path.skill,int(purse)]
+		hint = "1 Wall   2 Ballista   3 Spikes   4 Tar   R Repair   ·   %d supplies   ·   H Controls" % int(purse)
+		if arena.builder.is_building():
+			hint = "Right click to cancel   ·   " + ("Working…" if arena.builder.working else ("LMB Confirm" if arena.builder.placement_reason.is_empty() else arena.builder.placement_reason))
+		elif arena.builder._message_left>0: hint = arena.builder.message
+	if building and not arena.is_trial(): hint = "WASD move  ·  1 / 2 build  ·  " + ("G start wave  ·  " if Session.is_host() else "") + "H controls  ·  Esc menu"
 	elif not arena.abilities.feedback.is_empty(): hint = arena.abilities.feedback
 	content.get_node("ControlsHint").text = hint
 	_combat_hud.visible = modern
 	if modern:
 		for name in CLASSIC_NODES: content.get_node(name).visible = false
-		content.get_node("ControlsHint").visible = building
+		content.get_node("ControlsHint").visible = false
+		_combat_hud.build_message = build_text
+		_combat_hud.invalid_build = invalid
 	else:
 		content.get_node("ControlsHint").visible = true
 	$Reticle.visible = alive and (not building or arena.builder.is_building())

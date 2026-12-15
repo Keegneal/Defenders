@@ -41,6 +41,8 @@ const RELIC_SCRIPTS := {
 @export_range(0,100,1) var trial_prep_floor := 30 # later build phases lift lower balances to this
 @export_range(0,100,1) var trial_barricade_cost := 15
 @export_range(0,100,1) var trial_ballista_cost := 30
+@export_range(0,100,1) var trial_spike_cost := 20
+@export_range(0,100,1) var trial_tar_cost := 15
 @export_range(1.0,50.0,0.5) var trial_mote_value := 5.0 # Essence per mote (classic mode keeps 10)
 var _siege_settings := {}
 
@@ -156,6 +158,7 @@ func _on_enemy_struck(actor: CharacterBody3D, amount: int) -> void:
 	if actors.get(id) != actor or _now < float(_hurt_until.get(id,-1.0)): return
 	_hurt_until[id] = _now + player_hit_grace
 	actor.set_health(actor.health-maxi(0,amount))
+	if amount > 0: builder.interrupt(id)
 
 ## The relic a player has equipped: their lobby entry, or this machine's own choice.
 ## Peer 0 (traps, unknown sources) falls back to the local choice.
@@ -215,6 +218,7 @@ func _sync_roster() -> void:
 		if not Session.players.has(id):
 			abilities.remove_peer(id)
 			actors[id].queue_free()
+			builder.jobs.erase(id)
 			actors.erase(id)
 			command_buffer.remove_peer(id)
 			melee.remove_peer(id)
@@ -367,6 +371,7 @@ func _finish_round(result: String) -> void:
 	abilities.cancel_active()
 	enemy_wave.stop_combat()
 	for defense in builder.placed.values(): defense.stop_attack()
+	builder.jobs.clear()
 	builder.cancel()
 	round_state = result
 	for trap in traps.values(): trap.stop()
@@ -448,6 +453,7 @@ func _physics_process(delta: float) -> void:
 		thralls.simulate(delta)
 		reactions.simulate(delta)
 		abilities.simulate(delta)
+		builder.update_tar(enemies)
 		enemy_wave.simulate(actors, delta, objective, round_elapsed)
 		for trap in traps.values(): trap.simulate(enemies,delta)
 		builder.simulate(delta)
@@ -516,7 +522,7 @@ func _apply_snapshot(states: Dictionary, world: Dictionary) -> void:
 		player_camera.capture()
 	round_state = world.status
 	build_remaining = float(world.get("build_left",0.0))
-	if previous_state == RoundState.BUILDING and round_state != RoundState.BUILDING: builder.cancel()
+	if previous_state != round_state: builder.cancel()
 	round_elapsed = world.elapsed
 	builder.apply_snapshot(world.get("defenses",{}))
 	objective.apply_health(world.core_hp)

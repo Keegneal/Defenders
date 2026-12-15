@@ -3,14 +3,15 @@ extends Node
 ## Starts a solo Warrior Trial straight into combat that never ends, then spawns whatever you
 ## want to fight. Dev tool only: it drives the normal game through its host-side state.
 ##
-##   3  skeleton pack (5) that walks at you      4  training dummy (stands still, harmless)
+##   3  mixed pack (5) that walks at you      4  training dummy (stands still, harmless)
 ##   5  restore HP to 100                       6  reset every cooldown
 ##   7  god mode on/off                           8  clear all enemies
 ##   9  free kill zone (ballista + barricade)     0  all Siege upgrades on/off
 ##   -  cycle Warrior paths              Backspace  hide this panel
 
 const MAIN := preload("res://scenes/main.tscn")
-const PACK_SIZE := 5
+const Bestiary = preload("res://scripts/arena/bestiary.gd")
+const PACK := [Bestiary.SKELETON, Bestiary.IMP, Bestiary.PUGLIN, Bestiary.IMP, Bestiary.SKELETON]
 const DUMMY_HEALTH := 1000
 const WINDOW := 5.0 # seconds of damage shown in the panel
 
@@ -18,7 +19,6 @@ var arena: Node
 var god_mode := true
 var upgrades := false
 var _anchor: Node # one enemy that never deploys, so the wave never counts as cleared
-var _defaults := {} # enemy name -> stats to restore when a dummy is reused
 var _dummies := {} # enemy name -> true while it is a training dummy
 var _seen := {} # enemy name -> {source: damage already counted}
 var _hits: Array = [] # [time, source, amount]
@@ -46,7 +46,6 @@ func _start() -> void:
 	await get_tree().physics_frame
 	# Hold every enemy back, keep one in reserve forever, and go straight to combat.
 	for enemy in arena.enemies.values():
-		_defaults[str(enemy.name)] = {"speed": enemy.move_speed, "player": enemy.player_damage, "defense": enemy.defense_damage, "attack": enemy.attack_damage}
 		enemy.start_delay = 1.0e9
 		if _anchor == null:
 			_anchor = enemy
@@ -113,14 +112,15 @@ func _free_enemy() -> Node:
 		if enemy.health <= 0 and fallback == null: fallback = enemy
 	return fallback
 
-func _deploy(enemy: Node, at: Vector3, dummy: bool) -> void:
+func _deploy(enemy: Node, at: Vector3, dummy: bool, kind := Bestiary.SKELETON) -> void:
 	var name := str(enemy.name)
-	var stats: Dictionary = _defaults[name]
-	enemy.max_health = DUMMY_HEALTH if dummy else arena.progression.scaled_health
-	enemy.move_speed = 0.0 if dummy else stats.speed
-	enemy.player_damage = 0 if dummy else stats.player
-	enemy.defense_damage = 0 if dummy else stats.defense
-	enemy.attack_damage = 0 if dummy else stats.attack
+	enemy.configure_species(kind, arena.progression.scaled_health, arena.enemy_speed)
+	if dummy:
+		enemy.max_health = DUMMY_HEALTH
+		enemy.move_speed = 0.0
+		enemy.player_damage = 0
+		enemy.defense_damage = 0
+		enemy.attack_damage = 0
 	enemy.reset_for_round()
 	enemy.global_position = at
 	enemy.reset_interpolation()
@@ -137,12 +137,12 @@ func _deploy(enemy: Node, at: Vector3, dummy: bool) -> void:
 
 func _spawn_pack() -> void:
 	var spawned := 0
-	for i in range(PACK_SIZE):
+	for i in range(PACK.size()):
 		var enemy := _free_enemy()
 		if enemy == null: break
-		_deploy(enemy, _ahead(14.0 + (i / 3) * 1.5, (i % 3 - 1) * 1.6), false)
+		_deploy(enemy, _ahead(14.0 + (i / 3) * 1.5, (i % 3 - 1) * 1.6), false, PACK[i])
 		spawned += 1
-	_say("Spawned %d skeletons" % spawned)
+	_say("Spawned %d enemies" % spawned)
 
 func _spawn_dummy() -> void:
 	var enemy := _free_enemy()
@@ -241,7 +241,7 @@ func _process(_delta: float) -> void:
 	for enemy in arena.enemies.values():
 		if enemy != _anchor and enemy.active and enemy.health > 0: alive += 1
 	_panel.text = """COMBAT SANDBOX
-3  skeleton pack      4  training dummy
+3  mixed pack      4  training dummy
 5  restore HP        6  reset cooldowns
 7  god mode: %s
 8  clear enemies      9  kill zone

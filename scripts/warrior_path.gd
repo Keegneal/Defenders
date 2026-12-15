@@ -46,7 +46,11 @@ func meter(peer: int) -> Dictionary:
 
 func build_cost(kind: String) -> int:
 	if not arena.is_trial(): return 0
-	return arena.trial_ballista_cost if kind == "ballista" else arena.trial_barricade_cost
+	match kind:
+		"ballista": return arena.trial_ballista_cost
+		"spikes": return arena.trial_spike_cost
+		"tar": return arena.trial_tar_cost
+	return arena.trial_barricade_cost
 
 func balance(peer: int) -> float:
 	return float(funds.get(peer, 0)) if arena.is_trial() else INF

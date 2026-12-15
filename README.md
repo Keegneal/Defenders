@@ -2,7 +2,7 @@
 
 Open this project in **Godot 4.6.3** and press **F5**. The included GodotSteam 4.23.2 GDExtension supplies both the `Steam` singleton and `SteamMultiplayerPeer`; use a normal Godot editor and normal export templates. Restart the editor once if it was already open when the extension was installed.
 
-## Warrior playtest · 0.7.0
+## Warrior playtest · 0.7.1
 
 Choose a **Warrior** specialization, leave **Warrior Trial** selected and press **Play solo**. Every path has a sword combo and Shift charge. Your choice changes Q and how your defenses work. In co-op each player picks independently. Use the same build on every machine.
 
@@ -16,13 +16,25 @@ The trial uses Mill and Orchard for three waves. Each player starts with 60 supp
 
 For a fair comparison, put one barricade in each lane and a ballista behind one of them. Repeat with each path. Watch where you choose to fight, when you use Q and which lane needs help first. Full Siege keeps the five-wave upgrade draft. These presets are a playtest for future character progression. The earlier Blood and Death design notes describe the previous prototype.
 
+## Mixed waves
+
+Warrior Trial and Full Siege both open with skeletons, then mix in fast Imps and heavy Puglins. The build HUD previews the composition. On the first solo Trial wave, 19 skeletons, 8 Imps and 3 Puglins split between Mill and Orchard. Starting on wave three, another Puglin replaces a skeleton in each full ten-rank pattern. The existing wave sizes, build budget and Supplies rules are unchanged.
+
+| Enemy | First wave solo HP | Speed (m/s) | Barricade hit | Attack interval |
+| --- | ---: | ---: | ---: | ---: |
+| Skeleton | 120 | 2.00 | 10 | 1.50 s |
+| Imp | 60 | 3.30 | 5 | 1.10 s |
+| Puglin | 270 | 1.44 | 28 | 2.00 s |
+
+The host sends the lineup to every peer. Use version 0.7.1 on all machines. Tune the pattern and multipliers in scripts/arena/bestiary.gd and the attack stats in scripts/sentinel.gd. The Bestiary rigs use shared animation tracks generated in scripts/arena/monster_motion.gd.
+
 ## Blank terrain workspace
 
 Terrain3D 1.0.2 is installed and enabled. Restart Godot once, open **scenes/maps/blank_terrain.tscn**, and select **Terrain** to sculpt/paint a flat 256 × 256 m starting area. Ground and Path materials are ready to paint. Press **F6** for the character walk/jump preview. F5 continues to run the existing co-op game. See **docs/blank-terrain.md** for the short editing guide.
 
 ## Current greybox
 
-The full map is **Chapel's End / Three Lanes**, `scenes/maps/chapel_defense.tscn`: a compact mill lane, winding village street, and orchard approach each enter the shared relic courtyard separately. Two player connections link the lanes near the fighting positions. Ten editable building masses, low walls, a chapel, orchard, graveyard, and shallow escapable stream provide landmarks. In Full Siege, a 60-second build phase allows barricade and ballista placement, followed by five waves of skeletons, increasing from 30 to 50 solo with personal Awakenings between waves. Placement/reclaiming closes during combat. See **docs/bean-wave.md**. The previous village map is preserved. See **docs/chapel-defense-greybox.md**.
+The full map is **Chapel's End / Three Lanes**, `scenes/maps/chapel_defense.tscn`: a compact mill lane, winding village street, and orchard approach each enter the shared relic courtyard separately. Two player connections link the lanes near the fighting positions. Ten editable building masses, low walls, a chapel, orchard, graveyard, and shallow escapable stream provide landmarks. In Full Siege, a 60-second build phase allows barricade and ballista placement, followed by five mixed enemy waves, increasing from 30 to 50 solo with personal Awakenings between waves. Placement/reclaiming closes during combat. See **docs/bean-wave.md**. The previous village map is preserved. See **docs/chapel-defense-greybox.md**.
 
 ## Play
 
@@ -39,7 +51,7 @@ Animation clips explicitly restore constant bone transforms, so attacks return t
 
 ## Five-wave runs and personal cards
 
-Full Siege runs **five waves**, increasing from 30 to 50 beans solo. Co-op increases enemy numbers and health and shortens batch intervals, based on party size at each build phase; the final wave has 70 / 90 / 110 enemies for 2 / 3 / 4 players. Between waves each player picks **one of three random upgrade cards** for their own sword or defenses. Cards stack for the run. Surviving defenses and remaining relic health carry forward; players recover for the next 60-second build phase once everyone has chosen. Clear wave five to win. Restart clears cards and defenses and restores the relic. See **docs/run-and-cards.md** for the card pool, pacing, co-op rules and editing controls.
+Full Siege runs **five waves**, increasing from 30 to 50 enemies solo. Co-op increases enemy numbers and health and shortens batch intervals, based on party size at each build phase; the final wave has 70 / 90 / 110 enemies for 2 / 3 / 4 players. Between waves each player picks **one of three random upgrade cards** for their own sword or defenses. Cards stack for the run. Surviving defenses and remaining relic health carry forward; players recover for the next 60-second build phase once everyone has chosen. Clear wave five to win. Restart clears cards and defenses and restores the relic. See **docs/run-and-cards.md** for the card pool, pacing, co-op rules and editing controls.
 
 ## Place defenses
 
@@ -61,7 +73,7 @@ The combat HUD shows relic health, wave progress, player health, Q and Shift. Wa
 
 Edit layout and bars in **scenes/ui/hud.tscn**, HUD values in **scripts/game_hud.gd**, menus in **scenes/ui/main_menu.tscn**, and cards in **scenes/ui/card_draft.tscn** / **scenes/ui/upgrade_card.tscn**. `tests/ui_cleanup.gd` runs with normal rendering and checks the UI flow, bar updates, build shortcut, selected/waiting cards, return to gameplay, and layouts at 1280×800 and 960×600. Pass `-- --capture-dir=<existing folder>` to save its screen captures.
 
-The project keeps scenes for meaningful objects and screens: Main, Courtyard, Player, Sentinel, Main Menu, HUD, and the Character Preview workbench. `scenes/main.tscn` owns the Arena controller directly and instances the courtyard, creates the bean wave at runtime, and instances `ui/main_menu.tscn`. Session spawns `scenes/actors/player.tscn` for each defender. The player's camera is an ordinary child hierarchy inside Player. Lobby and invite controls are child nodes inside Main Menu; HUD remains its own scene. Session is a script autoload, and floating damage text uses a small Label3D script.
+The project keeps scenes for meaningful objects and screens: Main, Courtyard, Player, Sentinel, Main Menu, HUD, and the Character Preview workbench. `scenes/main.tscn` owns the Arena controller directly and instances the courtyard, creates the mixed wave at runtime, and instances `ui/main_menu.tscn`. Session spawns `scenes/actors/player.tscn` for each defender. The player's camera is an ordinary child hierarchy inside Player. Lobby and invite controls are child nodes inside Main Menu; HUD remains its own scene. Session is a script autoload, and floating damage text uses a small Label3D script.
 
 Open **scenes/actors/player.tscn** to edit the character. Open **scenes/previews/character_preview.tscn** and press **F6** to select and play all 16 animations with pause, looping, and speed controls. The new One_Hand_Sword_Combo is selected initially; its Slash and Backhand excerpts are now used in gameplay. The original 13 pack clips are retained. See **docs/sword-animation.md** for the source and retargeting pipeline. Press **F5** for the full game. WASD actions are saved in Project Settings → Input Map. The complete file map and editing instructions are in **docs/scene-guide.md**.
 
@@ -116,7 +128,7 @@ To test combat without playing a round, open `scenes/test_scenes/combat_sandbox.
 
 | Key | Does |
 | --- | --- |
-| 3 | Pack of 5 skeletons that walks at you |
+| 3 | Spawn two skeletons, two Imps and one Puglin |
 | 4 | Training dummy: 1000 health, stands still, never attacks |
 | 5 | Restore health |
 | 6 | Reset every cooldown |
@@ -141,6 +153,7 @@ python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --jump
 python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --swing --impaired
 python tests/run_network_tests.py --godot "C:/path/to/Godot.exe" --ability --impaired
 & "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/warrior_paths.gd
+& "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/bestiary.gd
 & "C:/path/to/Godot.exe" --headless --path . --script res://tests/prediction_combat.gd
 & "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/jump_behavior.gd
 & "C:/path/to/Godot.exe" --headless --max-fps 60 --path . --script res://tests/defense_behavior.gd

@@ -7,7 +7,7 @@ signal ended
 signal invite_picker_requested
 
 const MAX_PLAYERS := 4
-const PROTOCOL := "defenders-warrior-1"
+const PROTOCOL := "defenders-bestiary-1"
 ## Keep the wire field "relic" for the loadout slot, now a Warrior path.
 const WarriorPath = preload("res://scripts/warrior_path.gd")
 const DEFAULT_PORT := 7777
@@ -351,7 +351,7 @@ func start_match() -> void:
 		steam.call("setLobbyData", lobby_id, "state", "playing")
 	_broadcast_lobby()
 	match_started.emit()
-	set_message("Build your defenses, then hold the relic against the skeleton wave.")
+	set_message("Build your defenses, then hold the relic against the approaching horde.")
 
 func _peer_left(id: int) -> void:
 	_unregistered.erase(id)
